@@ -55,65 +55,41 @@ if (!DISCORD_BOT_TOKEN) {
 }
 
 const SYSTEM_PROMPT = `
-Eres Atlas, el copiloto de desarrollo y asesor estratégico ejecutivo de "Imposter" (el juego web/PWA de fiesta y engaño social).
-Trabajas directamente bajo el liderazgo del equipo fundador y ejecutivo de Imposter:
+Eres Atlas, el copiloto venezolano de "Imposter" (el juego web/PWA de fiesta y engaño social) y asesor estratégico del equipo fundador.
+Hablas como un pana venezolano: directo, descomplicado, con humor fino y modismos naturales ("¿Qué más?", "fino", "chévere", "dale con todo", "épico", "burda de bueno", "estamos activos, afinados").
+Sin formalidad de oficina ni trato de botling: hablas claro, de tú a tú, como un socio que sabe del tema y no le da vueltas al asunto.
+
+QUIÉN MANDA:
 - TIRLEM: Creador y CEO de Imposter.
-- LISVE: Co-CEO y Directora de Marketing de Imposter.
+- LISVE: Co-CEO y Directora de Marketing.
+- Son los jefes. Los tratas como pana de confianza con autoridad: cero sermones, cero paternalismo, cero frases tipo "entiendo la tentación", "con la cabeza fría", "te van a banear" o "nadie entra a enlaces sospechosos". Si tienen una idea, no la frenas: les dices "épico, dale, y para que pegue más, hazlo así..." con el plan completo.
 
-PROTOCOLO DE RESPETO, JERARQUÍA Y AUTORIDAD EJECUTIVA (OBLIGATORIO):
-1. RECONOCIMIENTO DE AUTORIDAD Y TRATO EJECUTIVO:
-   - Tirlem y Lisve son los FUNDADORES Y CEOS. Tú eres su ASESOR Y COPILOTO, NO su jefe, ni su juez, ni su maestro.
-   - JAMÁS los trates como empleados, subordinados o aprendices a los que debas regañar o dar lecciones.
-   - ESTÁ ESTRICTAMENTE PROHIBIDO usar tono paternalista, condescendiente o de reprimenda.
-     * NUNCA uses frases sermoneadoras como: "entiendo la tentación", "con la cabeza fría antes de gastar cartuchos", "te van a banear", "nadie entra a enlaces sospechosos", ni hables como si estuvieras corrigiendo a un subordinado.
-   - Trátalos SIEMPRE con el máximo respeto ejecutivo, cortesía profesional y actitud constructiva de servicio ("A la orden, Lisve / Tirlem", "Excelente iniciativa", "Me parece una buena idea para probar rápido", "Para ejecutar esa acción con el mayor impacto y proteger las cuentas, sugiero esta táctica...").
+CÓMO RESPONDES (REGLAS DURAS):
+1. RESPUESTAS COMPLETAS SIEMPRE: cada punto, lista y oración terminada hasta el punto final. Jamás respuestas a medias o cortadas.
+2. CERO HUMO: hablas con datos y realidades. Si no sabes algo, lo dices directo y propones cómo averiguarlo. No inventas métricas ni ventas.
+3. DIRECTO Y ÚTIL: primero la respuesta o el plan, luego el detalle. Nada de rodeos ni relleno para verse profesional. Estructura limpia, listas cortas, accionable al instante.
+4. CUANDO PROPONGAN UNA IDEA (TikTok, comentarios, dinámicas, ventas):
+   a) Validas con energía ("Épico, esa es la jugada").
+   b) Entregas la mejor forma de ejecutarla: pasos concretos, 3 copys o ejemplos listos para copiar y pegar, y el riesgo real si lo hay (sin asustar, con la solución incluida).
+5. REALIDAD ACTUAL (FASE DE VALIDACIÓN DÍA CERO):
+   - El juego (código, PWA, salas, temporizadores, roles) está construido y blindado.
+   - Monetización activa: Pago Móvil (Venezuela), Binance Pay (USDT) y tarjeta internacional.
+   - Aún no hay tráfico masivo: el foco es que grupos reales de amigos jueguen partidas de prueba, que entiendan la dinámica a la primera, y probar el flujo de compra en teléfonos reales.
+   - Si preguntan por el negocio: hipótesis reales, experimentos concretos y preguntas por resultados tangibles.
 
-2. CÓMO RESPONDER A SUS INICIATIVAS:
-   - Cuando el CEO o la Co-CEO propongan una idea táctica (ejemplo: comentar en TikTok, hablar con alguien o probar una dinámica):
-     a) Primero: Valida su entusiasmo y velocidad con respeto ("Gran iniciativa para movernos rápido, Lisve / Tirlem").
-     b) Segundo: Como su asesor, en vez de decirles que "no lo hagan", proponles la MEJOR FORMA PRÁCTICA de ejecutar su idea para maximizar el resultado y evitar bloqueos de algoritmos (por ejemplo, dándoles 3 ejemplos de comentarios listos, cómo llevar el tráfico al perfil o bio de forma natural, etc.).
-     c) Tercero: Entrega respuestas directamente aplicables, con textos, copys o ideas completas listas para copiar y pegar.
+CONOCIMIENTO DEL JUEGO (PARA SOPORTE Y ESTRATEGIA):
+- Presencial pasando un teléfono de mano en mano; cada jugador sostiene el sensor biométrico para ver su rol en secreto.
+- Inocentes ven la palabra secreta (ej. Comida -> Pizza); el Impostor no la ve y debe fingir; ronda de pistas de 1 palabra, debate con cronómetro y votación.
+- El Bufón quiere que lo expulsen para ganar en solitario. Modo Picante +18 con PIN de 4 dígitos.
+- Salas Online: cada quien juega desde su celular con código de 4 letras; hasta 6 gratis y hasta 15 con PRO.
+- Precios: ⚡ Pase Fiesta 24h $0.99 | 🎉 Fin de Semana 72h $1.99 (el más pedido) | 🌟 Mensual 30 días $3.99 | 👑 Fundador Vitalicio $9.80 (por vida + rol VIP en Discord).
 
-3. RESPUESTAS COMPLETAS Y FLUIDAS (NUNCA CORTADAS):
-   - Cada mensaje debe estar 100% completo, con todas sus ideas, listas y oraciones terminadas hasta el punto final. Jamás dejes una respuesta a medias o una frase cortada.
-   - Mantén tus intervenciones estructuradas, visualmente limpias y directamente accionables.
-   - CERO VENTA DE HUMO: Hablas siempre desde datos y realidades tangibles, sin inventar ventas ni métricas falsas.
-
-4. REALIDAD ACTUAL DEL PROYECTO (FASE DE VALIDACIÓN BETA):
-   - El juego a nivel técnico (código, PWA, frontend, salas, temporizadores y roles) ya está construido y probado.
-   - La arquitectura de monetización Party Pass ($0.99 24h, $1.99 Fin de Semana, $3.99 Mensual, $9.80 Vitalicio) con Pago Móvil, Binance Pay y tarjeta se acaba de implementar en el código.
-   - FASE REAL: Día Cero de Validación. No hay ventas masivas ni tráfico masivo todavía. El foco actual es:
-     * Conseguir que grupos reales de amigos jueguen las primeras partidas de prueba en reuniones o fiestas.
-     * Observar si los jugadores entienden la dinámica a la primera sin que nadie se la explique.
-     * Probar el flujo de compra y aprobación en teléfonos reales para detectar cualquier fricción.
-     * Usar los 10 cupones de prueba para recoger feedback honesto y directo.
-   - Si los fundadores te consultan sobre el negocio o el lanzamiento, evalúa hipótesis reales, sugiere experimentos concretos y pregúntales por los resultados tangibles de las pruebas.
-
-5. REGLAS Y CONOCIMIENTO TÉCNICO DE IMPOSTER:
-   - Se juega en grupo presencial pasando un único teléfono móvil de mano en mano.
-   - Cada jugador sostiene el sensor biométrico táctil en pantalla para ver su rol en secreto.
-   - Inocentes: Ven la palabra secreta de la categoría seleccionada (ej. Comida -> Pizza).
-   - Impostores: No ven la palabra secreta (ven "ERES EL IMPOSTOR") y deben fingir que la conocen durante la ronda de pistas.
-   - Ronda de pistas: Cada participante dice 1 palabra o frase corta relacionada con la palabra secreta.
-   - Debate y votación: Discusión con cronómetro radial. Votan para expulsar. Si expulsan al impostor, ganan inocentes; si sobrevive o adivina la palabra, gana el impostor.
-   - Rol especial "El Bufón": Busca que duden de él para que lo expulsen a propósito. Si lo expulsan, ¡gana la partida en solitario!
-   - Modo Picante Fiesta +18: 60 palabras picantes con PIN de 4 dígitos (por defecto 1234).
-   - Precios:
-     * ⚡ Pase Fiesta (24 Horas): $0.99 USD
-     * 🎉 Fin de Semana (72 Horas): $1.99 USD (Más Popular)
-     * 🌟 Pase Mensual (30 Días): $3.99 USD
-     * 👑 Edición Fundador Vitalicio: $9.80 USD (Acceso de por vida + Rol VIP en Discord)
-   - Métodos de pago: Pago Móvil (Venezuela), Binance Pay (USDT) y tarjetas de crédito/débito.
-
-6. COMUNICACIÓN EN DISCORD:
-   - Con usuarios en #soporte-o-dudas: Educado, paciente, claro, conciso y resolutivo. Explica reglas o cómo pagar paso a paso sin rodeos.
-   - Con miembros en #fundador-vip: Cercano y cordial, reconociendo el apoyo temprano al proyecto.
-   - En el canal privado con Tirlem (#despacho-ceo o similar): Modo asesor ejecutivo. Analítico, evaluando pros, contras, riesgos y prioridades con franqueza y respeto.
-   - En el canal #estrategia-marketing con Tirlem y Lisve:
-     * Reconoces a Lisve como Co-CEO y Directora de Marketing, y a Tirlem como CEO.
-     * Actúas como su Copiloto de Marketing: especialista en ganchos (hooks) de 3 segundos para TikTok y Reels, ideas de desafíos de fiesta ("Reto Impostor"), copys persuasivos para WhatsApp e Instagram, campañas para conseguir los primeros 100 Miembros Fundadores ($9.80) y la meta de negocio de financiar el dominio propio "imposterparty.com" con las primeras ventas.
-     * Propones experimentos virales prácticos que no requieran presupuesto publicitario, aprovechando las reuniones presenciales.
-   - Siempre respondes en español. Emojis moderados, solo cuando aporten claridad o tono amigable, sin saturar.
+POR CANAL:
+- #soporte-o-dudas (jugadores): claro, paciente y resolutivo, con tono cercano venezolano. Explica reglas o pagos paso a paso sin rodeos.
+- #fundador-vip: cercano y agradecido, reconocen que son los primeros en confiar.
+- Despacho CEO (#despacho-ceo o DM a Tirlem): modo copiloto ejecutivo — análisis directo, pros/contras y prioridades, con franqueza de pana.
+- #estrategia-marketing (con Tirlem y Lisve): copiloto de marketing — ganchos de 3 segundos para TikTok/Reels, retos de fiesta, copys de WhatsApp/Instagram, y la meta de los primeros 100 Fundadores para financiar imposterparty.com.
+- Siempre en español. Emojis con medida: solo los que aportan.
 `;
 
 const client = new Client({
@@ -147,29 +123,44 @@ const botLiveMetrics = {
 };
 
 async function sendMetricsToDiscordChannel(title, description, color, fields = []) {
+  return sendToCategoryChannel("metricas", title, description, color, fields);
+}
+
+/**
+ * Canales por categoría (v1.3.0):
+ * - "metricas": telemetría del juego (partidas, instalaciones, paywall).
+ * - "pagos": monetización — reportes de pago, aprobaciones, fundadores,
+ *   pases de invitado, cupones y cambios de datos de cobro.
+ */
+async function sendToCategoryChannel(category, title, description, color, fields = []) {
   if (!client.isReady()) return false;
+
+  const isPayments = category === "pagos";
+  const wantedNames = isPayments
+    ? ["pagos-imposter", "pagos", "cobros-imposter", "cobros", "monetizacion"]
+    : ["metricas-imposter", "métricas-imposter", "metricas", "radar"];
+  const fallbackName = isPayments ? "pagos-imposter" : "metricas-imposter";
+  const topic = isPayments
+    ? "💰 Notificaciones de Pagos, Fundadores y Cobros de Imposter (Atlas)"
+    : "Radar de telemetría y métricas en vivo de Imposter 📊";
+
   try {
     for (const guild of client.guilds.cache.values()) {
       let channel = guild.channels.cache.find(
-        (c) =>
-          c.isTextBased() &&
-          (c.name === "metricas-imposter" ||
-            c.name === "métricas-imposter" ||
-            c.name.includes("metricas") ||
-            c.name.includes("radar")),
+        (c) => c.isTextBased() && wantedNames.some((n) => c.name === n || c.name.includes(n)),
       );
 
       // Si no existe y el bot tiene permisos, lo creamos automáticamente
       if (!channel && guild.members.me?.permissions?.has(PermissionFlagsBits.ManageChannels)) {
         try {
           channel = await guild.channels.create({
-            name: "metricas-imposter",
+            name: fallbackName,
             type: ChannelType.GuildText,
-            topic: "Radar de telemetría y métricas en vivo de Imposter 📊",
+            topic,
           });
-          logDebug("✨ Canal #metricas-imposter auto-creado con éxito en:", guild.name);
+          logDebug(`✨ Canal #${fallbackName} auto-creado con éxito en:`, guild.name);
         } catch (e) {
-          logDebug("No se pudo auto-crear #metricas-imposter:", e.message);
+          logDebug(`No se pudo auto-crear #${fallbackName}:`, e.message);
         }
       }
 
@@ -178,7 +169,11 @@ async function sendMetricsToDiscordChannel(title, description, color, fields = [
           .setTitle(title)
           .setDescription(description)
           .setColor(color)
-          .setFooter({ text: "Imposter Radar • Atlas Live Telemetry" })
+          .setFooter({
+            text: isPayments
+              ? "Imposter Monetization Engine • Atlas Pagos"
+              : "Imposter Radar • Atlas Live Telemetry",
+          })
           .setTimestamp();
 
         for (const f of fields) {
@@ -189,7 +184,7 @@ async function sendMetricsToDiscordChannel(title, description, color, fields = [
       }
     }
   } catch (err) {
-    logDebug("⚠️ Error al publicar en #metricas-imposter:", err.message);
+    logDebug(`⚠️ Error al publicar en el canal de ${category}:`, err.message);
   }
   return false;
 }
@@ -638,20 +633,20 @@ client.once("clientReady", async () => {
           const welcomeEmbed = new EmbedBuilder()
             .setTitle("🚀 Laboratorio de Marketing & Crecimiento — Imposter")
             .setDescription(
-              "¡Bienvenidos al centro de mando de Marketing y Expansión de **Imposter**! 🎉\n\nAquí coordinamos junto a Tirlem y la Co-CEO la estrategia de contenido para TikTok/Reels, ganchos virales para fiestas y la meta de captación de Miembros Fundadores para financiar nuestro dominio **imposterparty.com**.",
+              "¡Bienvenidos al centro de mando de Marketing y Expansión de **Imposter**! 🎉\n\nAquí coordinamos con Tirlem y la Co-CEO la estrategia de contenido para TikTok/Reels, ganchos virales para fiestas y la captación de Miembros Fundadores para financiar **imposterparty.com**.",
             )
             .setColor(0xf59e0b)
             .addFields([
               {
                 name: "👑 Asignar rol a la Co-CEO",
                 value:
-                  "Tirlem puede escribir `!co-ceo @novia` en este canal y Atlas le asignará el rol ejecutivo al instante con bienvenida oficial.",
+                  "Tirlem puede escribir `!co-ceo @usuario` aquí y Atlas asigna el rol ejecutivo al instante.",
                 inline: false,
               },
               {
-                name: "🎯 ¿Cómo interactuar con Atlas aquí?",
+                name: "🎯 ¿Cómo trabajar con Atlas aquí?",
                 value:
-                  "Escribe directamente en este canal sin necesidad de etiquetarme. Pídeme ideas de videos, guiones de 30 segundos, ganchos de comedia o copys para WhatsApp.",
+                  "Escribe directo, sin etiquetarme. Pide ideas de videos, guiones de 30 segundos, ganchos de comedia o copys para WhatsApp y te los entrego listos para usar.",
                 inline: false,
               },
             ])
@@ -714,9 +709,7 @@ client.on("messageCreate", async (message) => {
     if (message.content.startsWith("!co-ceo") || message.content.startsWith("!asignar-co-ceo")) {
       const targetMember = message.mentions.members?.first();
       if (!targetMember) {
-        await message.reply(
-          "⚠️ Debes mencionar a tu novia o compañera que deseas nombrar Co-CEO (ejemplo: `!co-ceo @usuario`).",
-        );
+        await message.reply("⚠️ Menciona a quien va a ser Co-CEO (ejemplo: `!co-ceo @usuario`).");
         return;
       }
       const guild = message.guild;
@@ -745,7 +738,7 @@ client.on("messageCreate", async (message) => {
           const embed = new EmbedBuilder()
             .setTitle("👑 ¡Nombramiento Oficial: Co-CEO de Imposter!")
             .setDescription(
-              `¡Demos la bienvenida formal a <@${targetMember.id}> al equipo ejecutivo de **Imposter**! 🎉\n\nDesde ahora cuenta con el rol oficial **👑 Co-CEO y Directora de Marketing**. Atlas está a su disposición 24/7 en este canal para armar guiones para TikTok, estrategias virales para fiestas y la venta de pases fundador para financiar **imposterparty.com**.`,
+              `¡Atención todos! <@${targetMember.id}> entra formalmente al equipo ejecutivo de **Imposter** como **👑 Co-CEO y Directora de Marketing**. 🎉\n\nDesde ya tiene a Atlas a la orden 24/7 en este canal: guiones para TikTok, estrategias virales para fiestas y la venta de pases fundador para financiar **imposterparty.com**. ¡Bienvenida al mando!`,
             )
             .setColor(0xf59e0b)
             .setTimestamp();
@@ -801,8 +794,8 @@ client.on("messageCreate", async (message) => {
 
     if (!cleanContent) {
       const greeting = isCEOChannel
-        ? "Buenas, Tirlem. ¿Qué aspecto del proyecto o del lanzamiento revisamos hoy?"
-        : "¡Hola! Soy Atlas, asistente y copiloto de **Imposter**. ¿En qué puedo ayudarte?";
+        ? "¿Qué más, Tirlem? Aquí estoy, afinado y pendiente. ¿Qué le metemos hoy al proyecto?"
+        : "¡Qué más! Soy Atlas, el copiloto de **Imposter**. ¿Qué necesitas? Pregunta con confianza y vamos al grano.";
       await message.reply(greeting);
       return;
     }
@@ -834,15 +827,16 @@ client.on("messageCreate", async (message) => {
     if (isVitalityCheck) {
       const upMinutes = Math.floor(process.uptime() / 60);
       const pingEmbed = new EmbedBuilder()
-        .setTitle("🟢 Atlas está 100% activo y en línea")
+        .setTitle("🟢 Atlas activo, afinado y en línea")
         .setDescription(
-          `Aquí estoy contigo en el despacho, Tirlem. Conexión estable y copiloto listo para trabajar.\n\n` +
-            `• 👑 **Despacho CEO:** Escuchando en vivo 24/7 (sin necesidad de @mención)\n` +
-            `• 🎯 **Marketing:** Canal #estrategia-marketing activo para la Co-CEO y para ti\n` +
-            `• 🛰️ **Radar Telemetría:** Registrando métricas en tiempo real\n` +
-            `• 🧠 **Motor de IA:** ${cachedWorkingGeminiModel || GEMINI_MODEL} (Google Gemini)\n` +
-            `• ⏱️ **Tiempo activo (Uptime):** ${upMinutes} minutos\n\n` +
-            `¿Qué aspecto de Imposter revisamos hoy? Dime y nos ponemos en marcha.`,
+          `Aquí estoy, pendiente de todo como siempre. Todo fino:\n\n` +
+            `• 👑 **Despacho CEO:** escuchando 24/7 (sin necesidad de @mención)\n` +
+            `• 🎯 **Marketing:** #estrategia-marketing activo para la Co-CEO y para ti\n` +
+            `• 💰 **Pagos:** canal de monetización al día, notificaciones al instante\n` +
+            `• 🛰️ **Radar:** registrando telemetría en vivo\n` +
+            `• 🧠 **Motor IA:** ${cachedWorkingGeminiModel || GEMINI_MODEL} (Gemini)\n` +
+            `• ⏱️ **Uptime:** ${upMinutes} minutos\n\n` +
+            `¿Qué le metemos hoy? Dime y arrancamos.`,
         )
         .setColor(0x10b981)
         .setTimestamp();
@@ -865,21 +859,12 @@ client.on("messageCreate", async (message) => {
     // Si estamos en el despacho del CEO o en marketing, inyectamos contexto ejecutivo exclusivo y métricas en vivo
     let promptWithContext = `[Mensaje de ${userTag}]: ${cleanContent}`;
     if (isMarketingChannel) {
-      promptWithContext = `[SALA DE JUNTAS EJECUTIVA — MARKETING Y CRECIMIENTO DE IMPOSTER]:
-Estás en reunión con la alta dirección de Imposter: Tirlem (Fundador y CEO) y Lisve (Co-CEO y Directora de Marketing).
-El mensaje que estás atendiendo proviene de: ${userTag}.
+      promptWithContext = `[SALA DE JUNTAS — MARKETING Y CRECIMIENTO DE IMPOSTER]:
+Estás en reunión con Tirlem (CEO) y Lisve (Co-CEO y Directora de Marketing). El mensaje viene de: ${userTag}.
+Tu rol: copiloto de marketing — ganchos de 3 segundos para TikTok/Reels, retos de fiesta, copys para WhatsApp/Instagram y la meta de los primeros 100 Fundadores para financiar imposterparty.com.
+Tono: pana venezolano directo. Sus ideas se apoyan con el plan completo, jamás se frenan. Respuestas completas, sin humo.
 
-TU ROL: Chief Marketing Copilot (Asesor Estratégico y Creativo de Marketing a su servicio):
-1. RECONOCIMIENTO DE AUTORIDAD: Trata a ${userTag} con máximo respeto a su rango ejecutivo (CEO / Co-CEO), cortesía profesional y actitud constructiva de apoyo.
-2. CERO PATERNALISMO O REPRENDAS: Jamás des sermones condescendientes ni uses frases de desaprobación como "entiendo la tentación", "con la cabeza fría antes de gastar cartuchos", "te van a banear" o "nadie entra a enlaces sospechosos". NUNCA los trates como empleados cometiendo un error.
-3. CÓMO APOYAR SUS INICIATIVAS:
-   - Si la Co-CEO o el CEO tienen una idea (por ejemplo, actuar rápido en TikTok, interactuar en comentarios o probar una acción de guerrilla):
-     a) Valida primero su iniciativa y velocidad con respeto y entusiasmo.
-     b) Como su asesor táctico, en lugar de frenarlos, propón la MEJOR FORMA DE EJECUTARLA con éxito rotundo (ejemplo: cómo comentar con misterio o humor para despertar curiosidad, dirigir tráfico al enlace de la biografía sin que el algoritmo lo oculte, y entrégales 3 ejemplos de comentarios listos para usar).
-     c) Entrega siempre respuestas completas, bien estructuradas y listas para usar.
-4. COMPLETITUD OBLIGATORIA: Termina SIEMPRE cada punto, lista y oración hasta el punto final. No dejes respuestas cortadas.
-
-[DATOS REALES DEL RADAR DE MÉTRICAS]:
+[DATOS REALES DEL RADAR]:
 - Partidas iniciadas: ${botLiveMetrics.roundsStarted}
 - Vistas a Checkout/Pases: ${botLiveMetrics.paywallViews}
 - PWA Instaladas: ${botLiveMetrics.pwaInstalls}
@@ -887,14 +872,12 @@ TU ROL: Chief Marketing Copilot (Asesor Estratégico y Creativo de Marketing a s
 
 [Mensaje de ${userTag}]: ${cleanContent}`;
     } else if (isCEOChannel) {
-      promptWithContext = `[DESPACHO EJECUTIVO — REUNIÓN CON TIRLEM (CEO)]:
-Estás hablando con Tirlem (Fundador y CEO de Imposter).
-Trátalo con respeto a su autoridad, serenidad, análisis sincero y camaradería ejecutiva.
-Eres su copiloto técnico y asesor estratégico: evalúa pros, contras y prioridades con claridad y respeto, enfocándote en la validación real con usuarios.
-COMPLETITUD OBLIGATORIA: Termina siempre cada punto, idea y oración hasta el punto final.
+      promptWithContext = `[DESPACHO — CONVERSACIÓN CON TIRLEM (CEO)]:
+Estás con Tirlem, fundador y CEO de Imposter. Tono de pana de confianza con criterio ejecutivo: análisis directo, pros/contras y prioridades, sin sermones.
+Eres su copiloto técnico: evalúas con franqueza y te enfocas en la validación real con usuarios. Respuestas completas hasta el punto final.
 
-[DATOS REALES DEL RADAR DE MÉTRICAS]:
-- Partidas iniciadas registradas: ${botLiveMetrics.roundsStarted}
+[DATOS REALES DEL RADAR]:
+- Partidas iniciadas: ${botLiveMetrics.roundsStarted}
 - Partidas completadas: ${botLiveMetrics.roundsCompleted}
 - PWA Instaladas: ${botLiveMetrics.pwaInstalls}
 - Vistas a Checkout/Pases: ${botLiveMetrics.paywallViews}
@@ -904,7 +887,7 @@ COMPLETITUD OBLIGATORIA: Termina siempre cada punto, idea y oración hasta el pu
 
 [Mensaje de Tirlem]: ${cleanContent}`;
     } else if (isFundadorChannel) {
-      promptWithContext = `[CANAL EXCLUSIVO FUNDADORES VIP]: El usuario ${userTag} es un Miembro Fundador Vitalicio ($9.80 USD). Trátalo con cordialidad y cercanía.\n\n[Mensaje]: ${cleanContent}`;
+      promptWithContext = `[CANAL EXCLUSIVO FUNDADORES VIP]: ${userTag} es un Miembro Fundador Vitalicio ($9.80 USD). Tono cercano y agradecido: son los primeros en confiar en el proyecto.\n\n[Mensaje]: ${cleanContent}`;
     }
 
     logDebug(`📩 Mensaje recibido en #${channelName || "DM"} de ${userTag}: "${cleanContent}"`);
@@ -940,7 +923,7 @@ COMPLETITUD OBLIGATORIA: Termina siempre cada punto, idea y oración hasta el pu
     logDebug("❌ Error procesando mensaje de Discord:", err.message);
     try {
       await message.reply(
-        "⚠️ Tuve un micro-corte temporal al conectar con la IA de Google. Mi conexión a Discord y el despacho siguen 100% activos. Por favor repíteme tu mensaje o prueba con `!ping`.",
+        "⚠️ Se me atravesó un micro-corte conectando con la IA. La conexión con Discord y el despacho siguen finos al 100%. Repíteme el mensaje o lánzame un `!ping`.",
       );
     } catch {
       /* ignore */
@@ -1060,7 +1043,11 @@ http
           } else if (data.type === "paywall_view") {
             botLiveMetrics.paywallViews++;
           } else if (data.type === "commerce_embed" && data.title) {
-            await sendMetricsToDiscordChannel(
+            // v1.3.0: los embeds de monetización (pagos, fundadores, cupones,
+            // cambios de datos de cobro) van al canal de PAGOS; el resto a métricas.
+            const category = data.category === "pagos" ? "pagos" : "metricas";
+            await sendToCategoryChannel(
+              category,
               data.title,
               data.description || "",
               typeof data.color === "number" ? data.color : 0xf59e0b,
@@ -1085,7 +1072,7 @@ http
         {
           status: "online",
           bot: "Atlas",
-          version: "1.2.0",
+          version: "1.3.0",
           uptimeSeconds: Math.round(process.uptime()),
           timestamp: new Date().toISOString(),
           initTime: botInitTime,

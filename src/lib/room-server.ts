@@ -38,6 +38,8 @@ export interface OnlineRoomState {
   roundWinner: "innocents" | "impostors" | "jester" | null;
   winReason: string;
   scores: { innocents: number; impostors: number };
+  /** Empates consecutivos de la ronda (P1-8): al segundo se desempata por azar. */
+  tieCount: number | null;
   updatedAt: number;
 }
 
@@ -252,6 +254,7 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
       roundWinner: null,
       winReason: "",
       scores: { innocents: 0, impostors: 0 },
+      tieCount: 0,
       updatedAt: Date.now(),
     };
 
@@ -442,6 +445,72 @@ export const advanceOnlineRoomPhaseServerFn = createServerFn({ method: "POST" })
     return { success: true, room: buildRoomView(room, data.hostId) };
   });
 
+/**
+ * Cierra la votación y calcula el ganador con los votos emitidos (P1-8).
+ * - Empate en la cima: re-votación automática (debate de nuevo) hasta 2 veces;
+ *   al segundo empate se desempata por azar entre los más votados.
+ * - Sirve tanto para el cierre automático (todos votaron) como para que el
+ *   anfitrión cuente los votos aunque alguien se haya desconectado.
+ */
+function resolveOnlineVotes(room: OnlineRoomState): void {
+  const tally: Record<number, number> = {};
+  for (const p of room.players) {
+    if (p.votedForIndex !== null) {
+      tally[p.votedForIndex] = (tally[p.votedForIndex] || 0) + 1;
+    }
+  }
+
+  const entries = Object.entries(tally).map(([idxStr, count]) => ({
+    idx: Number(idxStr),
+    count,
+  }));
+
+  if (entries.length === 0) {
+    room.roundWinner = "impostors";
+    room.winReason = "La mesa no se puso de acuerdo y nadie votó. ¡Ganan los Impostores!";
+    room.scores.impostors += 1;
+    room.tieCount = 0;
+    room.phase = "result";
+    return;
+  }
+
+  const maxVotes = Math.max(...entries.map((e) => e.count));
+  const tied = entries.filter((e) => e.count === maxVotes).map((e) => e.idx);
+
+  if (tied.length > 1 && (room.tieCount ?? 0) < 2) {
+    // Empate: segunda vuelta. Los votos se limpian y vuelve a revelarse el rol
+    // para debatir; el anfitrión reabre la votación cuando el grupo esté listo.
+    room.tieCount = (room.tieCount ?? 0) + 1;
+    for (const p of room.players) {
+      p.votedForIndex = null;
+    }
+    room.phase = "reveal";
+    room.roundStartedAt = Date.now();
+    room.roundWinner = null;
+    room.winReason = `⚖️ Empate con ${maxVotes} votos entre ${tied.length} jugadores: debaten de nuevo y el anfitrión reabre la votación.`;
+    room.updatedAt = Date.now();
+    return;
+  }
+
+  const mostVotedIdx = tied.length > 1 ? tied[Math.floor(Math.random() * tied.length)]! : tied[0]!;
+  const accusedName = room.players[mostVotedIdx]?.name || `Jugador ${mostVotedIdx + 1}`;
+
+  if (room.jesterIndex !== null && mostVotedIdx === room.jesterIndex) {
+    room.roundWinner = "jester";
+    room.winReason = `¡El grupo votó a ${accusedName} (${maxVotes} votos) y era El Bufón! Gana en solitario.`;
+  } else if (room.impostorIndices.includes(mostVotedIdx)) {
+    room.roundWinner = "innocents";
+    room.winReason = `¡El grupo atrapó a ${accusedName} (${maxVotes} votos)! Los Inocentes ganan la ronda.`;
+    room.scores.innocents += 1;
+  } else {
+    room.roundWinner = "impostors";
+    room.winReason = `El grupo acusó por error a ${accusedName} (${maxVotes} votos), que era Inocente. ¡Ganan los Impostores!`;
+    room.scores.impostors += 1;
+  }
+  room.tieCount = 0;
+  room.phase = "result";
+}
+
 export const castOnlineVoteServerFn = createServerFn({ method: "POST" })
   .validator((input: { code: string; playerId: string; targetIndex: number }) => input)
   .handler(async ({ data }) => {
@@ -459,38 +528,123 @@ export const castOnlineVoteServerFn = createServerFn({ method: "POST" })
     // Si todos los jugadores ya votaron, calcular el resultado automáticamente
     const allVoted = room.players.every((p) => p.votedForIndex !== null);
     if (allVoted) {
-      const tally: Record<number, number> = {};
-      for (const p of room.players) {
-        if (p.votedForIndex !== null) {
-          tally[p.votedForIndex] = (tally[p.votedForIndex] || 0) + 1;
-        }
-      }
-      let mostVotedIdx = 0;
-      let maxVotes = -1;
-      for (const [idxStr, count] of Object.entries(tally)) {
-        const idx = Number(idxStr);
-        if (count > maxVotes) {
-          maxVotes = count;
-          mostVotedIdx = idx;
-        }
-      }
-
-      const accusedName = room.players[mostVotedIdx]?.name || `Jugador ${mostVotedIdx + 1}`;
-      if (room.jesterIndex !== null && mostVotedIdx === room.jesterIndex) {
-        room.roundWinner = "jester";
-        room.winReason = `¡El grupo votó a ${accusedName} (${maxVotes} votos) y era El Bufón! Gana en solitario.`;
-      } else if (room.impostorIndices.includes(mostVotedIdx)) {
-        room.roundWinner = "innocents";
-        room.winReason = `¡El grupo atrapó a ${accusedName} (${maxVotes} votos)! Los Inocentes ganan la ronda.`;
-        room.scores.innocents += 1;
-      } else {
-        room.roundWinner = "impostors";
-        room.winReason = `El grupo acusó por error a ${accusedName} (${maxVotes} votos), que era Inocente. ¡Ganan los Impostores!`;
-        room.scores.impostors += 1;
-      }
-      room.phase = "result";
+      resolveOnlineVotes(room);
     }
 
     await saveRoomState(room);
     return { success: true, room: buildRoomView(room, data.playerId) };
+  });
+
+/**
+ * El anfitrión cierra la votación y cuenta los votos emitidos hasta el momento
+ * (P1-8): evita que un jugador desconectado bloquee la ronda para siempre.
+ */
+export const resolveOnlineVoteServerFn = createServerFn({ method: "POST" })
+  .validator((input: { code: string; hostId: string }) => input)
+  .handler(async ({ data }) => {
+    const room = await loadRoomByCode(data.code);
+    if (!room || room.hostId !== data.hostId) {
+      return { success: false, error: "Solo el anfitrión puede contar los votos." };
+    }
+    if (room.phase !== "vote") {
+      return { success: false, error: "La votación no está abierta." };
+    }
+    resolveOnlineVotes(room);
+    await saveRoomState(room);
+    return { success: true, room: buildRoomView(room, data.hostId) };
+  });
+
+/**
+ * Retira a un jugador de la sala (P1-8). Sin targetPlayerId el jugador sale por
+ * sí mismo; el anfitrión puede expulsar a cualquiera. Remapea los índices
+ * secretos (impostores, bufón, iniciador) y resuelve la ronda si corresponde.
+ */
+export const leaveOnlineRoomServerFn = createServerFn({ method: "POST" })
+  .validator(
+    (input: { code: string; playerId: string; targetPlayerId?: string | undefined }) => input,
+  )
+  .handler(async ({ data }) => {
+    const room = await loadRoomByCode(data.code);
+    if (!room) {
+      return { success: false, error: "La sala ya no existe." };
+    }
+    const isHostRequest = room.hostId === data.playerId;
+    const targetId = data.targetPlayerId || data.playerId;
+    if (targetId !== data.playerId && !isHostRequest) {
+      return { success: false, error: "Solo el anfitrión puede expulsar jugadores." };
+    }
+    if (targetId === room.hostId && targetId !== data.playerId) {
+      return { success: false, error: "El anfitrión no puede ser expulsado." };
+    }
+
+    const removedIdx = room.players.findIndex((p) => p.id === targetId);
+    if (removedIdx === -1) {
+      return { success: false, error: "Ese jugador no está en la sala." };
+    }
+
+    const roundActive =
+      room.phase === "reveal" || room.phase === "discuss" || room.phase === "vote";
+    const wasImpostor = roundActive && room.impostorIndices.includes(removedIdx);
+    const wasJester = roundActive && room.jesterIndex === removedIdx;
+
+    room.players.splice(removedIdx, 1);
+
+    // Remapear índices secretos tras el corrimiento del arreglo de jugadores.
+    room.impostorIndices = room.impostorIndices
+      .filter((i) => i !== removedIdx)
+      .map((i) => (i > removedIdx ? i - 1 : i));
+    if (room.jesterIndex === removedIdx) room.jesterIndex = null;
+    else if (room.jesterIndex !== null && room.jesterIndex > removedIdx) room.jesterIndex -= 1;
+    if (room.starterPlayerIndex === removedIdx) room.starterPlayerIndex = 0;
+    else if (room.starterPlayerIndex > removedIdx) room.starterPlayerIndex -= 1;
+
+    let notice = "";
+    if (roundActive) {
+      if (room.impostorIndices.length === 0) {
+        // Todos los impostores fuera de la sala: victoria de los inocentes.
+        room.roundWinner = "innocents";
+        room.winReason = "El Impostor abandonó la sala. ¡Ganan los Inocentes!";
+        room.scores.innocents += 1;
+        room.phase = "result";
+        room.tieCount = 0;
+      } else if (wasJester) {
+        notice = "El Bufón salió de la sala: ya no puede ganar en solitario.";
+        room.jesterIndex = null;
+      } else if (room.players.length < 3) {
+        // Sin jugadores suficientes para continuar: la ronda vuelve al lobby.
+        room.phase = "lobby";
+        room.word = "";
+        room.impostorWord = "";
+        room.impostorIndices = [];
+        room.jesterIndex = null;
+        room.roundWinner = null;
+        room.winReason = "";
+        room.roundStartedAt = null;
+        room.tieCount = 0;
+        notice = "No quedan suficientes jugadores: la ronda volvió al lobby.";
+      } else if (room.phase === "vote") {
+        const allVoted = room.players.every((p) => p.votedForIndex !== null);
+        if (allVoted) resolveOnlineVotes(room);
+      }
+    }
+
+    // Transferencia de host si el anfitrión original abandona.
+    if (targetId === room.hostId && room.players.length > 0) {
+      const successor = [...room.players].sort((a, b) => a.joinedAt - b.joinedAt)[0]!;
+      room.hostId = successor.id;
+      for (const p of room.players) p.isHost = p.id === successor.id;
+      notice = notice || `El anfitrión salió: ${successor.name} tomó el mando de la sala.`;
+    }
+
+    room.updatedAt = Date.now();
+    await saveRoomState(room);
+
+    const roomClosed = room.players.length === 0;
+    const requesterStillInside = room.players.some((p) => p.id === data.playerId);
+    return {
+      success: true,
+      roomClosed,
+      notice,
+      room: requesterStillInside && !roomClosed ? buildRoomView(room, data.playerId) : undefined,
+    };
   });

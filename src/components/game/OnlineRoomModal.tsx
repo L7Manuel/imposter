@@ -25,6 +25,8 @@ import {
   startOnlineRoomRoundServerFn,
   advanceOnlineRoomPhaseServerFn,
   castOnlineVoteServerFn,
+  resolveOnlineVoteServerFn,
+  leaveOnlineRoomServerFn,
 } from "@/lib/room-server";
 import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
@@ -304,6 +306,39 @@ export function OnlineRoomModal({
     }
   };
 
+  // P1-8: el anfitrión cierra la votación y cuenta lo que hay, aunque alguien
+  // se haya desconectado y jamás vaya a votar.
+  const handleCountVotes = async () => {
+    if (!room) return;
+    playPop(soundEnabled);
+    const res = await resolveOnlineVoteServerFn({ data: { code: room.code, hostId: playerId } });
+    if (res.success && res.room) {
+      setRoom(res.room);
+      if (res.room.phase === "result" && res.room.roundWinner) {
+        playFanfare(res.room.roundWinner === "innocents", soundEnabled);
+      }
+    }
+  };
+
+  // P1-8: salir de la sala (o el anfitrión expulsa a alguien) avisando al servidor.
+  const handleLeaveRoom = async (targetPlayerId?: string) => {
+    if (!room) return;
+    playPop(soundEnabled);
+    try {
+      await leaveOnlineRoomServerFn({
+        data: { code: room.code, playerId, targetPlayerId: targetPlayerId },
+      });
+    } catch {
+      /* sin conexión: la sala expira sola por TTL */
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("impostor-active-online-room");
+    }
+    roomUpdatedAtRef.current = 0;
+    setRoom(null);
+    setErrorMsg("");
+  };
+
   const handleShareInvite = async () => {
     if (!room) return;
     playPop(soundEnabled);
@@ -514,11 +549,26 @@ export function OnlineRoomModal({
                       <span className="truncate">
                         {idx + 1}. {p.name}
                       </span>
-                      {p.isHost && (
-                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                          Host
-                        </span>
-                      )}
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {p.isHost && (
+                          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+                            Host
+                          </span>
+                        )}
+                        {isHost && p.id !== playerId && (
+                          <button
+                            type="button"
+                            title="Expulsar de la sala"
+                            onClick={() => {
+                              playPop(soundEnabled);
+                              void handleLeaveRoom(p.id);
+                            }}
+                            className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-bold text-destructive hover:bg-destructive/30 transition cursor-pointer"
+                          >
+                            Expulsar
+                          </button>
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -570,11 +620,7 @@ export function OnlineRoomModal({
                 type="button"
                 onClick={() => {
                   playPop(soundEnabled);
-                  if (typeof window !== "undefined") {
-                    sessionStorage.removeItem("impostor-active-online-room");
-                  }
-                  roomUpdatedAtRef.current = 0;
-                  setRoom(null);
+                  void handleLeaveRoom();
                 }}
                 className="w-full py-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer"
               >
@@ -674,6 +720,13 @@ export function OnlineRoomModal({
                 </strong>
               </div>
 
+              {(room.tieCount ?? 0) > 0 && (
+                <div className="w-full rounded-2xl bg-amber-400/10 border border-amber-400/40 p-3 text-xs font-bold text-amber-300 text-center">
+                  ⚖️ Empate en la votación ({room.tieCount}): debatan de nuevo y el anfitrión abre
+                  la votación otra vez. Al segundo empate, el más votado se sortea al azar.
+                </div>
+              )}
+
               {isHost ? (
                 <button
                   type="button"
@@ -730,6 +783,21 @@ export function OnlineRoomModal({
                   );
                 })}
               </div>
+
+              {isHost && (
+                <button
+                  type="button"
+                  onClick={handleCountVotes}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-white/10 border border-white/15 py-3 text-xs font-bold text-foreground transition hover:bg-white/15 active:scale-95 cursor-pointer"
+                >
+                  <Check size={15} />
+                  Contar Votos Ahora (cerrar con los que hay)
+                </button>
+              )}
+              <p className="text-center text-[10px] text-muted-foreground">
+                Si alguien se desconecta, el anfitrión puede cerrar la votación y contar los votos
+                emitidos.
+              </p>
             </div>
           ) : (
             /* RESULTADO DE LA SALA ONLINE + RULETA DE PENITENCIA */

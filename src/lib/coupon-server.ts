@@ -320,27 +320,33 @@ function getServerPaymentsMap(): Map<string, PendingPayment> {
 }
 
 export async function sendDiscordWebhookEmbed({
-  webhookUrl,
+  webhookUrl = "",
+  category = "pagos",
   title,
   description,
   color = 0xf59e0b,
   fields = [],
 }: {
-  webhookUrl: string;
+  /** Webhook explícito (ej. el que el CEO configuró). Vacío = usar los del sistema. */
+  webhookUrl?: string;
+  /** "pagos" (monetización y cambios de datos) va al canal de pagos vía Atlas; "metricas" al de telemetría. */
+  category?: "pagos" | "metricas";
   title: string;
   description: string;
   color?: number;
   fields?: Array<{ name: string; value: string; inline?: boolean }>;
 }): Promise<boolean> {
-  const url =
+  const generalUrl =
     webhookUrl ||
     globalThis.__imposterDiscordWebhookUrl ||
     (typeof process !== "undefined" && process.env?.["DISCORD_METRICS_WEBHOOK_URL"]) ||
     (typeof process !== "undefined" && process.env?.["DISCORD_WEBHOOK_URL"]) ||
     "";
+  const paymentsUrl =
+    (typeof process !== "undefined" && process.env?.["DISCORD_PAYMENTS_WEBHOOK_URL"]) || "";
 
-  let deliveredViaWebhook = false;
-  if (url && url.startsWith("https://discord.com/api/webhooks/")) {
+  const postToWebhook = async (url: string): Promise<boolean> => {
+    if (!url || !url.startsWith("https://discord.com/api/webhooks/")) return false;
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -361,20 +367,20 @@ export async function sendDiscordWebhookEmbed({
         }),
         signal: AbortSignal.timeout(5000),
       });
-      deliveredViaWebhook = res.ok;
+      return res.ok;
     } catch {
-      deliveredViaWebhook = false;
+      return false;
     }
-  }
+  };
 
-  // Fallback automático hacia el bot Atlas en Render Cloud si no hubo webhook directo
-  if (!deliveredViaWebhook) {
+  const relayToAtlas = async (atlasCategory: "pagos" | "metricas"): Promise<boolean> => {
     try {
       const atlasRes = await fetch("https://atlas-bot-2xh4.onrender.com/api/telemetry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "commerce_embed",
+          category: atlasCategory,
           title,
           description,
           color,
@@ -382,13 +388,26 @@ export async function sendDiscordWebhookEmbed({
         }),
         signal: AbortSignal.timeout(4500),
       });
-      if (atlasRes.ok) return true;
+      return atlasRes.ok;
     } catch {
-      /* ignore fallback error */
+      return false;
     }
+  };
+
+  let delivered = false;
+  if (category === "pagos") {
+    // 1. Webhook dedicado de pagos (si el CEO lo define como secreto en el Worker).
+    delivered = await postToWebhook(paymentsUrl);
+    // 2. Atlas crea/usa #pagos-imposter y publica ahí (ruteo correcto garantizado).
+    if (!delivered) delivered = await relayToAtlas("pagos");
+    // 3. Último recurso: el webhook general (mejor llegar a métricas que perder la notificación).
+    if (!delivered) delivered = await postToWebhook(generalUrl);
+    return delivered;
   }
 
-  return deliveredViaWebhook;
+  delivered = await postToWebhook(generalUrl);
+  if (!delivered) delivered = await relayToAtlas("metricas");
+  return delivered;
 }
 
 /**
