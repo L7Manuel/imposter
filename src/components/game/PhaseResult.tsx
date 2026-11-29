@@ -34,6 +34,13 @@ export interface PhaseResultProps {
   setPhase: (phase: "setup" | "reveal" | "discuss" | "vote" | "result") => void;
   btnPrimary: string;
   btnGhost: string;
+  /** Marcador de la Noche (lote viral): victorias por jugador de la sesión. */
+  nightStats?:
+    | Record<string, { innocents: number; impostors: number; jester: number; rounds: number }>
+    | undefined;
+  onResetNightStats?: () => void;
+  /** Cantidad de jugadores de la mesa (para la tarjeta compartible). */
+  playerCount?: number | undefined;
 }
 
 export function PhaseResult({
@@ -57,6 +64,9 @@ export function PhaseResult({
   setPhase,
   btnPrimary,
   btnGhost,
+  nightStats,
+  onResetNightStats,
+  playerCount = 0,
 }: PhaseResultProps) {
   const [selectedPenalty, setSelectedPenalty] = useState<string | null>(null);
   const [isSpinningPenalty, setIsSpinningPenalty] = useState(false);
@@ -86,14 +96,132 @@ export function PhaseResult({
         : roundWinner === "jester"
           ? `¡${jesterIndex !== null ? getPlayerName(jesterIndex) : "El Bufón"} nos engañó a todos como Bufón!`
           : `¡${impNames} engañó a toda la mesa siendo el Impostor!`;
-    const wordSummary =
-      undercoverMode && impostorWord
-        ? `Palabra Inocente: "${word}" vs Infiltrado: "${impostorWord}" (${playedCategory}).`
-        : `La palabra secreta era "${word}" (${playedCategory}).`;
     const url =
       typeof window !== "undefined"
         ? window.location.origin
         : "https://imposter.manu-07games.workers.dev";
+
+    // Tarjeta de resultado compartible (canvas): cada ronda se vuelve publicidad.
+    try {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        const W = 1000;
+        const H = 620;
+        canvas.width = W;
+        canvas.height = H;
+        try {
+          await Promise.all([
+            document.fonts.load("64px Bungee"),
+            document.fonts.load("600 30px 'Space Grotesk'"),
+          ]);
+        } catch {
+          /* fuentes del sistema */
+        }
+        const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#0b1020");
+        bg.addColorStop(0.6, "#131d33");
+        bg.addColorStop(1, "#0b1020");
+        ctx.fillStyle = bg;
+        roundRect(0, 0, W, H, 44);
+        ctx.fill();
+        const accent =
+          roundWinner === "impostors"
+            ? "#ef4444"
+            : roundWinner === "jester"
+              ? "#a855f7"
+              : "#fbbf24";
+        const glow = ctx.createRadialGradient(W / 2, -60, 40, W / 2, -60, 500);
+        glow.addColorStop(0, accent + "55");
+        glow.addColorStop(1, accent + "00");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 6;
+        roundRect(14, 14, W - 28, H - 28, 34);
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = accent;
+        ctx.font = "48px Bungee, sans-serif";
+        const banner =
+          roundWinner === "innocents"
+            ? "GANAN LOS INOCENTES"
+            : roundWinner === "impostors"
+              ? "GANAN LOS IMPOSTORES"
+              : "¡EL BUFÓN GANA!";
+        ctx.fillText(banner, W / 2, 120);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 26px 'Space Grotesk', sans-serif";
+        const outcomeWrapped = [];
+        let line = "";
+        for (const wordX of outcomeText.split(" ")) {
+          if ((line + " " + wordX).length > 44) {
+            outcomeWrapped.push(line.trim());
+            line = wordX;
+          } else line += " " + wordX;
+        }
+        if (line.trim()) outcomeWrapped.push(line.trim());
+        outcomeWrapped.slice(0, 3).forEach((l, i) => ctx.fillText(l, W / 2, 180 + i * 38));
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "34px Bungee, sans-serif";
+        const wordShown = undercoverMode && impostorWord ? `${word} / ${impostorWord}` : word;
+        ctx.fillText(wordShown.slice(0, 34), W / 2, 340);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 24px 'Space Grotesk', sans-serif";
+        ctx.fillText(`${playedCategory} · Mesa de ${playerCount} jugadores`, W / 2, 388);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 30px 'Space Grotesk', sans-serif";
+        ctx.fillText(`Inocentes ${scores.innocents} — ${scores.impostors} Impostores`, W / 2, 446);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "600 26px 'Space Grotesk', sans-serif";
+        ctx.fillText("imposter.manu-07games.workers.dev", W / 2, 530);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "400 18px 'Space Grotesk', sans-serif";
+        ctx.fillText(
+          "El juego de fiesta de engaño social — pásalo y caza al mentiroso",
+          W / 2,
+          566,
+        );
+
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/png"),
+        );
+        if (blob) {
+          const file = new File([blob], "imposter-resultado.png", { type: "image/png" });
+          const nav = typeof navigator !== "undefined" ? navigator : undefined;
+          if (nav && nav.canShare?.({ files: [file] })) {
+            await nav.share({ files: [file], title: "Resultado — Imposter", text: outcomeText });
+            setCopiedStory(true);
+            setTimeout(() => setCopiedStory(false), 2400);
+            return;
+          }
+          const dl = document.createElement("a");
+          dl.href = URL.createObjectURL(blob);
+          dl.download = "imposter-resultado.png";
+          dl.click();
+          URL.revokeObjectURL(dl.href);
+          setCopiedStory(true);
+          setTimeout(() => setCopiedStory(false), 2400);
+          return;
+        }
+      }
+    } catch {
+      /* fallback: compartir como texto */
+    }
+
+    const wordSummary =
+      undercoverMode && impostorWord
+        ? `Palabra Inocente: "${word}" vs Infiltrado: "${impostorWord}" (${playedCategory}).`
+        : `La palabra secreta era "${word}" (${playedCategory}).`;
     const fullText = `${outcomeText} ${wordSummary} Juega gratis con tus amigos en: ${url}`;
 
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -105,13 +233,13 @@ export function PhaseResult({
         });
         return;
       } catch {
-        /* fallback to clipboard */
+        /* usuario canceló */
       }
     }
     try {
       await navigator.clipboard.writeText(fullText);
       setCopiedStory(true);
-      setTimeout(() => setCopiedStory(false), 2500);
+      setTimeout(() => setCopiedStory(false), 2400);
     } catch {
       /* ignore */
     }
@@ -276,6 +404,72 @@ export function PhaseResult({
           <span className="text-[10px] font-bold">{copiedStory ? "¡Copiado!" : "Compartir"}</span>
         </button>
       </div>
+
+      {/* MARCADOR DE LA NOCHE (lote viral) */}
+      {nightStats && Object.keys(nightStats).length > 0 && (
+        <div className="w-full max-w-xs rounded-2xl glass-panel glass-noise border-premium p-4">
+          <div className="flex items-center justify-between mb-2.5">
+            <h4 className="font-display text-sm text-amber-300 flex items-center gap-1.5">
+              <Trophy size={15} /> Marcador de la Noche
+            </h4>
+            {onResetNightStats && (
+              <button
+                type="button"
+                onClick={() => {
+                  playPop(soundEnabled);
+                  onResetNightStats();
+                }}
+                title="Empezar una noche nueva (borrar el marcador)"
+                className="rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 px-2 py-1 text-[10px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer"
+              >
+                Nueva noche
+              </button>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {Object.entries(nightStats)
+              .sort(
+                (a, b) =>
+                  b[1].impostors +
+                  b[1].innocents +
+                  b[1].jester -
+                  (a[1].impostors + a[1].innocents + a[1].jester),
+              )
+              .slice(0, 5)
+              .map(([name, st], rank) => {
+                const wins = st.impostors + st.innocents + st.jester;
+                return (
+                  <div
+                    key={name}
+                    className="flex items-center justify-between rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs"
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={
+                          rank === 0 ? "text-amber-300 font-bold" : "text-muted-foreground"
+                        }
+                      >
+                        {rank === 0 ? "👑" : `#${rank + 1}`}
+                      </span>
+                      <span className="truncate font-semibold text-foreground">{name}</span>
+                      {rank === 0 && (
+                        <span className="text-[9px] font-bold text-amber-300">MVP</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground font-medium">
+                      {wins} ${wins === 1 ? "victoria" : "victorias"} · ${st.rounds} ronda$
+                      {st.rounds === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
+          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">
+            El marcador suma todas las rondas de la noche en este teléfono. Desafía a la mesa:
+            ¿quién llega a 5 victorias como Impostor?
+          </p>
+        </div>
+      )}
 
       {/* Next Actions */}
       <div className="flex w-full max-w-xs flex-col gap-2.5">

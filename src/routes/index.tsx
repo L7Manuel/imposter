@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState, useMemo } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import {
   Volume2,
   VolumeX,
@@ -354,6 +354,46 @@ function Game() {
   const [accusedIndex, setAccusedIndex] = useState<number | null>(null);
   const [caughtImpostors, setCaughtImpostors] = useState<number[]>([]);
   const [roundWinner, setRoundWinner] = useState<"innocents" | "impostors" | "jester" | null>(null);
+
+  // Marcador de la Noche (lote viral): victorias por jugador acumuladas en el teléfono.
+  type NightStat = { innocents: number; impostors: number; jester: number; rounds: number };
+  const [nightStats, setNightStats] = useState<Record<string, NightStat>>({});
+  const nightRecordedRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem("impostor-night-stats");
+      if (saved) setNightStats(JSON.parse(saved));
+    } catch {
+      /* marcador corrupto: se ignora */
+    }
+  }, []);
+  useEffect(() => {
+    if (phase === "result") {
+      if (nightRecordedRef.current) return;
+      nightRecordedRef.current = true;
+      setNightStats((prev) => {
+        const next = { ...prev };
+        for (let i = 0; i < names.length; i++) {
+          const name = names[i] || `Jugador ${i + 1}`;
+          const entry = next[name] ?? { innocents: 0, impostors: 0, jester: 0, rounds: 0 };
+          entry.rounds += 1;
+          if (roundWinner === "jester" && i === jesterIndex) entry.jester += 1;
+          else if (roundWinner === "innocents" && !impostors.includes(i)) entry.innocents += 1;
+          else if (roundWinner === "impostors" && impostors.includes(i)) entry.impostors += 1;
+          next[name] = entry;
+        }
+        try {
+          localStorage.setItem("impostor-night-stats", JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+    } else {
+      nightRecordedRef.current = false;
+    }
+  }, [phase, impostors, jesterIndex, names, roundWinner]);
   const [winReason, setWinReason] = useState<string>("");
   const [showImpostorGuessModal, setShowImpostorGuessModal] = useState(false);
 
@@ -2190,6 +2230,16 @@ function Game() {
           setPhase={setPhase}
           btnPrimary={btnPrimary}
           btnGhost={btnGhost}
+          nightStats={nightStats}
+          onResetNightStats={() => {
+            setNightStats({});
+            try {
+              localStorage.removeItem("impostor-night-stats");
+            } catch {
+              /* ignore */
+            }
+          }}
+          playerCount={names.length}
         />
       )}
 
