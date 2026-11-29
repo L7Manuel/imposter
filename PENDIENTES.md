@@ -18,22 +18,29 @@ Verificado el 2026-11-28:
 
 ---
 
-## ⏳ Bloque 2 — Cerrar endpoints sin autorización (PENDIENTE)
+## ✅ Bloque 2 — Cerrar endpoints sin autorización (HECHO 2026-11-28)
 
-Hoy estos endpoints son públicos y permiten abuso:
-
-- [ ] `src/lib/coupon-server.ts:514` — `consumeSingleUseCouponServerFn`: exigir `ceoToken` para `action: "reset"` y **no aceptar `discordWebhookUrl` del cliente**.
-- [ ] `src/lib/coupon-server.ts:577` — `getCouponServerStatusServerFn`: exigir `ceoToken`.
-- [ ] `src/lib/coupon-server.ts:595` — `testDiscordWebhookServerFn`: exigir `ceoToken`.
-- [ ] `src/lib/coupon-server.ts:1175` — `getFounderGuestPassesServerFn`: exigir `ceoToken` (o sesión de fundador verificada) y **no auto-generar** pases para cualquier `founderNumber`.
-- [ ] `src/lib/coupon-server.ts:362` — `verifyCeoLoginServerFn`: rate-limit por IP (`CF-Connecting-IP`).
-- [ ] `src/components/ceo/CeoTestersTab.tsx` — pasar `token` al tab (hoy no lo recibe) y a `fetchTesterStatuses`.
-- [ ] `src/routes/ceo.tsx` — propagar el token a `CeoTestersTab`.
-- [ ] `src/routes/index.tsx` — adaptar la llamada a `getCouponServerStatusServerFn` si aplica.
+- [x] `src/lib/coupon-server.ts` — `consumeSingleUseCouponServerFn`: `action: "reset"` exige `ceoToken` y ya **no acepta `discordWebhookUrl` del cliente** (el webhook sale de la config del CEO en KV, hidratada al arrancar).
+- [x] `src/lib/coupon-server.ts` — `getCouponServerStatusServerFn`: exige `ceoToken` (responde `success: false` sin él).
+- [x] `src/lib/coupon-server.ts` — `testDiscordWebhookServerFn`: exige `ceoToken` (nota: hoy no tiene ningún llamador en la UI; endpoint dormido pero blindado).
+- [x] `src/lib/coupon-server.ts` — `getFounderGuestPassesServerFn`: exige `ceoToken` **o** código de fundador válido que coincida con el número; la auto-generación solo es alcanzable tras acreditar identidad.
+- [x] `src/lib/coupon-server.ts` — `verifyCeoLoginServerFn`: rate-limit por IP real (`CF-Connecting-IP` → fallback `X-Forwarded-For`): 8 intentos / 15 min, contador en memoria + KV con TTL (`rl:ceo:<ip>`).
+- [x] `src/components/ceo/CeoTestersTab.tsx` — recibe `token` y lo pasa a `consumeSingleUseCouponServerFn`.
+- [x] `src/routes/ceo.tsx` — propaga el token a `CeoTestersTab` y a `fetchTesterStatuses` (que no consulta sin token).
+- [x] `src/routes/index.tsx` — envía `founderCode` (de `localStorage`) al pedir los pases de invitado.
 
 **Criterio de aceptación:** sin token, todos responden `success: false` / no autorizado; con token, el panel CEO sigue funcionando igual.
 
-**Riesgo si se olvida:** cualquiera puede borrar los cupones usados, redirigir los webhooks de pago a su Discord y pedir los 5 pases de cualquier fundador.
+**Verificado en producción el 2026-11-28** (sondas RPC sin credenciales contra `/_serverFn/<id>`):
+- `getCouponServerStatus` → `success: false, "No autorizado"`.
+- `getFounderGuestPasses` #1 sin código → `"No autorizado"` (sin mutar la bóveda).
+- `testDiscordWebhook` → `"No autorizado. Clave CEO no válida."`.
+- `consumeSingleUseCoupon action=reset` → `allowed: false`, sin mutación.
+- Control: `getPaymentConfig` (público) sigue respondiendo 200 con la config real.
+- Nota: el middleware CSRF de TanStack (403 sin `Origin`) no protege contra scripts que falsifican el header; por eso el gate de token server-side es el que cuenta.
+- Rate-limit del login: verificado por revisión de código y `tsc`; no se probó a martillazo en vivo para no bloquear la IP del CEO 15 minutos.
+
+**Commit:** `095981d`. **Deploy donde quedó activo:** `0087c489` (desplegado a las 12:56, antes del commit).
 
 ---
 
