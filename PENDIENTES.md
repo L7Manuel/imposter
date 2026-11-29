@@ -60,9 +60,29 @@ Verificado el 2026-11-28:
 
 ---
 
+## ✅ Bloque 4 — P0-2: secretos server-only y sesiones emitidas por el servidor (HECHO 2026-11-28)
+
+- [x] `src/lib/security-server.ts` (nuevo, server-only): TODAS las sales, sellos y semillas de cifrado (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP) y las funciones que dependen de ellos. Tripwire runtime si se evalúa en el navegador.
+- [x] `src/lib/security.ts` queda client-safe: `sha256` (con test de vectores RFC 6234), `STORAGE_KEYS`, hashes VIP (públicos, no forjan nada), `parsePurchaseToken` y `readLocalProSession` (gating local sin secretos).
+- [x] Sesiones emitidas desde el servidor: `redeemAccessCodeServerFn` verifica y **emite** el token canónico (kind P/T) para todos los roles (CEO, VIP ilimitado, VIP 48h, fundador vitalicio, pase de invitado). El cliente solo envía el texto crudo.
+- [x] `getDecryptedVipCodesServerFn` + `generateCeoCandidateKeyServerFn`: descifrado VIP y firma de llaves candidatas ahora en el edge. `checkCeoAuthServerFn` y `rotateCeoMasterKeyServerFn` devuelven `codes`/`candidateKey`/`nextCandidate`.
+- [x] `migrateProSessionServerFn`: migra sesiones heredadas (VIP ilimitado, cupones antiguos, fundadores grandfathered acreditados contra la bóveda FNDR) a tokens canónicos; el arranque en `index.tsx` lo invoca automáticamente para sesiones `legacy`.
+- [x] Login CEO 100% server-side (`verifyCeoLoginInternal` compartido con el canje): eliminado el fallback local que usaba secretos. La revocación por llave rotada se pasa como parámetro (`activeCeoHash`).
+- [x] `FounderPassesModal` muestra los códigos que emite el servidor (ya no deriva pases en el cliente).
+- [x] **Puerta de build anti-secretos**: `scripts/verify-no-client-secrets.cjs` escanea `.output/public` buscando 10 patrones de secreto; `npm run build`/`deploy` falla si hay fuga.
+- [x] Tests: 19/19 (`security-expiry.test.ts` 10 en entorno node + `app-routing.test.tsx` migrado a server-side). `tsc` limpio, lint 0 errores.
+
+**Deploy:** versión `9da5f094-6e30-4ba3-9be7-3708879787a0`.
+
+**Verificado en producción:** 10 bundles cliente servidos escaneados → **0 fugas** de secretos. Sondas RPC sin credenciales: `redeemAccessCode` rechaza código inválido, `getDecryptedVipCodes`/`generateCeoCandidateKey` responden "No autorizado", `migrateProSession` rechaza tokens basura y `getPaymentConfig` (control público) sigue en 200. Canje positivo validado de punta a punta en local (fundador → role/token P/5 pases emitidos).
+
+**Trade-off documentado:** el anti-F12 local de la fecha de expiración pierde la firma verificable en el cliente (verificar exige poseer el secreto); compensa el vencimiento embebido del token (Bloque 3), la migración de sesiones y toda la autoridad real server-side.
+
+---
+
 ## 🧊 Backlog del audit (no urgente)
 
-- [ ] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor.
+- [x] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor. (resuelto con el Bloque 4)
 - [ ] P1-6: `getOnlineRoomStateServerFn` filtra `word`, `impostorIndices` y `jesterIndex` a todos los jugadores.
 - [ ] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`).
 - [ ] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`.
