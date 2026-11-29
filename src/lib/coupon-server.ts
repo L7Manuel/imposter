@@ -41,7 +41,8 @@ export interface FounderRecord {
 
 interface CloudflareKVNamespace {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete?(key: string): Promise<void>;
 }
 
 interface ImposterVaultSnapshot {
@@ -60,6 +61,7 @@ declare global {
   var __imposterPaymentConfig: PaymentConfig | undefined;
   var __imposterPendingPayments: Map<string, PendingPayment> | undefined;
   var __imposterPaymentRateLimitMap: Map<string, number[]> | undefined;
+  var __imposterCeoLoginRateLimitMap: Map<string, number[]> | undefined;
   var __imposterFoundersMap: Map<number, FounderRecord> | undefined;
   var __imposterActiveCeoVerifyHash: string | null | undefined;
   var __imposterCeoKeyMeta:
@@ -124,6 +126,10 @@ async function ensureVaultHydrated(): Promise<void> {
     }
     if (parsed.paymentConfig) {
       globalThis.__imposterPaymentConfig = sanitizePaymentConfig(parsed.paymentConfig);
+      const storedWebhook = globalThis.__imposterPaymentConfig.discordWebhookUrl;
+      if (storedWebhook && !globalThis.__imposterDiscordWebhookUrl) {
+        globalThis.__imposterDiscordWebhookUrl = storedWebhook;
+      }
     }
     if (Array.isArray(parsed.usedCoupons)) {
       const cMap = getServerCouponMap();
@@ -193,6 +199,93 @@ function isServerCeoTokenValid(token: string | null | undefined): boolean {
     return computeTokenVerifyHash(token) === activeHash && isRotatedCeoToken(token);
   }
   return isValidStoredToken(token, "ceo");
+}
+
+// --- Rate limiting del login CEO (P1: fuerza bruta) ---
+const CEO_LOGIN_MAX_ATTEMPTS = 8;
+const CEO_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const CEO_LOGIN_KV_PREFIX = "rl:ceo:";
+
+function getCeoLoginRateLimitMap(): Map<string, number[]> {
+  if (!globalThis.__imposterCeoLoginRateLimitMap) {
+    globalThis.__imposterCeoLoginRateLimitMap = new Map();
+  }
+  return globalThis.__imposterCeoLoginRateLimitMap;
+}
+
+/** IP real del cliente según Cloudflare (no falsificable desde el navegador). */
+async function getClientIp(): Promise<string> {
+  try {
+    const srv = await import("@tanstack/react-start/server");
+    if (typeof srv.getRequestHeader === "function") {
+      const cfIp = srv.getRequestHeader("cf-connecting-ip");
+      if (cfIp) return cfIp.trim();
+      const forwarded = srv.getRequestHeader("x-forwarded-for");
+      if (forwarded) return forwarded.split(",")[0]!.trim();
+    }
+  } catch {
+    /* sin request disponible */
+  }
+  return "unknown";
+}
+
+function recentAttempts(history: number[], now: number): number[] {
+  return history.filter((t) => typeof t === "number" && now - t < CEO_LOGIN_WINDOW_MS);
+}
+
+async function isCeoLoginRateLimited(ip: string): Promise<boolean> {
+  const now = Date.now();
+  const map = getCeoLoginRateLimitMap();
+  const local = recentAttempts(map.get(ip) ?? [], now);
+  map.set(ip, local);
+  if (local.length >= CEO_LOGIN_MAX_ATTEMPTS) return true;
+
+  const kv = getCloudflareKv();
+  if (kv) {
+    try {
+      const raw = await kv.get(CEO_LOGIN_KV_PREFIX + ip);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const shared = recentAttempts(parsed as number[], now);
+          if (shared.length >= CEO_LOGIN_MAX_ATTEMPTS) return true;
+        }
+      }
+    } catch {
+      /* KV no disponible: seguimos con el contador en memoria */
+    }
+  }
+  return false;
+}
+
+async function registerCeoLoginFailure(ip: string): Promise<void> {
+  const now = Date.now();
+  const map = getCeoLoginRateLimitMap();
+  const attempts = [...recentAttempts(map.get(ip) ?? [], now), now];
+  map.set(ip, attempts);
+
+  const kv = getCloudflareKv();
+  if (kv) {
+    try {
+      await kv.put(CEO_LOGIN_KV_PREFIX + ip, JSON.stringify(attempts), {
+        expirationTtl: Math.ceil(CEO_LOGIN_WINDOW_MS / 1000),
+      });
+    } catch {
+      /* ignorar fallo de KV */
+    }
+  }
+}
+
+async function clearCeoLoginFailures(ip: string): Promise<void> {
+  getCeoLoginRateLimitMap().delete(ip);
+  const kv = getCloudflareKv();
+  if (kv?.delete) {
+    try {
+      await kv.delete(CEO_LOGIN_KV_PREFIX + ip);
+    } catch {
+      /* ignorar fallo de KV */
+    }
+  }
 }
 
 function getServerFoundersMap(): Map<number, FounderRecord> {
@@ -363,6 +456,15 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
   .validator((input: { rawKey: string }) => input)
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
+    const ip = await getClientIp();
+    if (await isCeoLoginRateLimited(ip)) {
+      return {
+        authorized: false,
+        token: null,
+        activeVerifyHash: globalThis.__imposterActiveCeoVerifyHash ?? null,
+        error: "Demasiados intentos fallidos. Espera 15 minutos antes de reintentar.",
+      };
+    }
     const normalized = normalizeAccessCodeInput(data.rawKey);
     const activeHash = globalThis.__imposterActiveCeoVerifyHash ?? null;
     const meta = getCeoKeyMeta();
@@ -371,6 +473,7 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
       const candidateToken = createRotatedCeoToken(normalized);
       const candidateHash = computeTokenVerifyHash(candidateToken);
       if (candidateHash === activeHash) {
+        await clearCeoLoginFailures(ip);
         return {
           authorized: true,
           token: candidateToken,
@@ -380,6 +483,7 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
           maskedPreview: meta.maskedPreview,
         };
       }
+      await registerCeoLoginFailure(ip);
       return { authorized: false, token: null, activeVerifyHash: activeHash };
     }
 
@@ -391,6 +495,7 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
       globalThis.__imposterActiveCeoVerifyHash = rotatedHash;
       meta.maskedPreview = `${dynCheck.normalized.slice(0, 6)}••••${dynCheck.normalized.slice(-2)}`;
       await persistVaultSnapshot();
+      await clearCeoLoginFailures(ip);
       return {
         authorized: true,
         token: rotatedToken,
@@ -403,6 +508,7 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
 
     const stdCheck = verifyAccessCode(normalized, []);
     if (stdCheck.role === "ceo" && stdCheck.token) {
+      await clearCeoLoginFailures(ip);
       return {
         authorized: true,
         token: stdCheck.token,
@@ -413,6 +519,7 @@ export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
       };
     }
 
+    await registerCeoLoginFailure(ip);
     return { authorized: false, token: null, activeVerifyHash: activeHash };
   });
 
@@ -517,18 +624,18 @@ export const consumeSingleUseCouponServerFn = createServerFn({ method: "POST" })
       couponIdHash: string;
       action?: "consume" | "reset" | undefined;
       testerName?: string | undefined;
-      discordWebhookUrl?: string | undefined;
+      ceoToken?: string | undefined;
     }) => input,
   )
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
     const store = getServerCouponMap();
 
-    if (data.discordWebhookUrl) {
-      globalThis.__imposterDiscordWebhookUrl = data.discordWebhookUrl;
-    }
-
     if (data.action === "reset") {
+      // Solo el CEO puede liberar cupones ya canjeados.
+      if (!isServerCeoTokenValid(data.ceoToken)) {
+        return { allowed: false, totalUsed: store.size, activatedAt: 0 };
+      }
       if (data.couponIdHash) {
         store.delete(data.couponIdHash);
       } else {
@@ -555,9 +662,9 @@ export const consumeSingleUseCouponServerFn = createServerFn({ method: "POST" })
     store.set(hash, { activatedAt: now, couponNumber });
     await persistVaultSnapshot();
 
-    // Notificar a Discord si hay webhook configurado
+    // Notificar a Discord usando el webhook configurado por el CEO (nunca uno del cliente)
     await sendDiscordWebhookEmbed({
-      webhookUrl: data.discordWebhookUrl || "",
+      webhookUrl: "",
       title: `🎟️ ¡Cupón VIP #${couponNumber} Activado!`,
       description: "Un sujeto de prueba acaba de canjear su acceso de 48 horas a Party Pass PRO.",
       fields: [
@@ -575,26 +682,31 @@ export const consumeSingleUseCouponServerFn = createServerFn({ method: "POST" })
   });
 
 export const getCouponServerStatusServerFn = createServerFn({ method: "POST" })
-  .validator((input?: { defaultWebhook?: string | undefined } | undefined) => input ?? {})
+  .validator((input?: { ceoToken?: string | undefined } | undefined) => input ?? {})
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
-    const store = getServerCouponMap();
-    if (data?.defaultWebhook && !globalThis.__imposterDiscordWebhookUrl) {
-      globalThis.__imposterDiscordWebhookUrl = data.defaultWebhook;
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, error: "No autorizado", usedCoupons: [], hasDiscordWebhook: false };
     }
+    const store = getServerCouponMap();
     const list: Array<{ hash: string; activatedAt: number; couponNumber: number }> = [];
     store.forEach((val, hash) => {
       list.push({ hash, activatedAt: val.activatedAt, couponNumber: val.couponNumber });
     });
     return {
+      success: true,
       usedCoupons: list,
       hasDiscordWebhook: Boolean(globalThis.__imposterDiscordWebhookUrl),
     };
   });
 
 export const testDiscordWebhookServerFn = createServerFn({ method: "POST" })
-  .validator((input: { webhookUrl?: string | undefined }) => input)
+  .validator((input: { ceoToken?: string | undefined; webhookUrl?: string | undefined }) => input)
   .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, error: "No autorizado. Clave CEO no válida." };
+    }
     const url = (data.webhookUrl || "").trim();
     if (url && !url.startsWith("https://discord.com/api/webhooks/")) {
       return {
@@ -1190,13 +1302,30 @@ export const consumeFounderServerFn = createServerFn({ method: "POST" })
  * Obtiene los 5 pases de invitado de un fundador por su número.
  */
 export const getFounderGuestPassesServerFn = createServerFn({ method: "POST" })
-  .validator((input: { founderNumber: number }) => input)
+  .validator(
+    (input: {
+      founderNumber: number;
+      founderCode?: string | undefined;
+      ceoToken?: string | undefined;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
+    if (!Number.isInteger(data.founderNumber) || data.founderNumber <= 0) {
+      return { success: false, guestPasses: [], error: "Fundador inválido" };
+    }
+    const authorizedByCeo = isServerCeoTokenValid(data.ceoToken);
+    const founderCheck = isValidFounderCode((data.founderCode || "").trim().toUpperCase());
+    const authorizedByFounder = founderCheck.valid && founderCheck.number === data.founderNumber;
+    if (!authorizedByCeo && !authorizedByFounder) {
+      return { success: false, guestPasses: [], error: "No autorizado" };
+    }
+
     const store = getServerFoundersMap();
     let founder = store.get(data.founderNumber);
     if (!founder) {
-      // Auto-generar si el worker es nuevo
+      // Solo se materializa el registro si el solicitante acreditó el código de fundador
+      // (o es el CEO): ya no se auto-generan pases para números arbitrarios.
       const guestPasses = [1, 2, 3, 4, 5].map((idx) => ({
         passIndex: idx,
         code: generateGuestPass(data.founderNumber, idx),

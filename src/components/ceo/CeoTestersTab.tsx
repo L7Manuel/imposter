@@ -4,6 +4,7 @@ import { VIP_COUPON_HASHES_ORDERED, STORAGE_KEYS } from "@/lib/security";
 import { consumeSingleUseCouponServerFn } from "@/lib/coupon-server";
 
 export interface CeoTestersTabProps {
+  token: string | null;
   decryptedCodes: string[];
   usedCoupons: string[];
   couponNames: Record<number, string>;
@@ -14,6 +15,7 @@ export interface CeoTestersTabProps {
 }
 
 export function CeoTestersTab({
+  token,
   decryptedCodes,
   usedCoupons,
   couponNames,
@@ -33,6 +35,7 @@ export function CeoTestersTab({
         data: {
           couponIdHash,
           action: "reset",
+          ceoToken: token ?? "",
         },
       });
       await fetchTesterStatuses();

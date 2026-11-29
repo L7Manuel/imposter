@@ -867,7 +867,8 @@ function Game() {
   // Sincronizar pases de embajador del Fundador
   useEffect(() => {
     if (!founderNumber) return;
-    getFounderGuestPassesServerFn({ data: { founderNumber } })
+    const founderCode = localStorage.getItem(STORAGE_KEYS.FOUNDER_CODE) || "";
+    getFounderGuestPassesServerFn({ data: { founderNumber, founderCode } })
       .then((res) => {
         if (res.success && res.guestPasses) {
           setFounderGuestPasses(res.guestPasses);

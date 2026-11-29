@@ -261,8 +261,9 @@ export function CeoPage() {
   }, []);
 
   const fetchTesterStatuses = useCallback(async () => {
+    if (!token) return;
     try {
-      const res = await getCouponServerStatusServerFn();
+      const res = await getCouponServerStatusServerFn({ data: { ceoToken: token } });
       if (res && Array.isArray(res.usedCoupons)) {
         const hashes = res.usedCoupons.map((c: { hash: string }) => c.hash);
         setUsedCoupons(hashes);
@@ -273,7 +274,7 @@ export function CeoPage() {
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (!isAuthorized || !token) return;
@@ -659,6 +660,7 @@ export function CeoPage() {
 
       {activeTab === "testers" && (
         <CeoTestersTab
+          token={token}
           decryptedCodes={decryptedCodes}
           usedCoupons={usedCoupons}
           couponNames={couponNames}
