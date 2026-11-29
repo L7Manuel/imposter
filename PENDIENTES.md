@@ -1,5 +1,36 @@
 # 📌 Pendientes técnicos — Imposter
 
+---
+
+## 🧭 Estado al cierre de la sesión 2026-11-29 (GUÍA DE CONTINUIDAD)
+
+**Producción:** versión `fbc7ff8f-c94e-4be0-97e9-618b24159172` en `imposter.manu-07games.workers.dev`.
+**GitHub:** `main` sincronizado, working tree limpio al cierre (commit `5c65c38` + docs de este commit).
+**Versiones:** código y docs en `v2.0.3` (package.json incluido).
+
+**Completado en esta sesión (los 3 niveles del kit premium + seguridad + salas + Atlas + contenido):**
+- Bloques 1-8 de este archivo (seguridad total server-only, salas online seguras y sin bloqueos, expiración real de pagos, criollo VE, generador de cupones, robustez P2).
+- Atlas v1.3.0: personalidad venezolana + canal `#pagos-imposter` (el bot corre en Render y redeploya al pushear a main).
+- Kit premium de 3 niveles: volteo 3D del escáner, carta de membresía compartible, tickets de invitado, splash de arranque, contraste de tema claro arreglado (excepción `.on-dark`).
+
+**Qué hacer al iniciar la próxima sesión:**
+1. Leer este archivo completo + `instrucciones/PROJECT_BRAIN.md` (sección 4.B de seguridad y la técnica de sondeos RPC) + `instrucciones/system prompt_historial.md`.
+2. Verificar estado con: `git status`, `git log --oneline -5`, `npx tsc --noEmit`, `npm test`, y `npx wrangler deployments list --name imposter` (los deploy más recientes primero van al final de la lista).
+3. Recomprobar el contraste del tema claro en el teléfono si el CEO reporta algo nuevo (las reglas viven en `src/styles.css`, bloque "CONTRASTE EN TEMA CLARO").
+
+**Sugerencias pendientes aprobadas en conversación (pendientes de implementar):**
+- 🚀 **Lote viral**: tarjeta de resultado compartible post-ronda (canvas, mismo motor que la carta de membresía), "Marcador de la Noche" (stats por jugador en localStorage), upsell post-victoria en el pico emocional.
+- 🧪 **Tests de los flujos de dinero**: canje unificado, aprobación de pagos, expiración (hoy blindados por código pero poco testeados).
+- 📱 La **splash nativa de la APK** requiere recompilar Android desde `C:UsersLermitDesktopImposter-Android` (fuera de este repo); el splash web ya está implementado.
+
+**Reglas que NO cambian (releído rápido):**
+- Nada de código cliente importa `security-server.ts`; la puerta `scripts/verify-no-client-secrets.cjs` falla el deploy si un secreto llega al bundle.
+- El `sw.js` de `.output/public` siempre es el de Workbox; `assetlinks.json` intocable; `npm run deploy` inyecta `IMPOSTER_KV`.
+- CI en GitHub Actions: RECHAZADO por decisión del CEO (no insistir).
+
+---
+
+
 Actualizado: **2026-11-28**
 
 Checklist vivo de la auditoría. Marcar cada punto al completarlo y verificar el criterio de aceptación antes de desplegar.

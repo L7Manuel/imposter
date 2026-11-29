@@ -69,6 +69,20 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 17. **Service Worker con Precache Real**: El build conserva el `sw.js` generado por Workbox (precache de ~30 assets, ~1,036 KiB, incluidas las fuentes) en lugar de sobrescribirlo con un stub antiguo, y el despliegue vuelve a inyectar el binding `IMPOSTER_KV` en `.output/server/wrangler.json`.
 18. **Icono Optimizado**: `icon-512.png` recompreso de ~240 KB a ~160 KB sin pérdida visual.
 
+### ✅ Bloque F: Kit Premium de Interfaz (2026-11-29)
+
+24. **Momento de compra**: contador real de Fundadores en el paywall (RPC público), brillo holográfico en la tarjeta Fundador, latido en MÁS POPULAR, tarjeta seleccionada con ámbar sólido y texto oscuro.
+25. **Momento estrella (escáner)**: volteo 3D de la carta (perspective rotateY), pulso dorado de revelación, vibración háptica acelerada, láser con color por rol (rojo impostor, violeta bufón) y carta comodín del Bufón (mecido + matiz cambiante).
+26. **Contraste garantizado en tema claro**: reglas globales ámbar oscuro sobre vidrio claro con excepción marcada (.on-dark); tarjeta MÁS POPULAR legible en ambos temas.
+27. **Identidad premium**: Carta de Membresía Dorada del Fundador renderizada en canvas y compartible como imagen por WhatsApp; pases de invitado como tickets perforados; bordes degradados 1px en elementos PRO; grano sutil de profundidad; splash de arranque con escáner de marca.
+28. **Legibilidad móvil**: interlineado global 1.6, textos pequeños 1.45, cero desbordes horizontales (modal Multijugador) y textos sin recortes.
+
+### ✅ Bloque G: Contenido Criollo y Robustez (2026-11-29)
+
+29. **Categoría Criollo VE (PRO, 12ª)**: 50 palabras venezolanas con pares undercover que cruzan categorías (Hallaca↔Tamales); disponible presencial y en salas online.
+30. **Generador de Lotes de Cupones VIP**: el CEO crea 5-20 cupones `VIP-XXXX-NN` (24h/48h/72h/7 días) desde `/ceo → Testers`; validez en la bóveda KV, redención server-side con token de la duración del lote, Liberar/Eliminar por cupón y notificación a #pagos-imposter.
+31. **Robustez P2 liquidada**: cronómetro anclado a deadline real (sin deriva), Fisher-Yates en todos los barajidos, JSON.parse del boot protegidos, listener de telemetría único y recentEvents acotado, sin sonido por tecla.
+
 ### ✅ Bloque E: Blindaje de Seguridad y Legibilidad Móvil (v2.0.3)
 
 19. **Secretos fuera del cliente (P0-2)**: todas las sales y sellos viven en `security-server.ts` (server-only, con tripwire runtime); el bundle público quedó con **0 fugas** — lo confirma la puerta de build `scripts/verify-no-client-secrets.cjs` en cada `npm run build`/`deploy`.

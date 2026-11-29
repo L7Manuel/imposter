@@ -27,13 +27,13 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
 
 # ESTADO TÉCNICO DE PARTIDA (v2.0.3)
 
-1. **Seguridad server-only (v2.0.3)**: secretos en `security-server.ts`, canje unificado `redeemAccessCodeServerFn` que emite tokens de sesión canónicos (P/T con vencimiento embebido), endpoints administrativos con token CEO y rate-limit por IP, salas online con filtrado de secretos por rol y PRO validado por el servidor; puerta de build anti-secretos en cada deploy.
+1. **Seguridad server-only (v2.0.3)**: secretos en `security-server.ts`, canje unificado `redeemAccessCodeServerFn` que emite tokens de sesión canónicos (P/T con vencimiento embebido), endpoints administrativos con token CEO y rate-limit por IP, salas online con filtrado de secretos por rol, empates con re-votación, kick/leave con transferencia de host y PRO validado por el servidor; puerta de build anti-secretos en cada deploy.
 2. **Cabecera móvil en dos filas**: título/subtítulo arriba y dock (corona, QR, volumen, ajustes, marcador) en una fila propia a ancho completo; `overflow-x: hidden` y viewport sin zoom.
 3. **Arranque optimizado**: modales con `React.lazy` + `Suspense` (chunk de rutas ~103 KB), cronómetro de debate aislado en `PhaseDiscuss.tsx`, láser con `transform` GPU y `transition` en lugar de `transition-all`.
 4. **PWA**: fuentes autoalojadas en `public/fonts` con `preload`, `sw.js` de Workbox con precache de ~30 assets (~1,036 KiB) y registro con `updateViaCache: "none"`.
 5. **Modo Rendimiento**: interruptor en Ajustes (`localStorage["impostor-perf"]` → `data-perf="low"` antes del primer paint) que elimina los `backdrop-filter`; confetti limitado y `prefers-reduced-motion` respetado.
-6. **Legibilidad móvil (v2.0.3)**: interlineado global 1.6, textos pequeños a 1.45, contraste ámbar garantizado en tema claro y cero desbordes horizontales en el modal Multijugador.
-7. **Despliegue**: `npm run deploy` ejecuta la puerta anti-secretos, conserva el SW de Workbox e inyecta `IMPOSTER_KV` en `.output/server/wrangler.json`.
+6. **Legibilidad y Kit Premium (2026-11-29)**: interlineado global 1.6, contraste ámbar garantizado en tema claro (excepción .on-dark), volteo 3D y pulso dorado en el escáner, carta de Membresía Fundador compartible por WhatsApp, tickets perforados de invitado, contador real de fundadores en el paywall y splash de arranque con escáner.
+7. **Contenido y operación (2026-11-29)**: categoría Criollo VE (PRO, 50 palabras, 12ª), generador de lotes de cupones VIP en `/ceo → Testers` (validez en KV, 24h a 7 días) y backlog del audit en cero salvo 2 P2 de cosmética.
 
 ---
 

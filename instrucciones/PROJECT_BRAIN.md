@@ -2,7 +2,7 @@
 
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
-> _Última actualización: Noviembre 2026 (`v2.0.3`) | Estado del Sistema: 100% Operativo en Producción con Persistencia en Cloudflare KV (`IMPOSTER_KV`), **seguridad server-only (secretos y sesiones emitidas por el servidor)**, Service Worker Workbox con precache completo y puerta de build anti-secretos._
+> _Última actualización: 2026-11-29 (`v2.0.3`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Kit Premium de Interfaz completo (3 niveles) + categoría **Criollo VE** (12 categorías, 50 palabras venezolanas, PRO) + **Generador de Lotes de Cupones VIP** en /ceo + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética._
 
 ---
 
@@ -61,7 +61,7 @@ Imposter/
 │   │       ├── ShareModal.tsx           #    • Código QR dinámico e invitación nativa
 │   │       └── InstallPwaModal.tsx      #    • Guía e instalador nativo para Android e iOS
 │   ├── data/
-│   │   ├── categories.ts                # 📚 11 Categorías (+560 palabras), Pistas Camaleón y Retos de Fiesta
+│   │   ├── categories.ts                # 📚 12 Categorías (Criollo VE incluida, +610 palabras), Pistas Camaleón y Retos
 │   │   └── game-events.ts               # ⚡ Eventos Relámpago de ronda
 │   ├── lib/
 │   │   ├── payment-config.ts            # 💳 Precios de planes, cuentas Pago Móvil, Binance Pay y tipos
@@ -141,6 +141,15 @@ Desde `v2.0.3` la criptografía de credenciales es **exclusivamente del servidor
 5. **Regla de oro**: la validez real de cualquier token la confirma siempre el servidor; el gating local del cliente es solo para pintar la UI mientras el servidor no contradiga.
 
 ---
+
+### Técnica de verificación RPC (legado de la sesión del 29-11-2026)
+
+Para sondear server functions en producción o local (`wrangler dev .output/server/index.mjs --config .output/server/wrangler.json --port 8787`):
+1. Los IDs de cada server fn (hash de 64 hex) se extraen de `.output/server/__23tanstack-start-server-fn-resolver-*.mjs` con regex de nombres.
+2. POST a `/_serverFn/<id>` con headers `Content-Type: application/json`, `Accept: application/x-tss-framed, application/x-ndjson, application/json`, `x-tsr-serverFn: true` y `Origin` del propio host (el middleware CSRF rechaza con 403 sin él).
+3. El cuerpo DEBE serializarse con seroval (`toJSONAsync({ data: {...} })` desde el node_modules del repo) — JSON plano da `Seroval Error (step: 3)`.
+4. La respuesta es un nodo seroval: booleans `s:2=true, s:3=false, s:0=null`; el retorno vive bajo la clave `result` del wrapper `{result, error, context}`.
+5. Solo sondas SIN efectos: nunca `action:"consume"` con hashes arbitrarios (mutan la bóveda); usar `action:"reset"` sin token para probar el gate.
 
 ## ⚡ 5. RENDIMIENTO, ARRANQUE Y PWA (v2.0.2)
 

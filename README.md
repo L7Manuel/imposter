@@ -19,7 +19,7 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
   - Si el grupo descubre al impostor en la votación, este tiene un intento final para robar la victoria eligiendo la palabra secreta real entre **5 botones táctiles** (1 palabra real + 4 señuelos de la misma categoría).
 - **🪪 Escáner Biométrico Despejado (_Hold-to-Reveal_)**:
   - Tarjeta de 2 zonas: visor superior de alta legibilidad (`Space Grotesk`) y sensor inferior para apoyar el pulgar sin tapar la palabra secreta. Incluye modo **Oscuro** y **Modo Claro (Día)** en Configuración.
-- **📚 11 Categorías Oficiales & +560 Palabras**:
+- **📚 12 Categorías Oficiales & +610 Palabras** (incluye **Criollo VE** 🇻🇪, exclusiva PRO):
   - **3 Gratuitas (Base)**: _Comida, Lugares, Animales_ (150 palabras).
   - **8 Exclusivas (PRO)**: _Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas, Países y Maravillas, Fiesta +18_ (+410 palabras).
   - **🔞 Sección Fiesta +18 (PRO)**: 60 palabras picantes para adultos protegidas con PIN parental personalizable de 4 dígitos.
