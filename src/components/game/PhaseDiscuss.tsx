@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sun, Zap } from "lucide-react";
 import { playDebateTension, playDramaticImpact } from "@/lib/audio-effects";
 
@@ -36,25 +36,36 @@ export function PhaseDiscuss({
   btnGhost,
 }: PhaseDiscussProps) {
   // El cronómetro vive aquí para que el tick de cada segundo no re-renderice toda la app.
+  // P2-17: anclado a un deadline real (Date.now + restante) en vez de restar 1 por
+  // tick — setTimeout/interval derivan y el navegador estrangula las pestañas en
+  // segundo plano; el cálculo contra el reloj se autocorrige siempre.
   const [timeLeft, setTimeLeft] = useState(() => minutes * 60);
   const [paused, setPaused] = useState(false);
+  const deadlineRef = useRef<number>(Date.now() + minutes * 60 * 1000);
+  const lastSoundSecondRef = useRef<number>(-1);
 
   useEffect(() => {
-    if (paused || timeLeft <= 0) return;
-    const t = setTimeout(() => {
-      const n = timeLeft - 1;
-      if (n <= 15 && n > 0) {
-        playDebateTension(n, soundEnabled, vibrationEnabled);
-      } else if (n === 0) {
+    if (paused) return;
+    // Re-anclar el deadline al reanudar desde la pausa con el tiempo restante actual.
+    deadlineRef.current = Date.now() + timeLeft * 1000;
+    const t = setInterval(() => {
+      const remaining = Math.max(0, Math.round((deadlineRef.current - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining > 0 && remaining <= 15 && lastSoundSecondRef.current !== remaining) {
+        lastSoundSecondRef.current = remaining;
+        playDebateTension(remaining, soundEnabled, vibrationEnabled);
+      }
+      if (remaining === 0 && lastSoundSecondRef.current !== 0) {
+        lastSoundSecondRef.current = 0;
         playDramaticImpact(soundEnabled);
         if (vibrationEnabled && typeof navigator !== "undefined" && navigator.vibrate) {
           navigator.vibrate([300, 150, 450]);
         }
       }
-      setTimeLeft(n);
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [paused, timeLeft, soundEnabled, vibrationEnabled]);
+    }, 500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el re-anclaje solo depende de paused
+  }, [paused]);
 
   const totalSeconds = minutes * 60;
   const progress = Math.max(0, timeLeft / totalSeconds);

@@ -57,8 +57,11 @@ function enqueueOfflineEvent(payload: TelemetryEventPayload) {
 /**
  * Sincroniza automáticamente los eventos encolados cuando el dispositivo recupera internet.
  */
+let offlineSyncRegistered = false;
+
 export function initOfflineTelemetrySync() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || offlineSyncRegistered) return;
+  offlineSyncRegistered = true;
   window.addEventListener("online", async () => {
     if (isCeoDevice()) return;
     try {

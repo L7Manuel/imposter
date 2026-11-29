@@ -155,6 +155,14 @@ export function computeTokenVerifyHash(token: string): string {
 }
 
 /**
+ * Hash de verificación de un código ya normalizado: la llave con la que el
+ * registro dinámico de cupones del CEO (KV) reconoce sus propios códigos.
+ */
+export function hashAccessCode(normalizedCode: string): string {
+  return sha256(VERIFY_SALT + sha256(CODE_SALT + normalizedCode));
+}
+
+/**
  * Genera un código criptográfico único de Miembro Fundador Vitalicio.
  * Formato: FNDR-XXXX-YYYY (Ej: FNDR-0001-A7B2)
  */

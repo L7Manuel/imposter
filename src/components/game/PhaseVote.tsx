@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { shuffle } from "@/lib/shuffle";
 import { Target, ShieldAlert, Check, X, Crosshair } from "lucide-react";
 
 export interface PhaseVoteProps {
@@ -47,10 +48,9 @@ export function PhaseVote({
   // Generar 5 opciones interactivas para el Disparo Final del Impostor (la palabra real + 4 señuelos de la misma categoría)
   const finalShotOptions = useMemo(() => {
     if (!word) return [];
-    const decoys = categoryPool
-      .filter((w) => w.toLowerCase() !== word.toLowerCase())
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 4);
+    const decoys = shuffle(
+      categoryPool.filter((w) => w.toLowerCase() !== word.toLowerCase()),
+    ).slice(0, 4);
     return [word, ...decoys].sort((a, b) => a.localeCompare(b, "es"));
   }, [word, categoryPool]);
   return (

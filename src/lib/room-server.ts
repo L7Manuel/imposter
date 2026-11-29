@@ -7,6 +7,7 @@ import {
 } from "@/data/categories";
 import { isValidStoredToken } from "@/lib/security-server";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
+import { shuffle } from "@/lib/shuffle";
 
 export interface RoomPlayer {
   id: string;
@@ -392,9 +393,7 @@ export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })
     const maxImp = Math.max(1, totalPlayers - 2);
     const impCount = Math.min(room.impostorCount, maxImp);
 
-    const indices = Array.from({ length: totalPlayers }, (_, i) => i).sort(
-      () => Math.random() - 0.5,
-    );
+    const indices = shuffle(Array.from({ length: totalPlayers }, (_, i) => i));
     const impostorIndices = indices.slice(0, impCount);
     let jesterIndex: number | null = null;
     if (room.jesterEnabled && room.hasPro && totalPlayers >= 4 && indices.length > impCount) {

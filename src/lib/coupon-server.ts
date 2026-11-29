@@ -24,6 +24,7 @@ import {
   getDecryptedVipCodes,
   generateDynamicCeoKey,
   classifyProSession,
+  hashAccessCode,
 } from "@/lib/security-server";
 import {
   PaymentConfig,
@@ -54,11 +55,21 @@ interface CloudflareKVNamespace {
   delete?(key: string): Promise<void>;
 }
 
+/** Cupón VIP dinámico generado por el CEO desde el panel (Bloque 8). */
+export interface CustomCoupon {
+  code: string;
+  hash: string;
+  durationHours: number;
+  label: string;
+  createdAt: number;
+}
+
 interface ImposterVaultSnapshot {
   founders?: FounderRecord[];
   payments?: PendingPayment[];
   paymentConfig?: PaymentConfig;
   usedCoupons?: Array<[string, { activatedAt: number; couponNumber: number }]>;
+  customCoupons?: CustomCoupon[];
   activeCeoVerifyHash?: string | null;
   ceoKeyMeta?: { keyVersion: number; rotatedAt: number | null; maskedPreview: string };
 }
@@ -66,6 +77,7 @@ interface ImposterVaultSnapshot {
 declare global {
   var __imposterUsedCouponsMap:
     Map<string, { activatedAt: number; couponNumber: number }> | undefined;
+  var __imposterCustomCoupons: CustomCoupon[] | undefined;
   var __imposterDiscordWebhookUrl: string | undefined;
   var __imposterPaymentConfig: PaymentConfig | undefined;
   var __imposterPendingPayments: Map<string, PendingPayment> | undefined;
@@ -149,6 +161,11 @@ async function ensureVaultHydrated(): Promise<void> {
         }
       }
     }
+    if (Array.isArray(parsed.customCoupons)) {
+      globalThis.__imposterCustomCoupons = parsed.customCoupons.filter(
+        (c) => c && typeof c.code === "string" && typeof c.hash === "string",
+      );
+    }
     if (parsed.activeCeoVerifyHash !== undefined) {
       globalThis.__imposterActiveCeoVerifyHash = parsed.activeCeoVerifyHash;
     }
@@ -169,6 +186,7 @@ async function persistVaultSnapshot(): Promise<void> {
       payments: Array.from(getServerPaymentsMap().values()),
       paymentConfig: globalThis.__imposterPaymentConfig || DEFAULT_PAYMENT_CONFIG,
       usedCoupons: Array.from(getServerCouponMap().entries()),
+      customCoupons: getServerCustomCoupons(),
       activeCeoVerifyHash: globalThis.__imposterActiveCeoVerifyHash ?? null,
       ceoKeyMeta: getCeoKeyMeta(),
     };
@@ -210,6 +228,99 @@ export function isServerCeoTokenValid(token: string | null | undefined): boolean
   }
   return isValidStoredToken(token, "ceo");
 }
+
+/** Registro de cupones dinámicos generados por el CEO (Bloque 8). */
+function getServerCustomCoupons(): CustomCoupon[] {
+  if (!globalThis.__imposterCustomCoupons) {
+    globalThis.__imposterCustomCoupons = [];
+  }
+  return globalThis.__imposterCustomCoupons;
+}
+
+const COUPON_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // sin I/O ambiguas
+
+/**
+ * Genera un lote de cupones VIP dinámicos (formato VIP-XXXX-NN): el código
+ * cae en el normalizador de 3 segmentos y su validez vive en la bóveda KV,
+ * no en el código fuente. Solo el CEO puede crearlos.
+ */
+export const generateTesterCouponsServerFn = createServerFn({ method: "POST" })
+  .validator(
+    (input: { ceoToken?: string | undefined; quantity?: number; durationHours?: number }) => input,
+  )
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, codes: [], error: "No autorizado" };
+    }
+    const quantity = Math.min(Math.max(Math.floor(data.quantity ?? 10), 1), 20);
+    const durationHours = [24, 48, 72, 168].includes(data.durationHours ?? 48)
+      ? (data.durationHours ?? 48)
+      : 48;
+
+    const registry = getServerCustomCoupons();
+    const usedMap = getServerCouponMap();
+    const codes: string[] = [];
+    let attempts = 0;
+    while (codes.length < quantity && attempts < quantity * 30) {
+      attempts += 1;
+      let block = "";
+      for (let i = 0; i < 4; i++) {
+        block += COUPON_LETTERS[Math.floor(Math.random() * COUPON_LETTERS.length)];
+      }
+      const digits = String(Math.floor(Math.random() * 100)).padStart(2, "0");
+      const code = `VIP-${block}-${digits}`;
+      const hash = hashAccessCode(code);
+      if (registry.some((c) => c.hash === hash) || usedMap.has(hash)) continue;
+      registry.push({
+        code,
+        hash,
+        durationHours,
+        label: `Lote ${new Date().toLocaleDateString("es-VE")}`,
+        createdAt: Date.now(),
+      });
+      codes.push(code);
+    }
+    await persistVaultSnapshot();
+    return { success: true, codes, durationHours };
+  });
+
+export const getCustomCouponsServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken?: string | undefined }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, coupons: [], error: "No autorizado" };
+    }
+    const usedMap = getServerCouponMap();
+    const coupons = getServerCustomCoupons().map((c) => ({
+      code: c.code,
+      hash: c.hash,
+      durationHours: c.durationHours,
+      label: c.label,
+      createdAt: c.createdAt,
+      activatedAt: usedMap.get(c.hash)?.activatedAt ?? null,
+    }));
+    return { success: true, coupons };
+  });
+
+/** Retira un cupón dinámico del registro: deja de ser canjeable por completo. */
+export const deleteCustomCouponServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken?: string | undefined; hash: string }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, error: "No autorizado" };
+    }
+    const registry = getServerCustomCoupons();
+    const before = registry.length;
+    globalThis.__imposterCustomCoupons = registry.filter((c) => c.hash !== data.hash);
+    if (globalThis.__imposterCustomCoupons.length !== before) {
+      await persistVaultSnapshot();
+      return { success: true };
+    }
+    return { success: false, error: "Cupón no encontrado" };
+  });
 
 // --- Rate limiting del login CEO (P1: fuerza bruta) ---
 const CEO_LOGIN_MAX_ATTEMPTS = 8;
@@ -1804,6 +1915,45 @@ export const redeemAccessCodeServerFn = createServerFn({ method: "POST" })
         expiresAt,
         signedExpiry: createSignedExpiry(check.token, expiresAt),
         meta: check.meta,
+      };
+    }
+
+    // 6.5 Cupones dinámicos generados por el CEO: validez en la bóveda KV.
+    const normalizedCode = normalizeAccessCodeInput(rawCode);
+    const customHash = hashAccessCode(normalizedCode);
+    const customCoupon = getServerCustomCoupons().find((c) => c.hash === customHash);
+    if (customCoupon) {
+      const store = getServerCouponMap();
+      if (store.has(customCoupon.hash)) {
+        return {
+          ...redeemError("Este cupón ya fue canjeado por otro jugador (1 solo uso)."),
+          role: "already_used" as const,
+          couponIdHash: customCoupon.hash,
+        };
+      }
+      const now = Date.now();
+      store.set(customCoupon.hash, { activatedAt: now, couponNumber: 0 });
+      await persistVaultSnapshot();
+
+      await sendDiscordWebhookEmbed({
+        webhookUrl: "",
+        category: "pagos",
+        title: "🎟️ ¡Cupón VIP Dinámico Activado!",
+        description: "Un jugador canjeó un cupón VIP generado por el CEO.",
+        fields: [
+          { name: "Cupón", value: customCoupon.code, inline: true },
+          { name: "Duración", value: `${customCoupon.durationHours} horas`, inline: true },
+        ],
+      });
+
+      const expiresAt = now + customCoupon.durationHours * 3600 * 1000;
+      const token = createPurchaseApprovedToken(expiresAt);
+      return {
+        role: "vip_single" as const,
+        token,
+        couponIdHash: customCoupon.hash,
+        expiresAt,
+        signedExpiry: createSignedExpiry(token, expiresAt),
       };
     }
 

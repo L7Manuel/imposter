@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Flag,
   Dices,
   Utensils,
   MapPin,
@@ -32,6 +33,8 @@ export function CategoryIcon({
       return <MapPin size={size} className={className} />;
     case "Animales":
       return <PawPrint size={size} className={className} />;
+    case "Criollo VE":
+      return <Flag size={size} className={className} />;
     case "Objetos":
       return <Package size={size} className={className} />;
     case "Profesiones":

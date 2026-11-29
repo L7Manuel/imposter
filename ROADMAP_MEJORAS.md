@@ -17,7 +17,9 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 | **Pista Camaleón (Palabra Señuelo para el Impostor)**                     |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Minijuego de Última Oportunidad (5 Palabras en Botones)**               |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **3 Categorías Esenciales (150 palabras)**                                |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
+| **Categoría Criollo VE (50 palabras venezolanas)**                        |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **8 Categorías Premium & Fiesta +18 (+410 palabras)**                     |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
+| **Generador de Lotes de Cupones VIP desde /ceo (48h a 7 días)**           |     🛡️ **Admin CEO**     |    ✅ **Activo**     |
 | **Rol Especial: El Bufón**                                                |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Eventos Relámpago de Ronda y Ruleta de Retos**                          |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Creador de Listas Personalizadas**                                      |    👑 **PRO (Pago)**     |    ✅ **Activo**     |

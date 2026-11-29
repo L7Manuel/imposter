@@ -253,6 +253,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
+      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
 
       if (!atlasDelivered) {
         const fields = [
@@ -292,6 +293,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
+      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
 
       if (!atlasDelivered) {
         await sendDiscordMetricsEmbed({
@@ -315,6 +317,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
+      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
 
       if (!atlasDelivered) {
         await sendDiscordMetricsEmbed({
@@ -337,6 +340,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
+      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
     }
 
     if (store.recentEvents.length > 20) {

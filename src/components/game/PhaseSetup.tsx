@@ -303,7 +303,6 @@ export function PhaseSetup({
                     <input
                       value={n}
                       onChange={(e) => {
-                        playPop(soundEnabled);
                         updateNames(names.map((x, j) => (j === i ? e.target.value : x)));
                       }}
                       placeholder={`Jugador ${i + 1}`}

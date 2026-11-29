@@ -13,6 +13,7 @@ import {
   Ticket,
 } from "lucide-react";
 import { acquireScreenWakeLock, releaseScreenWakeLock } from "@/lib/wake-lock";
+import { shuffle } from "@/lib/shuffle";
 import {
   initPwaInstallPrompt,
   isStandaloneMode,
@@ -559,14 +560,22 @@ function Game() {
 
       const savedAnalytics = localStorage.getItem("impostor-analytics");
       if (savedAnalytics) {
-        setAnalytics(JSON.parse(savedAnalytics));
+        try {
+          setAnalytics(JSON.parse(savedAnalytics));
+        } catch {
+          localStorage.removeItem("impostor-analytics");
+        }
       }
 
       const savedUsedCoupons = localStorage.getItem(STORAGE_KEYS.USED_COUPONS);
       if (savedUsedCoupons) {
-        const parsedCoupons = JSON.parse(savedUsedCoupons);
-        if (Array.isArray(parsedCoupons)) {
-          setUsedCoupons(parsedCoupons.filter((c): c is string => typeof c === "string"));
+        try {
+          const parsedCoupons = JSON.parse(savedUsedCoupons);
+          if (Array.isArray(parsedCoupons)) {
+            setUsedCoupons(parsedCoupons.filter((c): c is string => typeof c === "string"));
+          }
+        } catch {
+          localStorage.removeItem(STORAGE_KEYS.USED_COUPONS);
         }
       }
 
@@ -1134,7 +1143,7 @@ function Game() {
 
   const shufflePlayers = () => {
     playPop(soundEnabled);
-    const shuffled = [...names].sort(() => Math.random() - 0.5);
+    const shuffled = shuffle(names);
     updateNames(shuffled);
   };
 
@@ -1405,7 +1414,7 @@ function Game() {
     setImpostorWord(undercoverMode ? getUndercoverWord(selectedWord, fullList) : "");
 
     // Pick impostors & optional Jester
-    const indices = [...names.keys()].sort(() => Math.random() - 0.5);
+    const indices = shuffle([...names.keys()]);
     const validCount = Math.min(impostorCount, maxImp);
     const chosenImpostors = indices.slice(0, validCount);
     const remainingPool = indices.slice(validCount);

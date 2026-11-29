@@ -114,16 +114,26 @@ Verificado el 2026-11-28:
 
 ---
 
+## ✅ Bloque 8 — Criollo VE, generador de cupones del CEO y robustez P2 (HECHO 2026-11-29)
+
+- [x] **Categoría Criollo VE** (PRO): 50 palabras venezolanas (comida criolla, modismos, lugares) + pares undercover con cruces entre categorías (Hallaca↔Tamales) + icono propio. Disponible presencial y en salas online (el servidor la toma de DEFAULT_CATEGORIES).
+- [x] **Generador de cupones del CEO**: lotes de 5-20 códigos `VIP-XXXX-NN` (24h/48h/72h/7 días) desde `/ceo → Testers`. Validez en la bóveda KV (`customCoupons`), no en el código fuente; redención server-side vía `redeemAccessCodeServerFn` (token T emitido con duración del lote); Liberar + Eliminar por cupón; notificación a Discord #pagos-imposter.
+- [x] **Robustez P2**: temporizador del debate anclado a deadline real (sin deriva ni estrangulamiento en segundo plano), Fisher-Yates en los 4 barajidos (reparto de roles, minijuego de votos, opciones finales), JSON.parse del boot protegidos (analytics y cupones usados), listener `online` de telemetría registrado una sola vez, `recentEvents` acotado a 30 en el servidor, y sin sonido por tecla en el registro de jugadores.
+
+**Deploy:** versión `fbc7ff8f`. E2E del generador verificado en local (7 escenarios: sin token, generación, canje con token T, re-canje, registro, liberar/re-canjear, código basura).
+
+---
+
 ## 🧊 Backlog del audit (no urgente)
 
 - [x] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor. (resuelto con el Bloque 4)
 - [x] P1-6: `getOnlineRoomStateServerFn` filtra `word`, `impostorIndices` y `jesterIndex` a todos los jugadores. (resuelto con el Bloque 5)
 - [x] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`). (resuelto con el Bloque 5)
 - [x] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`. (resuelto con el Bloque 7)
-- [ ] P2-14: un `JSON.parse` corrupto aborta toda la hidratación de `index.tsx`.
+- [x] P2-14: un `JSON.parse` corrupto aborta toda la hidratación de `index.tsx`. (resuelto con el Bloque 8)
 - [ ] P2-15: validar `impostorCount` (NaN/negativo) y corregir el warning de hooks.
 - [ ] P2-16: comprobar `proExpiresAt` en caliente. (resuelto con el Bloque 3)
-- [ ] P2-17: temporizador basado en `Date.now()` (deriva y segundo plano).
-- [ ] P2-18: Fisher-Yates en lugar de `sort(() => Math.random() - 0.5)`.
-- [ ] P2-19: quitar `playPop` de cada tecla en `PhaseSetup`.
-- [ ] P2-20: persistir/acotar telemetría y limpiar el listener `online`.
+- [x] P2-17: temporizador basado en `Date.now()` (deriva y segundo plano). (resuelto con el Bloque 8)
+- [x] P2-18: Fisher-Yates en lugar de `sort(() => Math.random() - 0.5)`. (resuelto con el Bloque 8)
+- [x] P2-19: quitar `playPop` de cada tecla en `PhaseSetup`. (resuelto con el Bloque 8)
+- [x] P2-20: persistir/acotar telemetría y limpiar el listener `online`. (resuelto con el Bloque 8)
