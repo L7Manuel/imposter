@@ -1508,6 +1508,22 @@ export const consumeGuestPassServerFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => applyGuestPassRedemption(data.passCode, data.guestName));
 
 /**
+ * Contador público de Miembros Fundadores activos (prueba social del paywall).
+ * Solo expone el número, jamás nombres ni códigos.
+ */
+export const getPublicFounderCountServerFn = createServerFn({ method: "POST" }).handler(
+  async () => {
+    await ensureVaultHydrated();
+    const store = getServerFoundersMap();
+    let count = 0;
+    store.forEach((f) => {
+      if (f.redeemedAt !== null) count += 1;
+    });
+    return { count };
+  },
+);
+
+/**
  * Entrega al panel CEO los códigos VIP descifrados en el servidor (P0-2):
  * la semilla de cifrado ya no viaja en el bundle del navegador.
  */

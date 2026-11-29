@@ -211,7 +211,13 @@ Actívalo en 1 toque aquí: ${directUrl}
           </button>
         </div>
 
-        {founders.length === 0 ? (
+        {isLoadingFounders ? (
+          <div className="space-y-3 py-2" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton-gold h-16 w-full" />
+            ))}
+          </div>
+        ) : founders.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-6">
             Aún no has emitido ningún Pase Fundador. Usa el botón de arriba para generar el primero.
           </p>

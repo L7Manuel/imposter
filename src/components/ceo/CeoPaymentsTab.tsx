@@ -80,7 +80,13 @@ export function CeoPaymentsTab({
           </button>
         </div>
 
-        {payments.length === 0 ? (
+        {isLoadingPayments ? (
+          <div className="space-y-3 py-2" aria-hidden="true">
+            {[0, 1].map((i) => (
+              <div key={i} className="skeleton-gold h-20 w-full" />
+            ))}
+          </div>
+        ) : payments.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-6">
             No hay transferencias reportadas en este momento.
           </p>

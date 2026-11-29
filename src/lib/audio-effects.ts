@@ -125,7 +125,9 @@ let scanGain: GainNode | null = null;
 export function startScanSound(soundEnabled: boolean) {
   if (typeof navigator !== "undefined" && navigator.vibrate) {
     try {
-      navigator.vibrate([20, 60, 25, 60, 30, 60]);
+      // Pulso háptico acelerado: los intervalos se acortan como un escáner
+      // que se acerca a la lectura (duración total ~760ms).
+      navigator.vibrate([15, 260, 15, 190, 15, 130, 15, 80, 15, 45]);
     } catch {
       /* ignore */
     }

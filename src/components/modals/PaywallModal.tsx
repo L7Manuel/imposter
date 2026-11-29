@@ -16,6 +16,7 @@ import {
   KeyRound,
   ClipboardPaste,
 } from "lucide-react";
+import { getPublicFounderCountServerFn } from "@/lib/coupon-server";
 import {
   PartyPassPlan,
   PARTY_PASS_PLANS,
@@ -100,6 +101,22 @@ export function PaywallModal({
   onActivateFreeTrial,
 }: PaywallModalProps) {
   const [activeSubTab, setActiveSubTab] = React.useState<"plans" | "code">("plans");
+  // Prueba social en vivo: cuántos Miembros Fundadores ya compraron (solo el número).
+  const [founderCount, setFounderCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    let mounted = true;
+    getPublicFounderCountServerFn()
+      .then((res) => {
+        if (mounted && typeof res?.count === "number") setFounderCount(res.count);
+      })
+      .catch(() => {
+        /* sin conexión: se oculta la prueba social */
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -171,6 +188,14 @@ export function PaywallModal({
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Desbloquea la experiencia completa para toda tu fiesta
               </p>
+              {founderCount !== null && founderCount > 0 && (
+                <div className="mx-auto mt-2 flex w-fit items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-300">
+                  <Crown size={12} />
+                  <span>
+                    {founderCount} {founderCount === 1 ? "Fundador ya" : "Fundadores ya"} se unieron
+                  </span>
+                </div>
+              )}
 
               {/* Selector Superior de 2 Pestañas: Planes VIP | Canjear Código */}
               <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-black/50 p-1 border border-white/10">
@@ -431,7 +456,7 @@ export function PaywallModal({
                         }`}
                       >
                         {plan.badge && (
-                          <span className="absolute -top-2 rounded-full bg-amber-400 px-1.5 py-0.2 text-[8px] font-extrabold uppercase text-black shadow-sm">
+                          <span className="animate-heartbeat absolute -top-2 rounded-full bg-amber-400 px-1.5 py-0.2 text-[8px] font-extrabold uppercase text-black shadow-sm">
                             {plan.badge}
                           </span>
                         )}
@@ -466,12 +491,14 @@ export function PaywallModal({
                         playPop(soundEnabled);
                         setSelectedPlan("founder");
                       }}
-                      className={`relative rounded-2xl p-3 border transition cursor-pointer text-left ${
+                      className={`relative overflow-hidden rounded-2xl p-3 border transition cursor-pointer text-left ${
                         isSelected
                           ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/20 border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.25)] scale-[1.01]"
                           : "bg-white/5 border-white/10 hover:border-amber-400/50"
                       }`}
                     >
+                      {/* Brillo holográfico que cruza la tarjeta de Fundador */}
+                      <div className="founder-shine" aria-hidden="true" />
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300 shrink-0">

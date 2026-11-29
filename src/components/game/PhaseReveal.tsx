@@ -107,9 +107,16 @@ export function PhaseReveal({
               : isTurnJester
                 ? "bg-purple-700 text-white border-purple-300 shadow-[0_0_35px_rgba(147,51,234,0.7)] scale-[1.02]"
                 : "bg-primary text-primary-foreground border-amber-200 glow-primary scale-[1.02]"
-            : "glass-panel border-white/20 hover:border-primary/50 active:scale-[0.99] shadow-2xl"
+            : "glass-panel card-back-pattern border-white/20 hover:border-primary/50 active:scale-[0.99] shadow-2xl"
         }`}
       >
+        {/* Pulso dorado de una sola pasada al iniciar el escaneo */}
+        {isHolding && (
+          <div
+            className="animate-reveal-pulse pointer-events-none absolute inset-0 rounded-3xl"
+            aria-hidden="true"
+          />
+        )}
         {/* Tactical HUD Corner Brackets */}
         <div className="pointer-events-none absolute top-3 left-3 h-4 w-4 border-t-2 border-l-2 border-current opacity-40 rounded-tl" />
         <div className="pointer-events-none absolute top-3 right-3 h-4 w-4 border-t-2 border-r-2 border-current opacity-40 rounded-tr" />
@@ -138,7 +145,7 @@ export function PhaseReveal({
               </p>
             </div>
           ) : isTurnImpostor ? (
-            <div className="flex w-full flex-col items-center gap-2 animate-in zoom-in-95 duration-150">
+            <div className="flex w-full flex-col items-center gap-2 animate-flip-in">
               <div className="flex items-center gap-2">
                 <ShieldAlert size={30} className="text-white shrink-0" />
                 <span className="font-sans text-3xl font-black tracking-wide leading-none text-white">
@@ -184,7 +191,7 @@ export function PhaseReveal({
               </p>
             </div>
           ) : isTurnJester ? (
-            <div className="flex w-full flex-col items-center gap-2 animate-in zoom-in-95 duration-150">
+            <div className="flex w-full flex-col items-center gap-2 animate-flip-in">
               <div className="flex items-center gap-2">
                 <Sparkles size={28} className="text-purple-200 shrink-0" />
                 <span className="font-sans text-2xl font-black tracking-wide text-white">
@@ -207,7 +214,7 @@ export function PhaseReveal({
               </p>
             </div>
           ) : (
-            <div className="flex w-full flex-col items-center gap-2.5 animate-in zoom-in-95 duration-150">
+            <div className="flex w-full flex-col items-center gap-2.5 animate-flip-in">
               <span className="text-xs uppercase tracking-widest font-extrabold opacity-85">
                 Tu palabra secreta
               </span>
