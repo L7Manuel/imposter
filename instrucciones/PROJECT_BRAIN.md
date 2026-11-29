@@ -1,8 +1,8 @@
-# 🧠 PROJECT BRAIN — PLANOS MAESTROS Y MANUAL DE VUELO DE IMPOSTER (v2.0.2)
+# 🧠 PROJECT BRAIN — PLANOS MAESTROS Y MANUAL DE VUELO DE IMPOSTER (v2.0.3)
 
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
-> _Última actualización: Noviembre 2026 (`v2.0.2`) | Estado del Sistema: 100% Operativo en Producción con Persistencia en Cloudflare KV (`IMPOSTER_KV`), arranque optimizado y Service Worker Workbox con precache completo._
+> _Última actualización: Noviembre 2026 (`v2.0.3`) | Estado del Sistema: 100% Operativo en Producción con Persistencia en Cloudflare KV (`IMPOSTER_KV`), **seguridad server-only (secretos y sesiones emitidas por el servidor)**, Service Worker Workbox con precache completo y puerta de build anti-secretos._
 
 ---
 
@@ -19,8 +19,9 @@ Por favor confirma que entiendes:
 2. La infraestructura auxiliar: Bot de Discord "Atlas" en Node.js desplegado en Render (`https://atlas-bot-2xh4.onrender.com`).
 3. La persistencia permanente: Todo el estado de negocio (`imposter:vault:v2`) y telemetría (`imposter:telemetry:v2`) se guarda en Cloudflare KV (`IMPOSTER_KV`, id `7180313d223a4cb795b35e141478d18c`) y en `.wrangler/` durante desarrollo local.
 4. El filtro de telemetría: El dispositivo del CEO está excluido de métricas y alertas en Discord.
-5. Los comandos de despliegue: `npm run deploy` compila, inyecta `IMPOSTER_KV` en `.output/server/wrangler.json` y despliega en Cloudflare Workers (`--name imposter`).
+5. Los comandos de despliegue: `npm run deploy` compila, **verifica que ningún secreto llegue al bundle cliente**, inyecta `IMPOSTER_KV` en `.output/server/wrangler.json` y despliega en Cloudflare Workers (`--name imposter`).
 6. El rendimiento: modales cargados con `React.lazy`, cronómetro de debate aislado en `PhaseDiscuss`, fuentes autoalojadas en `public/fonts`, Service Worker Workbox con precache de ~30 assets y Modo Rendimiento opcional (sin `backdrop-filter`).
+7. La seguridad: credenciales y canjes 100% server-side (`security-server.ts` + `redeemAccessCodeServerFn`); el cliente solo almacena tokens emitidos por el servidor.
 
 Dime que estás listo y cuál es el estado del proyecto para recibir mi primera instrucción.
 ```
@@ -64,11 +65,12 @@ Imposter/
 │   │   └── game-events.ts               # ⚡ Eventos Relámpago de ronda
 │   ├── lib/
 │   │   ├── payment-config.ts            # 💳 Precios de planes, cuentas Pago Móvil, Binance Pay y tipos
-│   │   ├── coupon-server.ts             # 🎟️ RPC Server Functions + Persistencia KV + Auto-Entrega Fundador
-│   │   ├── room-server.ts               # 🌐 Servidor de Salas Online Multijugador en tiempo real
+│   │   ├── security.ts                  # 🔒 Client-safe: sha256, STORAGE_KEYS, hashes VIP, parseo de tokens y sanitizador
+│   │   ├── security-server.ts           # 🛡️ SERVER-ONLY: sales, sellos, bóveda VIP y emisión de sesiones (prohibido importar del cliente)
+│   │   ├── coupon-server.ts             # 🎟️ RPC Server Functions + KV + canje unificado (redeemAccessCodeServerFn) + rate-limit CEO
+│   │   ├── room-server.ts               # 🌐 Salas Online con vista filtrada por rol y PRO validado por el servidor
 │   │   ├── telemetry.ts                 # 📊 Captura de eventos cliente (con filtro anti-CEO)
 │   │   ├── telemetry-server.ts          # 🛰️ Persistencia KV de telemetría + Reenvío a Atlas y Discord
-│   │   ├── security.ts                  # 🛡️ Criptografía SHA-256, firmas FNDR, Llaves CEO dinámicas y sanitizador
 │   │   ├── audio-effects.ts             # 🔊 Motor de sonido sintetizado Web Audio API (0 latencia)
 │   │   ├── confetti.tsx                 # 🎊 Motor de partículas en Canvas a 60 FPS
 │   │   ├── pwa-install.ts               # 📲 Detección e instalación PWA (Android / iOS)
@@ -85,6 +87,8 @@ Imposter/
 ├── ROADMAP_MEJORAS.md                   # 🚀 Estado de funcionalidades e hitos completados
 ├── SEGURIDAD.md                         # 🔒 Explicación técnica de los 9 blindajes de seguridad
 ├── CEO_CONFIDENCIAL.md                  # 🔐 Manual privado de credenciales (EXCLUIDO DE GIT en .gitignore)
+├── scripts/
+│   └── verify-no-client-secrets.cjs     # 🚪 Puerta de build: falla el deploy si un secreto llega al bundle cliente
 └── package.json                         # 📦 Scripts de build (binding IMPOSTER_KV), test y deploy
 ```
 
@@ -121,6 +125,20 @@ A partir de `v2.0.1`, la aplicación cuenta con persistencia permanente en el Ed
    - En el teléfono del comprador (que verifica el estado cada 4 segundos en segundo plano):
      - Se activa su insignia dorada permanente **`FUNDADOR #X`** en la cabecera.
      - Se abre automáticamente su **Bóveda de Fundador (`FounderPassesModal`)** con sus 5 pases de invitado listos para compartir por WhatsApp con sus amigos.
+
+---
+
+## 🛡️ 4.B ARQUITECTURA DE SEGURIDAD SERVER-ONLY (v2.0.3)
+
+Desde `v2.0.3` la criptografía de credenciales es **exclusivamente del servidor**:
+
+1. **Reparto de responsabilidades**:
+   - `security.ts` (client-safe): `sha256`, `STORAGE_KEYS`, hashes VIP públicos, `parsePurchaseToken`, `readLocalProSession` y el sanitizador de categorías.
+   - `security-server.ts` (SERVER-ONLY): todas las sales y sellos (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP cifrada) y las funciones de emisión/validación (`verifyAccessCode`, `createPurchaseApprovedToken`, `isValidStoredToken`, etc.). Tiene un tripwire que lanza error si se evalúa en el navegador.
+2. **Canje unificado**: el cliente envía el texto crudo a `redeemAccessCodeServerFn`; el servidor verifica contra la bóveda, ejecuta el efecto (consumir cupón/pase, registrar fundador) y **emite el token de sesión canónico** (kind `P` vitalicio / `T` con vencimiento embebido). Sin conexión no hay canje.
+3. **Salas online**: `room-server.ts` entrega una vista filtrada por rol (`buildRoomView`) — la palabra, el señuelo y los índices de impostor/bufón nunca salen del servidor durante la ronda — y el `hasPro` se acredita con un token PRO real (`resolveServerPro`).
+4. **Puerta de build**: `scripts/verify-no-client-secrets.cjs` se ejecuta en cada `npm run build`/`deploy` y **falla el despliegue** si algún secreto aparece en `.output/public`. Jamás importes `security-server` desde componentes, rutas o librerías isomórficas.
+5. **Regla de oro**: la validez real de cualquier token la confirma siempre el servidor; el gating local del cliente es solo para pintar la UI mientras el servidor no contradiga.
 
 ---
 

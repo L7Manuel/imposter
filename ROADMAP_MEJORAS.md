@@ -1,10 +1,10 @@
-# 🚀 Roadmap de Mejoras y Estado del Producto — Imposter (v2.0.2)
+# 🚀 Roadmap de Mejoras y Estado del Producto — Imposter (v2.0.3)
 
-Este documento resume el estado actual de todas las funciones implementadas en **Imposter (`v2.0.2`)** y cómo se estructura la experiencia entre **🟢 Normal (Gratis)** y **👑 Party Pass PRO (Pago)**.
+Este documento resume el estado actual de todas las funciones implementadas en **Imposter (`v2.0.3`)** y cómo se estructura la experiencia entre **🟢 Normal (Gratis)** y **👑 Party Pass PRO (Pago)**.
 
 ---
 
-## 📊 1. Matriz Completa de Funciones Implementadas (`v2.0.2`)
+## 📊 1. Matriz Completa de Funciones Implementadas (`v2.0.3`)
 
 | Función / Característica                                                  |          Nivel           | Estado en Producción |
 | :------------------------------------------------------------------------ | :----------------------: | :------------------: |
@@ -33,7 +33,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ---
 
-## 🏆 2. Hitos Completados en `v2.0.0`, `v2.0.1` y `v2.0.2`
+## 🏆 2. Hitos Completados en `v2.0.0`, `v2.0.1` y `v2.0.3`
 
 ### ✅ Bloque A: Jugabilidad y Mecánicas de Fiesta
 
@@ -56,7 +56,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 9. **Transición SPA Cero-Parpadeo en `/ceo`**: Carga instantánea en el Frame 0 combinando `loaderData` y `localStorage` sin recargas de página.
 10. **Aceleración por Hardware GPU**: Modales desmontados cuando están cerrados y animaciones promovidas a capas GPU (`will-change`, `translateZ(0)`).
 
-### ✅ Bloque D: Rendimiento de Arranque y PWA (`v2.0.2`)
+### ✅ Bloque D: Rendimiento de Arranque y PWA (`v2.0.3`)
 
 11. **Cabecera en Dos Filas**: El título y el subtítulo quedan arriba y el dock (corona, QR, volumen, ajustes y marcador) pasa a una fila propia a ancho completo, eliminando el recorte horizontal en pantallas de 360 px.
 12. **Code-Splitting de Modales**: Las 7 ventanas (`Paywall`, `OnlineRoom`, `Settings`, `InstallPwa`, `AdultPin`, `Share` y `FounderPasses`) usan `React.lazy` + `Suspense`; el chunk de rutas baja de ~192 KB a ~103 KB.
@@ -66,3 +66,11 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 16. **Modo Rendimiento y `reduced-motion`**: Interruptor en Ajustes que aplica `data-perf="low"` antes del primer paint y elimina los `backdrop-filter`; el confetti se limita a 40 partículas y se desactiva con `prefers-reduced-motion`.
 17. **Service Worker con Precache Real**: El build conserva el `sw.js` generado por Workbox (precache de ~30 assets, ~1,036 KiB, incluidas las fuentes) en lugar de sobrescribirlo con un stub antiguo, y el despliegue vuelve a inyectar el binding `IMPOSTER_KV` en `.output/server/wrangler.json`.
 18. **Icono Optimizado**: `icon-512.png` recompreso de ~240 KB a ~160 KB sin pérdida visual.
+
+### ✅ Bloque E: Blindaje de Seguridad y Legibilidad Móvil (v2.0.3)
+
+19. **Secretos fuera del cliente (P0-2)**: todas las sales y sellos viven en `security-server.ts` (server-only, con tripwire runtime); el bundle público quedó con **0 fugas** — lo confirma la puerta de build `scripts/verify-no-client-secrets.cjs` en cada `npm run build`/`deploy`.
+20. **Sesiones emitidas por el servidor**: canje unificado `redeemAccessCodeServerFn` para todos los roles (CEO, VIP ilimitado, VIP 48h, fundador vitalicio, pase de invitado) con tokens canónicos P/T y vencimiento embebido; migración automática de sesiones heredadas.
+21. **Endpoints administrativos blindados**: token CEO obligatorio en el reset de cupones, el estado de testers, el webhook y los pases de fundador; rate-limit del login CEO por IP real (8 intentos / 15 minutos).
+22. **Salas online seguras (P1-6/P1-7)**: el estado de la sala se filtra por rol (palabra, señuelo, impostores y bufón nunca salen del servidor durante la ronda) y el `hasPro` se valida con un token PRO real emitido por el servidor.
+23. **Legibilidad móvil**: desborde horizontal del modal Multijugador corregido, contraste ámbar garantizado en tema claro, interlineado global 1.6 y descripciones sin recortes.

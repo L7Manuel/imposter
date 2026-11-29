@@ -1,6 +1,8 @@
-# 🛡️ Arquitectura de Seguridad y Blindaje — Imposter (v2.0.1)
+# 🛡️ Arquitectura de Seguridad y Blindaje — Imposter (v2.0.3)
 
-Este documento detalla las **9 capas de seguridad (Blindajes)** implementadas en **Imposter** para proteger la aplicación en producción (`https://imposter.manu-07games.workers.dev`) contra inspección de código, manipulación de almacenamiento local, filtración de prefijos internos, inyección de datos maliciosos, clonación mediante _iframes_, fuerza bruta y ataques de saturación en pasarelas de pago.
+Este documento detalla las **13 capas de seguridad (Blindajes)** implementadas en **Imposter** para proteger la aplicación en producción (`https://imposter.manu-07games.workers.dev`) contra inspección de código, manipulación de almacenamiento local, filtración de prefijos internos, inyección de datos maliciosos, clonación mediante _iframes_, fuerza bruta, falsificación de credenciales y trampas en salas online.
+
+> **Novedad v2.0.3 (Blindajes 10–13):** todos los secretos criptográficos salieron del bundle del navegador (`security-server.ts`, server-only), las sesiones y tokens se **emiten desde el servidor**, los endpoints administrativos exigen token CEO con rate-limit por IP, y las salas online filtran los secretos de la partida por rol. La validez de estas reglas la comprueba una **puerta de build** que falla el despliegue si algún secreto aparece en el bundle cliente.
 
 ---
 
@@ -9,27 +11,27 @@ Este documento detalla las **9 capas de seguridad (Blindajes)** implementadas en
 ### **Amenaza mitigada**
 En aplicaciones web cliente (_Single Page Applications_), cualquier usuario curioso puede abrir las Herramientas de Desarrollador (`F12` ➔ _Sources_) y buscar palabras clave dentro del código JavaScript compilado para intentar descubrir códigos de acceso.
 
-### **Solución implementada ([`src/lib/security.ts`](./src/lib/security.ts))**
-1. **Eliminación total de texto plano**: Ninguna clave maestra ni cupón promocional existe escrito como texto plano dentro del código fuente ni en el paquete compilado de producción.
+### **Solución implementada ([`src/lib/security-server.ts`](./src/lib/security-server.ts), server-only)**
+1. **Eliminación total de texto plano**: Ninguna clave maestra ni cupón promocional existe escrito como texto plano en el código fuente ni en el bundle de producción.
 2. **Motor SHA-256 puro (RFC 6234) con _Salt_**:
-   - Cuando el usuario introduce un código en el modal `Party Pass PRO`, el texto se normaliza y se combina con una sal criptográfica (`CODE_SALT`).
-   - Se calcula el hash irreversible de 256 bits (`token = sha256(CODE_SALT + input)`).
+   - El usuario introduce su código en el modal `Party Pass PRO`; el texto crudo viaja por RPC y la normalización, el hashing (`token = sha256(CODE_SALT + input)`) y la verificación ocurren **íntegramente en el Worker de Cloudflare**.
+   - El navegador jamás conoce `CODE_SALT`, `VERIFY_SALT` ni ningún sello de firma.
 3. **Protección Anti-Fuerza Bruta (_Rate Limiting_)**:
-   - Si un usuario o script automatizado falla **5 intentos consecutivos**, el canje de códigos se bloquea automáticamente durante **30 segundos**, mostrando una cuenta regresiva de seguridad.
+   - Si un usuario falla **5 intentos consecutivos** de canje, la UI bloquea el campo durante **30 segundos** con cuenta regresiva.
+   - Además, el login CEO tiene un rate-limit **por IP real** (`CF-Connecting-IP`) de 8 intentos / 15 minutos (Blindaje 12).
 
 ---
 
-## 🛡️ Blindaje 2: Tokens Firmados de Doble Nivel en `localStorage` (Anti-F12 Tampering)
+## 🛡️ Blindaje 2: Sesiones Emitidas por el Servidor (Anti-F12 Tampering)
 
 ### **Amenaza mitigada**
-Si una aplicación guarda estados simples como `localStorage.setItem("impostor-pro-unlocked", "true")`, un usuario puede abrir `F12` ➔ _Application_ ➔ _Local Storage_ y escribir `"true"` manualmente, o copiar un hash visto en el código fuente y pegarlo en `localStorage`.
+Si una aplicación guarda estados simples como `localStorage.setItem("impostor-pro-unlocked", "true")`, un usuario puede escribir `"true"` manualmente, o intentar fabricar tokens propios. Con secretos en el bundle, además, podía **forjar** códigos de fundador, pases de invitado y tokens PRO completos.
 
-### **Solución implementada ([`src/lib/security.ts`](./src/lib/security.ts) & [`src/routes/index.tsx`](./src/routes/index.tsx))**
-1. **Esquema de Doble Hash (_Two-Stage Verification_)**:
-   - **Nivel 1 (Token de Almacenamiento)**: `token = sha256(CODE_SALT + CLAVE_SECRETA)`. Este valor solo se puede obtener conociendo la clave original y es el que se persiste en `localStorage`.
-   - **Nivel 2 (Hash de Verificación Pública)**: `verifyHash = sha256(VERIFY_SALT + token)`. Este segundo hash es el **único** valor presente en el código fuente compilado.
-2. **Inmunidad ante copiar y pegar desde `F12`**:
-   - Si alguien inspecciona el bundle JS y copia el `verifyHash` para pegarlo en `localStorage`, la función `isValidStoredToken()` volverá a aplicar `sha256(VERIFY_SALT + valorPegado)`, dando un resultado distinto y revocando el acceso automáticamente.
+### **Solución implementada ([`src/lib/security-server.ts`](./src/lib/security-server.ts) & [`src/routes/index.tsx`](./src/routes/index.tsx))**
+1. **El servidor emite, el cliente solo almacena**: todo canje pasa por `redeemAccessCodeServerFn`, que verifica el código contra la bóveda real y devuelve un **token de sesión canónico firmado** (`check(8) + P|T + vencimiento(10) + nonce(45)`). El cliente no genera, firma ni valida criptografía: guarda el token y deriva su vencimiento por simple parseo (`readLocalProSession`).
+2. **Vencimiento embebido en el token**: los pases con duración (48h de testers, 24h de invitados, planes de pago) llevan su expiración dentro del propio token firmado; borrar `localStorage` no regala tiempo extra, y un pase vencido se rechaza aunque el almacenamiento diga lo contrario.
+3. **Migración asistida**: las sesiones heredadas de versiones anteriores se re-acreditan con `migrateProSessionServerFn` (incluye grandfathering de fundadores contra la bóveda `FNDR`) y se re-emitEN en formato canónico.
+4. **Inmunidad ante falsificación**: sin `PURCHASE_SEAL` ni las sales en el navegador, no existe camino para fabricar un token que el servidor acepte.
 
 ---
 
@@ -103,10 +105,59 @@ Los entornos serverless reinician su memoria RAM periódicamente; si los cupones
 
 ---
 
+## 🏗️ Blindaje 10: Secretos Exclusivamente Server-Only (`security-server.ts`)
+
+### **Amenaza mitigada**
+Hasta `v2.0.2`, las sales (`CODE_SALT`, `VERIFY_SALT`), los sellos de firma (`PURCHASE_SEAL`, `CEO_ROTATED_SEAL`), el secreto de llaves CEO dinámicas y la semilla de cifrado de la bóveda VIP vivían en `security.ts`, que el bundler incluía en el **bundle público del navegador**. Con ellos, cualquiera podía forjar códigos de fundador vitalicio, pases de invitado, tokens PRO infinitos y llaves CEO.
+
+### **Solución implementada (P0-2)**
+1. **Separación física**: todo material de forja vive en [`src/lib/security-server.ts`](./src/lib/security-server.ts) (server-only). El [`src/lib/security.ts`](./src/lib/security.ts) compartido solo contiene lo inocuo: `sha256`, claves de almacenamiento, hashes VIP (públicos, no permiten forjar nada) y parseo de tokens.
+2. **Tripwire en runtime**: si `security-server.ts` llegara a evaluarse en un navegador, lanza error inmediato en vez de exponer los secretos en silencio.
+3. **Puerta de build anti-secretos**: [`scripts/verify-no-client-secrets.cjs`](./scripts/verify-no-client-secrets.cjs) escanea `.output/public` buscando 10 patrones de secreto tras cada `npm run build` / `npm run deploy`; si encuentra una fuga, **el despliegue falla**.
+
+---
+
+## 🎟️ Blindaje 11: Canje Unificado y Endpoints Administrativos con Token CEO
+
+### **Amenaza mitigada**
+Endpoints públicos sin autorización permitían borrar cupones usados, redirigir webhooks de pagos a un Discord ajeno, pedir los 5 pases de invitado de cualquier fundador y probar el login CEO sin límite.
+
+### **Solución implementada (Bloques 2 y 4)**
+1. **Canje unificado** (`redeemAccessCodeServerFn`): un único RPC verifica y ejecuta todos los roles (CEO, VIP ilimitado, VIP 48h, fundador vitalicio, pase de invitado) contra la bóveda real y emite el token de sesión. Sin conexión no hay canje.
+2. **Token CEO obligatorio** en `reset` de cupones, estado de testers, webhook de Discord y pases de fundador (que además acepta el código `FNDR` del propio fundador como credencial legítima).
+3. **Rate-limit del login CEO por IP real** (`CF-Connecting-IP` → fallback `X-Forwarded-For`): 8 intentos / 15 minutos, contador en memoria + KV con TTL, limpio al acertar.
+4. **Sin webhook del cliente**: las notificaciones de Discord siempre salen de la configuración del CEO almacenada en KV; el parámetro `discordWebhookUrl` del cliente fue eliminado.
+
+---
+
+## 🎮 Blindaje 12: Salas Online con Filtrado por Rol y PRO Validado
+
+### **Amenaza mitigada**
+Cualquiera con el código de 4 letras de una sala podía sondear el estado y recibir la palabra secreta, la palabra señuelo y **quién es el impostor**. Además, el `hasPro` de la sala lo declaraba el cliente: cualquiera pedía salas de 15 jugadores y bufón gratis.
+
+### **Solución implementada (P1-6 / P1-7)**
+1. **Vista filtrada por rol** (`buildRoomView` en [`src/lib/room-server.ts`](./src/lib/room-server.ts), aplicada a **todas** las server functions que devuelven sala): durante una ronda activa, la palabra solo sale a inocentes y bufón, el señuelo solo al impostor y los índices secretos nunca salen del servidor. El rol propio llega resuelto (`selfIsImpostor`/`selfIsJester`). En la fase de resultado se revela todo a todos.
+2. **Espectadores a ciegas**: quien no está en la lista de jugadores no recibe secretos aunque sondee con el código.
+3. **PRO decidido por el servidor** (`resolveServerPro`): crear o configurar una sala con PRO exige un **token PRO real emitido por el servidor** (o sesión CEO válida). Sin él, la sala queda en modo Gratis (6 jugadores, sin bufón).
+
+---
+
+## 🚨 Blindaje 13: Expiración Real de los Pases de Pago
+
+### **Amenaza mitigada**
+Antes de `v2.0.2`, consultar el estado de un pago renovaba el vencimiento calculado en cada consulta (`Date.now() + duración`), convirtiendo cualquier pase en renovable infinito borrando una clave de `localStorage`.
+
+### **Solución implementada**
+- El vencimiento se **ancla a la fecha de aprobación** del pago y se emite **una sola vez** (`ensurePaymentEntitlement`), embebido en el token firmado (`T` + segundos Unix) o como marca vitalicia (`P`).
+- La app comprueba el vencimiento cada 30 s con la partida abierta (revocación en caliente) y el servidor rechaza tokens vencidos aunque el almacenamiento local diga lo contrario.
+
+---
+
 ## ✅ Verificación Automatizada
 
-El módulo criptográfico, la rotación de llaves maestras, los pases de fundador y el sanitizador cuentan con **9 pruebas unitarias automatizadas** en [`src/test/app-routing.test.tsx`](./src/test/app-routing.test.tsx):
+La criptografía (vectores RFC 6234), la rotación de llaves maestras, los pases de fundador e invitados, la emisión de sesiones y la ausencia de secretos en el módulo compartido cuentan con **19 pruebas automatizadas** en [`src/test/app-routing.test.tsx`](./src/test/app-routing.test.tsx) y [`src/test/security-expiry.test.ts`](./src/test/security-expiry.test.ts). Además, `npm run build` ejecuta la puerta anti-secretos (`verify-no-client-secrets.cjs`) sobre el bundle generado:
 
 ```bash
 npm test
+npm run build
 ```

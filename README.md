@@ -1,10 +1,10 @@
-# 🎮 Imposter v2.0.2 — Party Game Cyber-Arcade (Presencial & Online)
+# 🎮 Imposter v2.0.3 — Party Game Cyber-Arcade (Presencial & Online)
 
 Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio y engaño. Juega en la misma sala pasando el teléfono (_Pass & Play_) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
 
 ---
 
-## ✨ Características Principales (`v2.0.2`)
+## ✨ Características Principales (`v2.0.3`)
 
 - **🧭 Configuración Fluida en 3 Pasos (_3-Step Cyber-Arcade Wizard_)**:
   - **Paso 1 — Jugadores**: Gestiona de 3 a 15 jugadores con avatares numerados, botón **Mezclar** para orden aleatorio y selector visual de quién inicia la ronda.
@@ -73,12 +73,12 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
 
 ---
 
-## 🛡️ Seguridad y Protección (9 Blindajes Activos)
+## 🛡️ Seguridad y Protección (13 Blindajes Activos)
 
 > 📄 Consulta la guía técnica detallada en **[`SEGURIDAD.md`](./SEGURIDAD.md)**.
 
 1. **🔒 Cero Claves en Texto Plano (Hashing SHA-256 + Anti-Fuerza Bruta)**.
-2. **🛡️ Tokens Firmados de Doble Nivel en `localStorage` (Anti-F12 Tampering)**.
+2. **🛡️ Sesiones Emitidas por el Servidor con Vencimiento Embebido (Anti-F12 Tampering)**.
 3. **🔑 Generador y Rotación Dinámica de Llave Maestra en Vivo (Revocación Instantánea)**.
 4. **💾 Bóveda Persistente en Cloudflare KV (`IMPOSTER_KV`) con Sincronización Edge**.
 5. **🕵️ Cero Exposición de Prefijos o Formatos Internos en la Ventana Pública de Canje**.
@@ -86,6 +86,10 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
 7. **🌐 Cabeceras HTTP Anti-Clonación (`public/_headers`)**.
 8. **🔞 Anti-Fuerza Bruta en PIN Parental (+18)**.
 9. **🚦 Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pasarela de Pagos**.
+10. **🏗️ Secretos Exclusivamente Server-Only (`security-server.ts` + Puerta de Build Anti-Secretos)**.
+11. **🎟️ Canje Unificado Server-Side + Endpoints Administrativos con Token CEO y Rate-Limit por IP**.
+12. **🎮 Salas Online con Filtrado de Secretos por Rol y PRO Validado por el Servidor**.
+13. **🚨 Expiración Real de los Pases de Pago Anclada a la Aprobación (Revocación en Caliente)**.
 
 ---
 

@@ -11,7 +11,7 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
    - El juego ya fue empaquetado y firmado exitosamente como una aplicación nativa de Android mediante **Bubblewrap (Trusted Web Activity - TWA)** con el Package Name `dev.manu07games.imposter` (`minSdkVersion 24`).
    - Los archivos fuente de Android (`android.keystore`, `twa-manifest.json`, `.apk`, `.aab`) están completamente separados fuera de este repositorio web (en `C:\Users\Lermit\Desktop\Imposter-Android`). **NO debes crear ni mezclar archivos de Android/Gradle dentro de este repositorio web.**
    - La app Android ya está instalada y funcionando en dispositivos móviles reales. Gracias a la arquitectura TWA y al Service Worker (Workbox), cualquier cambio desplegado en la web se refleja automáticamente en la app Android instalada sin necesidad de recompilar la APK.
-3. **Estado del Repositorio:** `main` sincronizado con GitHub, versión web `v2.0.2` desplegada en Cloudflare Workers. La documentación operativa vive en `instrucciones/` (`PROJECT_BRAIN.md` y este archivo); la documentación pública está en `README.md`, `ROADMAP_MEJORAS.md` y `SEGURIDAD.md`.
+3. **Estado del Repositorio:** `main` sincronizado con GitHub, versión web `v2.0.3` desplegada en Cloudflare Workers. La documentación operativa vive en `instrucciones/` (`PROJECT_BRAIN.md` y este archivo); la documentación pública está en `README.md`, `ROADMAP_MEJORAS.md` y `SEGURIDAD.md`.
 
 ---
 
@@ -20,17 +20,20 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
 - **Protección de Verificación Digital (Digital Asset Links):** Bajo ninguna circunstancia elimines, renombres, muevas ni alteres el contenido de `public/.well-known/assetlinks.json`. Este archivo vincula la firma SHA-256 de la APK con Cloudflare Workers para permitir la ejecución en pantalla completa sin barra de navegador.
 - **Integridad de PWA / Service Worker:** Mantén intacta la configuración del `manifest.json` (o `manifest.webmanifest`) y la generación del Service Worker (Workbox) para no romper la instalabilidad ni el precaching de assets. El `sw.js` de `.output/public` debe ser siempre el generado por `vite-plugin-pwa` (con `precacheAndRoute`); **prohibido copiar stubs manuales antiguos encima**. Un `sw.js` con 0 entradas de precache es un bug crítico.
 - **Binding KV en Despliegue:** `npm run build` debe inyectar `kv_namespaces: [{ binding: "IMPOSTER_KV", id: "7180313d223a4cb795b35e141478d18c" }]` en `.output/server/wrangler.json`; tras desplegar, el Worker `imposter` debe exponer los bindings `ASSETS` e `IMPOSTER_KV`.
+- **Secretos Server-Only (v2.0.3):** Nada de código cliente (componentes, rutas, librerías isomórficas) debe importar `src/lib/security-server.ts`: contiene las sales y sellos que permiten forjar credenciales. Todo canje, validación y emisión de tokens ocurre en el servidor (`redeemAccessCodeServerFn`); el cliente solo almacena tokens emitidos. La puerta `scripts/verify-no-client-secrets.cjs` (integrada en `npm run build`/`deploy`) **falla el despliegue** si detecta un secreto en el bundle cliente.
 - **Compatibilidad de Despliegue:** Todo el código debe compilar limpio y ser compatible con el flujo de despliegue actual en Cloudflare Workers (`npm run deploy`).
 
 ---
 
-# ESTADO TÉCNICO DE PARTIDA (v2.0.2)
+# ESTADO TÉCNICO DE PARTIDA (v2.0.3)
 
-1. **Cabecera móvil en dos filas**: título/subtítulo arriba y dock (corona, QR, volumen, ajustes, marcador) en una fila propia a ancho completo; `overflow-x: hidden` y viewport sin zoom.
-2. **Arranque optimizado**: modales con `React.lazy` + `Suspense` (chunk de rutas ~103 KB), cronómetro de debate aislado en `PhaseDiscuss.tsx`, láser con `transform` GPU y `transition` en lugar de `transition-all`.
-3. **PWA**: fuentes autoalojadas en `public/fonts` con `preload`, `sw.js` de Workbox con precache de ~30 assets (~1,036 KiB) y registro con `updateViaCache: "none"`.
-4. **Modo Rendimiento**: interruptor en Ajustes (`localStorage["impostor-perf"]` → `data-perf="low"` antes del primer paint) que elimina los `backdrop-filter`; confetti limitado y `prefers-reduced-motion` respetado.
-5. **Despliegue**: `npm run deploy` conserva el SW de Workbox e inyecta `IMPOSTER_KV` en `.output/server/wrangler.json`.
+1. **Seguridad server-only (v2.0.3)**: secretos en `security-server.ts`, canje unificado `redeemAccessCodeServerFn` que emite tokens de sesión canónicos (P/T con vencimiento embebido), endpoints administrativos con token CEO y rate-limit por IP, salas online con filtrado de secretos por rol y PRO validado por el servidor; puerta de build anti-secretos en cada deploy.
+2. **Cabecera móvil en dos filas**: título/subtítulo arriba y dock (corona, QR, volumen, ajustes, marcador) en una fila propia a ancho completo; `overflow-x: hidden` y viewport sin zoom.
+3. **Arranque optimizado**: modales con `React.lazy` + `Suspense` (chunk de rutas ~103 KB), cronómetro de debate aislado en `PhaseDiscuss.tsx`, láser con `transform` GPU y `transition` en lugar de `transition-all`.
+4. **PWA**: fuentes autoalojadas en `public/fonts` con `preload`, `sw.js` de Workbox con precache de ~30 assets (~1,036 KiB) y registro con `updateViaCache: "none"`.
+5. **Modo Rendimiento**: interruptor en Ajustes (`localStorage["impostor-perf"]` → `data-perf="low"` antes del primer paint) que elimina los `backdrop-filter`; confetti limitado y `prefers-reduced-motion` respetado.
+6. **Legibilidad móvil (v2.0.3)**: interlineado global 1.6, textos pequeños a 1.45, contraste ámbar garantizado en tema claro y cero desbordes horizontales en el modal Multijugador.
+7. **Despliegue**: `npm run deploy` ejecuta la puerta anti-secretos, conserva el SW de Workbox e inyecta `IMPOSTER_KV` en `.output/server/wrangler.json`.
 
 ---
 

@@ -91,6 +91,18 @@ Verificado el 2026-11-28:
 
 ---
 
+## ✅ Bloque 6 — Legibilidad móvil según capturas del CEO (HECHO 2026-11-29)
+
+- [x] Modal "Multijugador Online": eliminado el desborde horizontal en pantallas estrechas (`overflow-x-hidden` en el scroll, `min-w-0` en inputs flex, badges `shrink-0`, placeholder corto "EJ: MESA").
+- [x] Contraste en tema claro: `text-amber-300/400` se oscurece automáticamente sobre vidrio claro (regla global en `styles.css`) y conserva su brillo sobre tarjetas `bg-black/*`.
+- [x] Cobros: tarjetas de precios en negro 75% con texto blanco explícito (los montos Bs. ahora contrastan).
+- [x] Textos: "Partidas Iniciadas (sin contar tu teléfono)", descripciones de modo sin truncate, pestaña "1. Mesa (N)" sin recortar.
+- [x] Tipografía: interlineado global 1.6, textos pequeños 1.45.
+
+**Commit:** `7252148`. **Deploy:** versión `c06ff9e8-7523-473f-b56a-9e872c78982e`.
+
+---
+
 ## 🧊 Backlog del audit (no urgente)
 
 - [x] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor. (resuelto con el Bloque 4)
