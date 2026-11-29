@@ -423,7 +423,7 @@ html[data-theme="light"] .skeleton-gold {
 .border-premium::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
   padding: 1px;
   background: linear-gradient(
@@ -662,6 +662,12 @@ html[data-theme="light"] .text-primary {
   /* 0.83rem × 16px = 13.28px (equivalente al anterior 0.78rem × 17px). */
   font-size: 0.83rem;
   line-height: 1.45;
+}
+
+/* Botones +/− de los steppers: visibles en ambos temas */
+html[data-theme="light"] .stepper-btn {
+  color: #0f172a;
+  border-color: #0f172a24;
 }
 
 /* CONTRASTE EN TEMA CLARO (legibilidad del panel CEO, paywall y modales):

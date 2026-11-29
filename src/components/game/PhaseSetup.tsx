@@ -397,7 +397,7 @@ export function PhaseSetup({
                 <button
                   aria-label="Reducir impostores"
                   disabled={impostorCount <= 1}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 text-white font-bold border border-white/20 shadow-md transition cursor-pointer disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center stepper-btn rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 font-bold shadow-md transition cursor-pointer disabled:opacity-30"
                   onClick={() => {
                     playPop(soundEnabled);
                     updateImpostorCount(Math.max(1, impostorCount - 1));
@@ -413,7 +413,7 @@ export function PhaseSetup({
                 <button
                   aria-label="Aumentar impostores"
                   disabled={impostorCount >= maxImp}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 text-white font-bold border border-white/20 shadow-md transition cursor-pointer disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center stepper-btn rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 font-bold shadow-md transition cursor-pointer disabled:opacity-30"
                   onClick={() => {
                     playPop(soundEnabled);
                     updateImpostorCount(Math.min(maxImp, impostorCount + 1));
@@ -436,7 +436,7 @@ export function PhaseSetup({
                 <button
                   aria-label="Reducir tiempo"
                   disabled={minutes <= 1}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 text-white font-bold border border-white/20 shadow-md transition cursor-pointer disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center stepper-btn rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 font-bold shadow-md transition cursor-pointer disabled:opacity-30"
                   onClick={() => {
                     playPop(soundEnabled);
                     updateMinutes(Math.max(1, minutes - 1));
@@ -452,7 +452,7 @@ export function PhaseSetup({
                 <button
                   aria-label="Aumentar tiempo"
                   disabled={minutes >= 15}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 text-white font-bold border border-white/20 shadow-md transition cursor-pointer disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center stepper-btn rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 font-bold shadow-md transition cursor-pointer disabled:opacity-30"
                   onClick={() => {
                     playPop(soundEnabled);
                     updateMinutes(Math.min(15, minutes + 1));

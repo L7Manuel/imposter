@@ -457,7 +457,7 @@ export function PhaseResult({
                       )}
                     </span>
                     <span className="shrink-0 text-[10px] text-muted-foreground font-medium">
-                      {wins} ${wins === 1 ? "victoria" : "victorias"} · ${st.rounds} ronda$
+                      {wins} {wins === 1 ? "victoria" : "victorias"} · {st.rounds} ronda
                       {st.rounds === 1 ? "" : "s"}
                     </span>
                   </div>
