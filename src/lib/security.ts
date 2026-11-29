@@ -1,15 +1,19 @@
 /**
- * Módulo de Seguridad Criptográfica y Sanitización — Imposter
+ * Módulo de Seguridad Compartido (client-safe) — Imposter
  *
- * 1. Hashing SHA-256 puro (RFC 6234) sin dependencias externas (funciona en HTTPS, localhost y LAN).
- * 2. Esquema de Doble Hash (Zero-Plaintext & Anti-LocalStorage Tampering):
- *    - Ninguna clave ("CEO-..." ni "VIP-...") existe en texto plano dentro del bundle JS.
- *    - Ni siquiera el token que se guarda en localStorage está en el código fuente:
- *      el código solo conoce `VERIFY_HASH = sha256(VERIFY_SALT + sha256(SALT + CLAVE))`.
- *    - Si alguien edita localStorage con F12 poniendo "true" o copiando el VERIFY_HASH del bundle,
- *      la verificación falla y se revoca el acceso automáticamente.
- * 3. Protección Anti-Fuerza Bruta (Rate Limiting con bloqueo temporal).
- * 4. Sanitización estricta de JSON al importar categorías personalizadas (Anti-XSS / Prototype Pollution / DoS).
+ * A partir de P0-2, todo el material que permite FORJAR credenciales (sales,
+ * sellos, semillas de cifrado) vive en `src/lib/security-server.ts` y jamás
+ * llega al bundle del navegador. Este archivo solo contiene:
+ *
+ * 1. Hashing SHA-256 puro (RFC 6234) sin dependencias externas.
+ * 2. Constantes y tipos compartidos (STORAGE_KEYS, hashes VIP, duraciones).
+ * 3. Parseo sin secretos de tokens emitidos por el servidor (PurchaseToken).
+ * 4. Clasificación local de la sesión PRO guardada (anti-residuos, sin secretos).
+ * 5. Sanitización estricta de JSON al importar categorías personalizadas (Anti-XSS).
+ *
+ * La validez REAL de cualquier token la confirma el servidor (security-server.ts);
+ * la clasificación local solo decide qué se muestra en la UI mientras el servidor
+ * no diga lo contrario.
  */
 
 const K: number[] = [
@@ -103,19 +107,9 @@ export function sha256(ascii: string): string {
     .join("");
 }
 
-const CODE_SALT = "imposter-v1-salt-9f8e7d:";
-const VERIFY_SALT = "imposter-verify-v1:";
-
-// Hashes de segundo nivel (VERIFY_HASH = sha256(VERIFY_SALT + sha256(CODE_SALT + CODE)))
-const CEO_VERIFY_HASHES = new Set([
-  "ee150df582f0b2130dfb7f240a8301a509b51a39b96f622321e48ef152a71bf3",
-  "5cd20db932697e488ab667d8a1297f994f23df925a29bd7cb01074e503b9cfe3",
-]);
-
-// Cupón VIP multi-uso ilimitado (controlado por el CEO)
-const VIP_UNLIMITED_HASH = "8523782c1795c0fa05d5ae558254ff2297fcaf66c7d43c25050fc44e79586582";
-
-// 10 Cupones VIP de 1 solo uso para sujetos de prueba (#01 a #10)
+// 10 Cupones VIP de 1 solo uso para sujetos de prueba (#01 a #10).
+// Son HASHES públicos de verificación (no permiten forjar nada): el cliente los
+// usa para mapear índice/número de cupón y pintar estados en la UI.
 export const VIP_COUPON_HASHES_ORDERED = [
   "2cdab88d098bfede40e38a9111c08f70168be515988fe433de30ff6a83ed5b78", // #01 (Ivana)
   "64dcfd5399ddc201e6e6d0b97d850858bd1fd57c65829d38442d2c6b7810a981", // #02
@@ -128,56 +122,6 @@ export const VIP_COUPON_HASHES_ORDERED = [
   "e87a979d3088ad7386aad2495a65a962b472d0066e8ea4d828be2607b58abfb8", // #09
   "742a2aec39167520bf37f1335d5c01535910e17906212bb71a87ecd6fb56f9fe", // #10
 ];
-
-// Cifrado criptográfico de códigos VIP exclusivo en memoria para la consola del CEO.
-// Ningún código existe en texto plano en el bundle cliente (Zero-Plaintext).
-const VIP_VAULT_CIPHER_SEED = "9f4b2c8e1a7d3f6b5c0e9a2d4f8b1c7e3a5d9f0b2c4e6a8d1f3b5c7e9a0d2f4b";
-const ENCRYPTED_VIP_CODES = [
-  "726c91c38c30cb60903a",
-  "0a8c2c6a4859c8355d1a",
-  "ac7fccbe72f15e2b64eb",
-  "ba97f5e92299d6ce1b52",
-  "0bf17f64328dc0a8f132",
-  "28391fd40dccbf38bdc3",
-  "91e58e27f7309eeab941",
-  "92a75e2ea501d113c8d4",
-  "a66f1c385ae92dd3ccec",
-  "3f137a9240a5f7cfb56b",
-];
-
-function pureXorDecrypt(hex: string, keyHex: string): string {
-  let out = "";
-  for (let i = 0; i < hex.length; i += 2) {
-    const cipherByte = parseInt(hex.substring(i, i + 2), 16);
-    const keyByteIndex = ((i / 2) % 32) * 2;
-    const keyByte = parseInt(keyHex.substring(keyByteIndex, keyByteIndex + 2), 16);
-    out += String.fromCharCode(cipherByte ^ keyByte);
-  }
-  return out;
-}
-
-/**
- * Descifra en memoria la lista de códigos VIP única y exclusivamente si el usuario
- * posee un token de CEO válido y verificado. Funciona tanto con la llave original
- * como con cualquier llave maestra rotada dinámicamente por el CEO.
- */
-export function getDecryptedVipCodes(ceoToken: string | null): string[] {
-  if (!isValidStoredToken(ceoToken, "ceo")) return [];
-
-  const list: string[] = [];
-  for (let i = 0; i < ENCRYPTED_VIP_CODES.length; i++) {
-    const subkey = sha256(`${VIP_VAULT_CIPHER_SEED}:${i + 1}`);
-    const code = pureXorDecrypt(ENCRYPTED_VIP_CODES[i]!, subkey);
-    if (/^VIP-\d{2}-[A-Z0-9]{3}$/.test(code)) {
-      list.push(code);
-    } else {
-      return [];
-    }
-  }
-  return list;
-}
-
-const VIP_SINGLE_USE_HASHES = new Set(VIP_COUPON_HASHES_ORDERED);
 
 export const TESTER_COUPON_DURATION_MS = 48 * 60 * 60 * 1000; // 48 horas (2 días)
 export const GUEST_PASS_DURATION_MS = 24 * 60 * 60 * 1000; // 24 horas (Pase Embajador)
@@ -198,157 +142,6 @@ export const STORAGE_KEYS = {
 export type AccessCodeRole =
   "ceo" | "vip_unlimited" | "vip_single" | "founder" | "guest_pass" | "already_used" | null;
 
-const FOUNDER_SECRET = "imposter-founder-v1-secret-8a2b4c6e:";
-const CEO_DYNAMIC_SECRET = "imposter-ceo-master-v2-vault-3f9a1c8e:";
-const CEO_ROTATED_SEAL = "imposter-ceo-rotated-v2-seal-5b7d9e:";
-
-/**
- * Genera una nueva Llave Maestra de CEO firmada criptográficamente de alta entropía.
- * Formato: CEO-XXXX-YYYY (Ej: CEO-8K4P-E9A2)
- */
-export function generateDynamicCeoKey(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let block = "";
-  for (let i = 0; i < 4; i++) {
-    const randIdx = Math.floor(Math.random() * alphabet.length);
-    block += alphabet[randIdx];
-  }
-  const prefix = `CEO-${block}`;
-  const sig = sha256(CEO_DYNAMIC_SECRET + prefix)
-    .slice(0, 4)
-    .toUpperCase();
-  return `${prefix}-${sig}`;
-}
-
-/**
- * Verifica si una cadena corresponde a una Llave Maestra de CEO generada dinámicamente.
- */
-export function isValidDynamicCeoKey(rawInput: string): {
-  valid: boolean;
-  normalized: string;
-} {
-  const cleaned = rawInput.trim().toUpperCase().replace(/\s+/g, "");
-  const match = cleaned.match(/^CEO-?([A-Z0-9]{4})-?([A-F0-9]{4})$/);
-  if (!match) return { valid: false, normalized: cleaned };
-  const block = match[1]!;
-  const sig = match[2]!;
-  const prefix = `CEO-${block}`;
-  const expectedSig = sha256(CEO_DYNAMIC_SECRET + prefix)
-    .slice(0, 4)
-    .toUpperCase();
-  if (sig !== expectedSig) return { valid: false, normalized: cleaned };
-  return { valid: true, normalized: `${prefix}-${sig}` };
-}
-
-export function createRotatedCeoToken(normalizedKey: string): string {
-  const seed = sha256(CODE_SALT + normalizedKey.trim().toUpperCase());
-  const body = seed.slice(8);
-  const check = sha256(CEO_ROTATED_SEAL + body).slice(0, 8);
-  return check + body;
-}
-
-export function isRotatedCeoToken(token: string | null): boolean {
-  if (!token || typeof token !== "string" || token.length !== 64) return false;
-  const check = token.slice(0, 8);
-  const body = token.slice(8);
-  const expected = sha256(CEO_ROTATED_SEAL + body).slice(0, 8);
-  return check === expected;
-}
-
-export function computeTokenVerifyHash(token: string): string {
-  return sha256(VERIFY_SALT + token);
-}
-
-/**
- * Genera un código criptográfico único de Miembro Fundador Vitalicio.
- * Formato: FNDR-XXXX-YYYY (Ej: FNDR-0001-A7B2)
- */
-export function generateFounderCode(number: number): string {
-  const numStr = String(number).padStart(4, "0");
-  const prefix = `FNDR-${numStr}`;
-  const sig = sha256(FOUNDER_SECRET + prefix)
-    .slice(0, 4)
-    .toUpperCase();
-  return `${prefix}-${sig}`;
-}
-
-/**
- * Valida la autenticidad matemática de un código de Fundador Vitalicio.
- */
-export function isValidFounderCode(rawInput: string): { valid: boolean; number: number | null } {
-  const normalized = rawInput.trim().toUpperCase();
-  const match = normalized.match(/^FNDR-(\d{4})-([A-F0-9]{4})$/);
-  if (!match) return { valid: false, number: null };
-  const numStr = match[1]!;
-  const sig = match[2]!;
-  const expectedSig = sha256(FOUNDER_SECRET + `FNDR-${numStr}`)
-    .slice(0, 4)
-    .toUpperCase();
-  if (sig !== expectedSig) return { valid: false, number: null };
-  return { valid: true, number: parseInt(numStr, 10) };
-}
-
-/**
- * Genera uno de los 5 pases de invitado de un fundador (P1 a P5).
- * Formato: FNDRXXXX-P1-YYY (Ej: FNDR0001-P1-9B4)
- */
-export function generateGuestPass(founderNumber: number, passIndex: number): string {
-  const numStr = String(founderNumber).padStart(4, "0");
-  const base = `FNDR${numStr}-P${passIndex}`;
-  const sig = sha256(FOUNDER_SECRET + base)
-    .slice(0, 3)
-    .toUpperCase();
-  return `${base}-${sig}`;
-}
-
-/**
- * Valida la autenticidad matemática de un pase de invitado (24h).
- */
-export function isValidGuestPass(rawInput: string): {
-  valid: boolean;
-  founderNumber: number | null;
-  passIndex: number | null;
-} {
-  const normalized = rawInput.trim().toUpperCase();
-  const match = normalized.match(/^FNDR(\d{4})-P([1-5])-([A-F0-9]{3})$/);
-  if (!match) return { valid: false, founderNumber: null, passIndex: null };
-  const numStr = match[1]!;
-  const passIdx = parseInt(match[2]!, 10);
-  const sig = match[3]!;
-  const expectedSig = sha256(FOUNDER_SECRET + `FNDR${numStr}-P${passIdx}`)
-    .slice(0, 3)
-    .toUpperCase();
-  if (sig !== expectedSig) return { valid: false, founderNumber: null, passIndex: null };
-  return { valid: true, founderNumber: parseInt(numStr, 10), passIndex: passIdx };
-}
-
-/**
- * Crea un sello de expiración firmado con SHA-256 vinculado al token del cupón.
- * Impide que alguien edite la fecha de vencimiento con F12 en localStorage.
- */
-export function createSignedExpiry(token: string, expiresAt: number): string {
-  const sig = sha256(`${VERIFY_SALT}${token}:exp:${expiresAt}`);
-  return `${expiresAt}.${sig}`;
-}
-
-/**
- * Verifica la firma criptográfica del tiempo de expiración y devuelve el timestamp (ms)
- * o null si fue manipulado con F12.
- */
-export function parseSignedExpiry(token: string | null, rawExpiry: string | null): number | null {
-  if (!token || !rawExpiry || typeof rawExpiry !== "string") return null;
-  const parts = rawExpiry.split(".");
-  if (parts.length !== 2) return null;
-  const expiresAt = Number(parts[0]);
-  const sig = parts[1];
-  if (!Number.isFinite(expiresAt) || expiresAt <= 0 || !sig || sig.length !== 64) {
-    return null;
-  }
-  const expectedSig = sha256(`${VERIFY_SALT}${token}:exp:${expiresAt}`);
-  if (sig !== expectedSig) return null;
-  return expiresAt;
-}
-
 export interface AccessCodeVerificationResult {
   role: AccessCodeRole;
   token: string | null;
@@ -359,153 +152,6 @@ export interface AccessCodeVerificationResult {
   };
 }
 
-/**
- * Normaliza cualquier formato de código de acceso ingresado por testers o usuarios
- * (mayúsculas/minúsculas, con o sin guiones, con o sin espacios) al formato canónico.
- */
-export function normalizeAccessCodeInput(raw: string): string {
-  if (!raw || typeof raw !== "string") return "";
-  const cleaned = raw.trim().toUpperCase().replace(/\s+/g, "");
-
-  // Cupones de prueba numerados (prefijo + 2 dígitos + 3 caracteres)
-  const vipTesterMatch = cleaned.match(/^VIP-?0?([1-9]|10)-?([A-Z0-9]{3})$/);
-  if (vipTesterMatch) {
-    const num = vipTesterMatch[1]!.padStart(2, "0");
-    const suffix = vipTesterMatch[2]!;
-    return `VIP-${num}-${suffix}`;
-  }
-
-  // Formato de 3 segmentos alfanuméricos (ej. XXX-XXXXXX-99 o XXX-XXXXXXXX-2026)
-  const threeSegmentMatch = cleaned.match(/^([A-Z]{3})-?([A-Z]{4,10})-?(\d{2,4})$/);
-  if (threeSegmentMatch) {
-    return `${threeSegmentMatch[1]}-${threeSegmentMatch[2]}-${threeSegmentMatch[3]}`;
-  }
-
-  // Llave maestra CEO dinámica firmada (CEO-XXXX-YYYY)
-  const dynCeo = isValidDynamicCeoKey(cleaned);
-  if (dynCeo.valid) {
-    return dynCeo.normalized;
-  }
-
-  // Código Fundador Vitalicio (FNDR-XXXX-YYYY)
-  const fndrMatch = cleaned.match(/^FNDR-?(\d{4})-?([A-F0-9]{4})$/);
-  if (fndrMatch) {
-    return `FNDR-${fndrMatch[1]}-${fndrMatch[2]}`;
-  }
-
-  // Pase de Invitado Embajador (FNDRXXXX-PX-YYY)
-  const guestMatch = cleaned.match(/^FNDR-?(\d{4})-?P([1-5])-?([A-F0-9]{3})$/);
-  if (guestMatch) {
-    return `FNDR${guestMatch[1]}-P${guestMatch[2]}-${guestMatch[3]}`;
-  }
-
-  return cleaned;
-}
-
-/**
- * Verifica un código ingresado por el usuario sin exponer las claves en texto plano.
- * - "ceo": Acceso maestro ilimitado.
- * - "vip_unlimited": Cupón VIP promocional de uso libre ilimitado.
- * - "vip_single": Cupón de tester de 1 solo uso y 48 horas de duración.
- * - "founder": Pase Fundador Vitalicio (FNDR-XXXX-YYYY).
- * - "guest_pass": Pase de Embajador 24h de un fundador (FNDRXXXX-PX-YYY).
- * - "already_used": El cupón o pase ya fue consumido anteriormente.
- */
-export function verifyAccessCode(
-  rawInput: string,
-  usedCouponHashes: string[] = [],
-): AccessCodeVerificationResult {
-  const normalized = normalizeAccessCodeInput(rawInput);
-  if (!normalized || normalized.length > 40) {
-    return { role: null, token: null, couponIdHash: null };
-  }
-  const token = sha256(CODE_SALT + normalized);
-  const verifyHash = sha256(VERIFY_SALT + token);
-
-  // Verificar si existe una Llave Maestra CEO rotada activa en el cliente
-  const activeCeoHash =
-    typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.CEO_ACTIVE_HASH) : null;
-
-  // Si el input es una llave dinámica firmada (CEO-XXXX-YYYY)
-  const dynCeo = isValidDynamicCeoKey(normalized);
-  if (dynCeo.valid) {
-    const rotatedToken = createRotatedCeoToken(dynCeo.normalized);
-    const rotatedVerifyHash = computeTokenVerifyHash(rotatedToken);
-    if (!activeCeoHash || activeCeoHash === rotatedVerifyHash) {
-      return { role: "ceo", token: rotatedToken, couponIdHash: rotatedVerifyHash };
-    }
-    return { role: null, token: null, couponIdHash: null };
-  }
-
-  // Si el usuario ingresó una clave personalizada que coincide con el hash activo rotado
-  if (activeCeoHash) {
-    const candidateRotatedToken = createRotatedCeoToken(normalized);
-    const candidateRotatedHash = computeTokenVerifyHash(candidateRotatedToken);
-    if (candidateRotatedHash === activeCeoHash) {
-      return { role: "ceo", token: candidateRotatedToken, couponIdHash: candidateRotatedHash };
-    }
-    // Si hay una llave rotada activa, la llave de fábrica anterior queda revocada
-    if (CEO_VERIFY_HASHES.has(verifyHash)) {
-      return { role: null, token: null, couponIdHash: null };
-    }
-  } else if (CEO_VERIFY_HASHES.has(verifyHash)) {
-    return { role: "ceo", token, couponIdHash: verifyHash };
-  }
-  if (verifyHash === VIP_UNLIMITED_HASH) {
-    return { role: "vip_unlimited", token, couponIdHash: verifyHash };
-  }
-  if (VIP_SINGLE_USE_HASHES.has(verifyHash)) {
-    if (usedCouponHashes.includes(verifyHash)) {
-      return { role: "already_used", token: null, couponIdHash: verifyHash };
-    }
-    return { role: "vip_single", token, couponIdHash: verifyHash };
-  }
-
-  // Comprobar si es un Código de Miembro Fundador Vitalicio (FNDR-XXXX-YYYY)
-  const founderCheck = isValidFounderCode(normalized);
-  if (founderCheck.valid && founderCheck.number !== null) {
-    if (usedCouponHashes.includes(verifyHash)) {
-      return {
-        role: "already_used",
-        token: null,
-        couponIdHash: verifyHash,
-        meta: { founderNumber: founderCheck.number },
-      };
-    }
-    const approvedToken = createPurchaseApprovedToken();
-    return {
-      role: "founder",
-      token: approvedToken,
-      couponIdHash: verifyHash,
-      meta: { founderNumber: founderCheck.number },
-    };
-  }
-
-  // Comprobar si es un Pase de Invitado 24h de Fundador (FNDRXXXX-PX-YYY)
-  const guestCheck = isValidGuestPass(normalized);
-  if (guestCheck.valid && guestCheck.founderNumber !== null && guestCheck.passIndex !== null) {
-    if (usedCouponHashes.includes(verifyHash)) {
-      return {
-        role: "already_used",
-        token: null,
-        couponIdHash: verifyHash,
-        meta: { founderNumber: guestCheck.founderNumber, passIndex: guestCheck.passIndex },
-      };
-    }
-    const approvedToken = createPurchaseApprovedToken(Date.now() + GUEST_PASS_DURATION_MS);
-    return {
-      role: "guest_pass",
-      token: approvedToken,
-      couponIdHash: verifyHash,
-      meta: { founderNumber: guestCheck.founderNumber, passIndex: guestCheck.passIndex },
-    };
-  }
-
-  return { role: null, token: null, couponIdHash: null };
-}
-
-const PURCHASE_SEAL = "imposter-approved-purchase-v1-seal-7a8b9c:";
-
 export interface PurchaseTokenInfo {
   /** true = vitalicio, false = con vencimiento, null = formato antiguo (sin datos embebidos). */
   permanent: boolean | null;
@@ -513,46 +159,20 @@ export interface PurchaseTokenInfo {
   expiresAt: number | null;
 }
 
-function randomHex(length: number): string {
-  const bytes = new Uint8Array(Math.ceil(length / 2));
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  let out = "";
-  for (const byte of bytes) out += byte.toString(16).padStart(2, "0");
-  return out.slice(0, length);
+export interface LocalProSession {
+  /** La UI muestra PRO con este token mientras el servidor no lo contradiga. */
+  valid: boolean;
+  /** ms de vencimiento, o null si es vitalicio / indefinido. */
+  expiresAt: number | null;
+  /** true si el formato es antiguo y el servidor debería re-emitirlo (migración). */
+  legacy: boolean;
 }
 
 /**
- * Crea un token de compra firmado que lleva su propio vencimiento.
- *
- * Formato (64 hex): `check(8) + kind(1) + expiraciónUnix(10) + nonce(45)`.
- * - kind "P": vitalicio (sin vencimiento).
- * - kind "T": vencimiento embebido (segundos Unix en hexadecimal).
- *
- * Los tokens antiguos son 64 hex sin marca; su `body[0]` siempre es un dígito
- * hexadecimal, así que "P"/"T" los distingue sin ambigüedad y siguen siendo válidos.
+ * Parsea un token de compra emitido por el servidor SIN verificar su sello
+ * (verificar exige el secreto, que ya no vive en el cliente). La autenticidad
+ * la garantiza el servidor al emitirlo y la re-confirma en cada llamada RPC.
  */
-export function createPurchaseApprovedToken(expiresAt: number | null = null): string {
-  const permanent = expiresAt === null;
-  const kind = permanent ? "P" : "T";
-  const seconds = permanent ? 0 : Math.floor(expiresAt / 1000);
-  const expiryHex = Math.max(0, seconds).toString(16).padStart(10, "0").slice(-10);
-  const body = `${kind}${expiryHex}${randomHex(45)}`;
-  const check = sha256(PURCHASE_SEAL + body).slice(0, 8);
-  return check + body;
-}
-
-export function isPurchaseApprovedToken(token: string | null): boolean {
-  if (!token || typeof token !== "string" || token.length !== 64) return false;
-  const check = token.slice(0, 8);
-  const body = token.slice(8);
-  const expected = sha256(PURCHASE_SEAL + body).slice(0, 8);
-  return check === expected;
-}
-
 export function parsePurchaseToken(token: string | null): PurchaseTokenInfo | null {
   if (!token || typeof token !== "string" || token.length !== 64) return null;
   const kind = token[8];
@@ -579,64 +199,43 @@ function hasLocalFounderMarker(): boolean {
 }
 
 /**
- * Valida que el token almacenado en localStorage no haya sido falsificado con F12,
- * y si pertenece a uno de los 10 cupones de prueba o compras aprobadas, exige que su sello sea válido y vigente.
+ * Clasificación local (sin secretos) de la sesión PRO guardada en el dispositivo.
+ *
+ * - Token con marca "P": vitalicio.
+ * - Token con marca "T": válido hasta su vencimiento embebido.
+ * - Formato antiguo (grandfathering): se mantiene en dispositivos con marcador de
+ *   fundador vitalicio, o con una fecha de expiración guardada por el propio flujo
+ *   de canje. Si solo se sostiene por la fecha local, se marca `legacy` para que
+ *   el servidor re-emita un token canónico en la próxima conexión.
  */
-export function isValidStoredToken(
+export function readLocalProSession(
   token: string | null,
-  expectedRole: "ceo" | "pro",
-  rawExpiry?: string | null,
+  rawExpiry: string | null,
   now: number = Date.now(),
-): boolean {
-  if (!token || typeof token !== "string" || token.length !== 64) return false;
-  const verifyHash = sha256(VERIFY_SALT + token);
-  if (expectedRole === "ceo") {
-    const activeCeoHash =
-      typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.CEO_ACTIVE_HASH) : null;
-    if (activeCeoHash) {
-      return verifyHash === activeCeoHash && isRotatedCeoToken(token);
-    }
-    return CEO_VERIFY_HASHES.has(verifyHash) || isRotatedCeoToken(token);
+): LocalProSession {
+  if (!token || typeof token !== "string" || token.length !== 64) {
+    return { valid: false, expiresAt: null, legacy: false };
   }
-  if (verifyHash === VIP_UNLIMITED_HASH) {
-    return true;
+  const info = parsePurchaseToken(token);
+  if (info?.permanent) return { valid: true, expiresAt: null, legacy: false };
+  if (info?.permanent === false) {
+    const expired = !info.expiresAt || now >= info.expiresAt;
+    return { valid: !expired, expiresAt: expired ? null : info.expiresAt, legacy: false };
   }
-  if (isPurchaseApprovedToken(token)) {
-    const info = parsePurchaseToken(token);
-    if (info?.permanent === false) {
-      // Token con vencimiento embebido: ya no depende de localStorage.
-      if (!info.expiresAt || now >= info.expiresAt) return false;
-      if (rawExpiry) {
-        const signed = parseSignedExpiry(token, rawExpiry);
-        if (!signed || now >= signed) return false;
-      }
-      return true;
-    }
-    if (info?.permanent === true) {
-      return true;
-    }
-    // Token del formato antiguo (sin vencimiento embebido): la única prueba de
-    // vigencia es la expiración firmada. Sin ella solo se acepta en un
-    // dispositivo ya marcado como fundador vitalicio (grandfathering).
-    if (rawExpiry) {
-      const expiresAt = parseSignedExpiry(token, rawExpiry);
-      if (!expiresAt) return false;
-      return now < expiresAt;
-    }
-    return hasLocalFounderMarker();
+  // Formato antiguo: sin secreto no se puede verificar el sello localmente.
+  if (hasLocalFounderMarker()) {
+    return { valid: true, expiresAt: null, legacy: true };
   }
-  if (VIP_SINGLE_USE_HASHES.has(verifyHash)) {
-    // Los cupones de tester siempre son de 48h: sin expiración firmada no son válidos.
-    if (!rawExpiry) return false;
-    const expiresAt = parseSignedExpiry(token, rawExpiry);
-    if (!expiresAt) return false;
-    // Bloquear si ya pasaron las 48h o si la fecha excede el límite máximo permitido
-    if (now >= expiresAt || expiresAt > now + TESTER_COUPON_DURATION_MS + 60000) {
-      return false;
+  if (rawExpiry) {
+    const expiresAt = Number(rawExpiry.split(".")[0]);
+    if (Number.isFinite(expiresAt) && expiresAt > now) {
+      return { valid: true, expiresAt, legacy: true };
     }
-    return true;
+    return { valid: false, expiresAt: null, legacy: false };
   }
-  return false;
+  // Tokens VIP ilimitados legacy (sha256 sin marca ni vencimiento) se clasifican
+  // como legacy válidos provisionalmente; migrateProSessionServerFn los re-emite.
+  return { valid: true, expiresAt: null, legacy: true };
 }
 
 /**

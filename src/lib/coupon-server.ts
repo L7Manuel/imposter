@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
+// Client-safe: hashes públicos de cupones, claves de storage y tipos compartidos.
 import {
   VIP_COUPON_HASHES_ORDERED,
+  STORAGE_KEYS,
+  TESTER_COUPON_DURATION_MS,
+  parsePurchaseToken,
+} from "@/lib/security";
+// Server-only: todo el material de forja (sales, sellos, cifrado) vive aquí.
+import {
   isValidStoredToken,
   createPurchaseApprovedToken,
   createSignedExpiry,
@@ -14,8 +21,10 @@ import {
   isValidDynamicCeoKey,
   normalizeAccessCodeInput,
   verifyAccessCode,
-  STORAGE_KEYS,
-} from "@/lib/security";
+  getDecryptedVipCodes,
+  generateDynamicCeoKey,
+  classifyProSession,
+} from "@/lib/security-server";
 import {
   PaymentConfig,
   DEFAULT_PAYMENT_CONFIG,
@@ -429,6 +438,8 @@ export const checkCeoAuthServerFn = createServerFn({ method: "GET" })
           initialPayments,
           initialPaymentConfig,
           initialUsedCoupons,
+          codes: getDecryptedVipCodes(token),
+          candidateKey: generateDynamicCeoKey(),
         };
       }
     } catch {
@@ -454,74 +465,92 @@ export const checkCeoAuthServerFn = createServerFn({ method: "GET" })
  */
 export const verifyCeoLoginServerFn = createServerFn({ method: "POST" })
   .validator((input: { rawKey: string }) => input)
-  .handler(async ({ data }) => {
-    await ensureVaultHydrated();
-    const ip = await getClientIp();
-    if (await isCeoLoginRateLimited(ip)) {
-      return {
-        authorized: false,
-        token: null,
-        activeVerifyHash: globalThis.__imposterActiveCeoVerifyHash ?? null,
-        error: "Demasiados intentos fallidos. Espera 15 minutos antes de reintentar.",
-      };
-    }
-    const normalized = normalizeAccessCodeInput(data.rawKey);
-    const activeHash = globalThis.__imposterActiveCeoVerifyHash ?? null;
-    const meta = getCeoKeyMeta();
+  .handler(async ({ data }) => verifyCeoLoginInternal(data.rawKey));
 
-    if (activeHash) {
-      const candidateToken = createRotatedCeoToken(normalized);
-      const candidateHash = computeTokenVerifyHash(candidateToken);
-      if (candidateHash === activeHash) {
-        await clearCeoLoginFailures(ip);
-        return {
-          authorized: true,
-          token: candidateToken,
-          activeVerifyHash: activeHash,
-          keyVersion: meta.keyVersion,
-          rotatedAt: meta.rotatedAt,
-          maskedPreview: meta.maskedPreview,
-        };
-      }
-      await registerCeoLoginFailure(ip);
-      return { authorized: false, token: null, activeVerifyHash: activeHash };
-    }
+interface CeoLoginResult {
+  authorized: boolean;
+  token: string | null;
+  activeVerifyHash: string | null;
+  keyVersion?: number | null;
+  rotatedAt?: number | null;
+  maskedPreview?: string | null;
+  /** Códigos VIP descifrados server-side para el panel (nunca en el bundle cliente). */
+  codes?: string[];
+  error?: string | null;
+}
 
-    // Si el worker no tiene hash activo en memoria pero el CEO ingresa una llave dinámica firmada válida
-    const dynCheck = isValidDynamicCeoKey(normalized);
-    if (dynCheck.valid) {
-      const rotatedToken = createRotatedCeoToken(dynCheck.normalized);
-      const rotatedHash = computeTokenVerifyHash(rotatedToken);
-      globalThis.__imposterActiveCeoVerifyHash = rotatedHash;
-      meta.maskedPreview = `${dynCheck.normalized.slice(0, 6)}••••${dynCheck.normalized.slice(-2)}`;
-      await persistVaultSnapshot();
+/** Lógica compartida entre el login del panel y el canje unificado de códigos. */
+async function verifyCeoLoginInternal(rawKey: string): Promise<CeoLoginResult> {
+  await ensureVaultHydrated();
+  const ip = await getClientIp();
+  if (await isCeoLoginRateLimited(ip)) {
+    return {
+      authorized: false,
+      token: null,
+      activeVerifyHash: globalThis.__imposterActiveCeoVerifyHash ?? null,
+      error: "Demasiados intentos fallidos. Espera 15 minutos antes de reintentar.",
+    };
+  }
+  const normalized = normalizeAccessCodeInput(rawKey);
+  const activeHash = globalThis.__imposterActiveCeoVerifyHash ?? null;
+  const meta = getCeoKeyMeta();
+
+  if (activeHash) {
+    const candidateToken = createRotatedCeoToken(normalized);
+    const candidateHash = computeTokenVerifyHash(candidateToken);
+    if (candidateHash === activeHash) {
       await clearCeoLoginFailures(ip);
       return {
         authorized: true,
-        token: rotatedToken,
-        activeVerifyHash: rotatedHash,
+        token: candidateToken,
+        activeVerifyHash: activeHash,
         keyVersion: meta.keyVersion,
         rotatedAt: meta.rotatedAt,
         maskedPreview: meta.maskedPreview,
+        codes: getDecryptedVipCodes(candidateToken),
       };
     }
-
-    const stdCheck = verifyAccessCode(normalized, []);
-    if (stdCheck.role === "ceo" && stdCheck.token) {
-      await clearCeoLoginFailures(ip);
-      return {
-        authorized: true,
-        token: stdCheck.token,
-        activeVerifyHash: null,
-        keyVersion: meta.keyVersion,
-        rotatedAt: meta.rotatedAt,
-        maskedPreview: meta.maskedPreview,
-      };
-    }
-
     await registerCeoLoginFailure(ip);
     return { authorized: false, token: null, activeVerifyHash: activeHash };
-  });
+  }
+
+  // Si el worker no tiene hash activo en memoria pero el CEO ingresa una llave dinámica firmada válida
+  const dynCheck = isValidDynamicCeoKey(normalized);
+  if (dynCheck.valid) {
+    const rotatedToken = createRotatedCeoToken(dynCheck.normalized);
+    const rotatedHash = computeTokenVerifyHash(rotatedToken);
+    globalThis.__imposterActiveCeoVerifyHash = rotatedHash;
+    meta.maskedPreview = `${dynCheck.normalized.slice(0, 6)}••••${dynCheck.normalized.slice(-2)}`;
+    await persistVaultSnapshot();
+    await clearCeoLoginFailures(ip);
+    return {
+      authorized: true,
+      token: rotatedToken,
+      activeVerifyHash: rotatedHash,
+      keyVersion: meta.keyVersion,
+      rotatedAt: meta.rotatedAt,
+      maskedPreview: meta.maskedPreview,
+      codes: getDecryptedVipCodes(rotatedToken),
+    };
+  }
+
+  const stdCheck = verifyAccessCode(normalized, []);
+  if (stdCheck.role === "ceo" && stdCheck.token) {
+    await clearCeoLoginFailures(ip);
+    return {
+      authorized: true,
+      token: stdCheck.token,
+      activeVerifyHash: null,
+      keyVersion: meta.keyVersion,
+      rotatedAt: meta.rotatedAt,
+      maskedPreview: meta.maskedPreview,
+      codes: getDecryptedVipCodes(stdCheck.token),
+    };
+  }
+
+  await registerCeoLoginFailure(ip);
+  return { authorized: false, token: null, activeVerifyHash: activeHash };
+}
 
 /**
  * Rota la Llave Maestra del CEO, revoca instantáneamente sesiones anteriores en otros dispositivos
@@ -567,6 +596,8 @@ export const rotateCeoMasterKeyServerFn = createServerFn({ method: "POST" })
         keyVersion: meta.keyVersion,
         rotatedAt: meta.rotatedAt,
         maskedPreview: meta.maskedPreview,
+        codes: getDecryptedVipCodes(data.currentCeoToken),
+        nextCandidate: generateDynamicCeoKey(),
       };
     }
 
@@ -615,6 +646,8 @@ export const rotateCeoMasterKeyServerFn = createServerFn({ method: "POST" })
       keyVersion: meta.keyVersion,
       rotatedAt: meta.rotatedAt,
       maskedPreview: meta.maskedPreview,
+      codes: getDecryptedVipCodes(newToken),
+      nextCandidate: generateDynamicCeoKey(),
     };
   });
 
@@ -1232,71 +1265,87 @@ export const manageFounderStatusServerFn = createServerFn({ method: "POST" })
     return { success: true, founders: list };
   });
 
+interface FounderRedemptionResult {
+  success: boolean;
+  error?: string;
+  founder?: FounderRecord;
+}
+
+/**
+ * Lógica compartida del canje de un Pase Fundador (la usa consumeFounderServerFn
+ * y el canje unificado redeemAccessCodeServerFn). Emite el registro en la bóveda
+ * y notifica a Discord.
+ */
+async function applyFounderRedemption(
+  code: string,
+  founderName?: string,
+): Promise<FounderRedemptionResult> {
+  await ensureVaultHydrated();
+  const check = isValidFounderCode(code);
+  if (!check.valid || check.number === null) {
+    return { success: false, error: "Código de fundador inválido" };
+  }
+
+  const store = getServerFoundersMap();
+  let founder = store.get(check.number);
+  if (!founder) {
+    // Auto-registrar si fue generado pero el store en memoria de este worker aún no lo tenía
+    const guestPasses = [1, 2, 3, 4, 5].map((idx) => ({
+      passIndex: idx,
+      code: generateGuestPass(check.number!, idx),
+      redeemedAt: null as number | null,
+    }));
+    founder = {
+      number: check.number,
+      code,
+      name: founderName?.trim() || `Fundador #${check.number}`,
+      issuedAt: Date.now(),
+      redeemedAt: Date.now(),
+      guestPasses,
+    };
+    store.set(check.number, founder);
+  } else {
+    if (founder.redeemedAt !== null) {
+      return {
+        success: false,
+        error: "Este Pase Fundador ya fue reclamado anteriormente.",
+      };
+    }
+    founder.redeemedAt = Date.now();
+    if (founderName?.trim()) {
+      founder.name = founderName.trim();
+    }
+  }
+
+  await persistVaultSnapshot();
+
+  await sendDiscordWebhookEmbed({
+    webhookUrl: "",
+    title: "👑 ¡NUEVO MIEMBRO FUNDADOR VITALICIO ACTIVADO! 🎉",
+    description: `¡Un cliente VIP acaba de activar su **Pase Fundador Vitalicio ($9.80)**!`,
+    color: 0xf59e0b,
+    fields: [
+      { name: "👑 Número", value: `#${founder.number}`, inline: true },
+      { name: "👤 Nombre", value: founder.name, inline: true },
+      { name: "🔑 Código Canjeado", value: `\`${code}\``, inline: true },
+      {
+        name: "⚡ Acción Requerida",
+        value:
+          "Asigna el rol `@⭐ Miembro Fundador VIP` en Discord para darle acceso a `#fundador-vip`.",
+        inline: false,
+      },
+    ],
+  });
+
+  return { success: true, founder };
+}
+
 /**
  * Registra el canje de un Pase Fundador en el servidor y notifica a Discord.
  */
 export const consumeFounderServerFn = createServerFn({ method: "POST" })
   .validator((input: { code: string; founderName?: string }) => input)
-  .handler(async ({ data }) => {
-    await ensureVaultHydrated();
-    const check = isValidFounderCode(data.code);
-    if (!check.valid || check.number === null) {
-      return { success: false, error: "Código de fundador inválido" };
-    }
-
-    const store = getServerFoundersMap();
-    let founder = store.get(check.number);
-    if (!founder) {
-      // Auto-registrar si fue generado pero el store en memoria de este worker aún no lo tenía
-      const guestPasses = [1, 2, 3, 4, 5].map((idx) => ({
-        passIndex: idx,
-        code: generateGuestPass(check.number!, idx),
-        redeemedAt: null as number | null,
-      }));
-      founder = {
-        number: check.number,
-        code: data.code,
-        name: data.founderName?.trim() || `Fundador #${check.number}`,
-        issuedAt: Date.now(),
-        redeemedAt: Date.now(),
-        guestPasses,
-      };
-      store.set(check.number, founder);
-    } else {
-      if (founder.redeemedAt !== null) {
-        return {
-          success: false,
-          error: "Este Pase Fundador ya fue reclamado anteriormente.",
-        };
-      }
-      founder.redeemedAt = Date.now();
-      if (data.founderName?.trim()) {
-        founder.name = data.founderName.trim();
-      }
-    }
-
-    await persistVaultSnapshot();
-
-    await sendDiscordWebhookEmbed({
-      webhookUrl: "",
-      title: "👑 ¡NUEVO MIEMBRO FUNDADOR VITALICIO ACTIVADO! 🎉",
-      description: `¡Un cliente VIP acaba de activar su **Pase Fundador Vitalicio ($9.80)**!`,
-      color: 0xf59e0b,
-      fields: [
-        { name: "👑 Número", value: `#${founder.number}`, inline: true },
-        { name: "👤 Nombre", value: founder.name, inline: true },
-        { name: "🔑 Código Canjeado", value: `\`${data.code}\``, inline: true },
-        {
-          name: "⚡ Acción Requerida",
-          value:
-            "Asigna el rol `@⭐ Miembro Fundador VIP` en Discord para darle acceso a `#fundador-vip`.",
-          inline: false,
-        },
-      ],
-    });
-
-    return { success: true, founder };
-  });
+  .handler(async ({ data }) => applyFounderRedemption(data.code, data.founderName));
 
 /**
  * Obtiene los 5 pases de invitado de un fundador por su número.
@@ -1345,69 +1394,396 @@ export const getFounderGuestPassesServerFn = createServerFn({ method: "POST" })
     return { success: true, guestPasses: founder.guestPasses };
   });
 
+interface GuestPassRedemptionResult {
+  success: boolean;
+  error?: string;
+  founderName?: string;
+  founderNumber?: number;
+  passIndex?: number;
+}
+
+/**
+ * Lógica compartida del canje de un Pase de Invitado 24h (consumeGuestPassServerFn
+ * y el canje unificado). Marca el pase como usado en la bóveda y notifica a Discord.
+ */
+async function applyGuestPassRedemption(
+  passCode: string,
+  guestName?: string,
+): Promise<GuestPassRedemptionResult> {
+  await ensureVaultHydrated();
+  const check = isValidGuestPass(passCode);
+  if (!check.valid || check.founderNumber === null || check.passIndex === null) {
+    return { success: false, error: "Pase de invitado inválido" };
+  }
+
+  const store = getServerFoundersMap();
+  let founder = store.get(check.founderNumber);
+  if (!founder) {
+    const guestPasses = [1, 2, 3, 4, 5].map((idx) => ({
+      passIndex: idx,
+      code: generateGuestPass(check.founderNumber!, idx),
+      redeemedAt: null as number | null,
+    }));
+    founder = {
+      number: check.founderNumber,
+      code: generateFounderCode(check.founderNumber),
+      name: `Fundador #${check.founderNumber}`,
+      issuedAt: Date.now(),
+      redeemedAt: Date.now(),
+      guestPasses,
+    };
+    store.set(check.founderNumber, founder);
+  }
+
+  const pass = founder.guestPasses.find((p) => p.passIndex === check.passIndex);
+  if (pass) {
+    if (pass.redeemedAt !== null) {
+      return { success: false, error: "Este pase de invitado ya fue utilizado" };
+    }
+    pass.redeemedAt = Date.now();
+    pass.redeemedBy = guestName?.trim() || "Invitado";
+  }
+
+  await persistVaultSnapshot();
+
+  const usedCount = founder.guestPasses.filter((p) => p.redeemedAt !== null).length;
+
+  await sendDiscordWebhookEmbed({
+    webhookUrl: "",
+    title: "🎟️ ¡PASE DE EMBAJADOR CANJEADO EN VIVO!",
+    description: `Un jugador acaba de canjear un **Pase Fiesta 24h** regalado por un Miembro Fundador.`,
+    color: 0x10b981,
+    fields: [
+      {
+        name: "👑 Fundador Anfitrión",
+        value: `${founder.name} (#${founder.number})`,
+        inline: true,
+      },
+      {
+        name: "🎟️ Pase Canjeado",
+        value: `Pase #${check.passIndex} de 5`,
+        inline: true,
+      },
+      {
+        name: "📊 Balance del Fundador",
+        value: `${usedCount} de 5 usados (${5 - usedCount} restantes)`,
+        inline: true,
+      },
+    ],
+  });
+
+  return {
+    success: true,
+    founderName: founder.name,
+    founderNumber: check.founderNumber,
+    passIndex: check.passIndex,
+  };
+}
+
 /**
  * Registra el canje de un Pase de Invitado (24h) y notifica a Discord.
  */
 export const consumeGuestPassServerFn = createServerFn({ method: "POST" })
   .validator((input: { passCode: string; guestName?: string }) => input)
+  .handler(async ({ data }) => applyGuestPassRedemption(data.passCode, data.guestName));
+
+/**
+ * Entrega al panel CEO los códigos VIP descifrados en el servidor (P0-2):
+ * la semilla de cifrado ya no viaja en el bundle del navegador.
+ */
+export const getDecryptedVipCodesServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken?: string | undefined }) => input)
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
-    const check = isValidGuestPass(data.passCode);
-    if (!check.valid || check.founderNumber === null || check.passIndex === null) {
-      return { success: false, error: "Pase de invitado inválido" };
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, codes: [], error: "No autorizado" };
     }
+    return { success: true, codes: getDecryptedVipCodes(data.ceoToken ?? null) };
+  });
 
-    const store = getServerFoundersMap();
-    let founder = store.get(check.founderNumber);
-    if (!founder) {
-      const guestPasses = [1, 2, 3, 4, 5].map((idx) => ({
-        passIndex: idx,
-        code: generateGuestPass(check.founderNumber!, idx),
-        redeemedAt: null as number | null,
-      }));
-      founder = {
-        number: check.founderNumber,
-        code: generateFounderCode(check.founderNumber),
-        name: `Fundador #${check.founderNumber}`,
-        issuedAt: Date.now(),
-        redeemedAt: Date.now(),
-        guestPasses,
-      };
-      store.set(check.founderNumber, founder);
+/**
+ * Genera una llave maestra CEO candidata en el servidor para el generador del panel.
+ * Solo se firma en el edge; el navegador nunca conoce CEO_DYNAMIC_SECRET.
+ */
+export const generateCeoCandidateKeyServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken?: string | undefined }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false, key: null, error: "No autorizado" };
     }
+    return { success: true, key: generateDynamicCeoKey() };
+  });
 
-    const pass = founder.guestPasses.find((p) => p.passIndex === check.passIndex);
-    if (pass) {
-      if (pass.redeemedAt !== null) {
-        return { success: false, error: "Este pase de invitado ya fue utilizado" };
+export interface MigratedProSession {
+  valid: boolean;
+  /** Token canónico re-emitido (kind P/T) o el mismo token si ya era canónico. */
+  token: string | null;
+  expiresAt: number | null;
+  signedExpiry: string | null;
+  error?: string | null;
+}
+
+/**
+ * Migra sesiones PRO heredadas (formatos sin marca, VIP ilimitado, cupones de tester)
+ * a tokens canónicos emitidos por el servidor (P0-2: sesiones server-side).
+ * Un fundador heredado se acredita con su código FNDR contra la bóveda real.
+ */
+export const migrateProSessionServerFn = createServerFn({ method: "POST" })
+  .validator(
+    (input: { token: string; rawExpiry?: string | undefined; founderCode?: string | undefined }) =>
+      input,
+  )
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    const token = (data.token || "").trim();
+    if (!token || token.length !== 64) {
+      return {
+        valid: false,
+        token: null,
+        expiresAt: null,
+        signedExpiry: null,
+      } as MigratedProSession;
+    }
+    const rawExpiry = data.rawExpiry || null;
+    const cls = classifyProSession(token, rawExpiry);
+
+    // Los tokens ya canónicos se devuelven tal cual (no requieren migración).
+    if (cls.kind === "purchase_permanent" || cls.kind === "purchase_limited") {
+      if (cls.valid) {
+        return {
+          valid: true,
+          token,
+          expiresAt: cls.expiresAt,
+          signedExpiry: rawExpiry,
+        } as MigratedProSession;
       }
-      pass.redeemedAt = Date.now();
-      pass.redeemedBy = data.guestName?.trim() || "Invitado";
+      return {
+        valid: false,
+        token: null,
+        expiresAt: null,
+        signedExpiry: null,
+      } as MigratedProSession;
     }
 
-    await persistVaultSnapshot();
+    if (cls.kind === "vip_unlimited" && cls.valid) {
+      const newToken = createPurchaseApprovedToken(null);
+      return {
+        valid: true,
+        token: newToken,
+        expiresAt: null,
+        signedExpiry: null,
+      } as MigratedProSession;
+    }
 
-    const usedCount = founder.guestPasses.filter((p) => p.redeemedAt !== null).length;
+    if (cls.kind === "vip_single" && cls.valid && cls.expiresAt) {
+      const remaining = cls.expiresAt - Date.now();
+      const newToken = createPurchaseApprovedToken(cls.expiresAt);
+      return {
+        valid: true,
+        token: newToken,
+        expiresAt: cls.expiresAt,
+        signedExpiry: createSignedExpiry(newToken, cls.expiresAt),
+      } as MigratedProSession;
+    }
 
-    await sendDiscordWebhookEmbed({
-      webhookUrl: "",
-      title: "🎟️ ¡PASE DE EMBAJADOR CANJEADO EN VIVO!",
-      description: `Un jugador acaba de canjear un **Pase Fiesta 24h** regalado por un Miembro Fundador.`,
-      color: 0x10b981,
-      fields: [
-        {
-          name: "👑 Fundador Anfitrión",
-          value: `${founder.name} (#${founder.number})`,
-          inline: true,
-        },
-        { name: "🎟️ Pase Canjeado", value: `Pase #${check.passIndex} de 5`, inline: true },
-        {
-          name: "📊 Balance del Fundador",
-          value: `${usedCount} de 5 usados (${5 - usedCount} restantes)`,
-          inline: true,
-        },
-      ],
-    });
+    // Grandfathering de fundadores: acreditar el código FNDR contra la bóveda.
+    const founderCheck = isValidFounderCode((data.founderCode || "").trim().toUpperCase());
+    if (founderCheck.valid && founderCheck.number !== null) {
+      const founder = getServerFoundersMap().get(founderCheck.number);
+      const isRedeemedFounder = founder
+        ? founder.redeemedAt !== null ||
+          founder.code.toUpperCase() === (data.founderCode || "").trim().toUpperCase()
+        : founderCheck.number <= 100; // Bóveda sin hidratar: los 100 números son legítimos por diseño.
+      if (isRedeemedFounder) {
+        const newToken = createPurchaseApprovedToken(null);
+        return {
+          valid: true,
+          token: newToken,
+          expiresAt: null,
+          signedExpiry: null,
+        } as MigratedProSession;
+      }
+    }
 
-    return { success: true, durationHours: 24, founderName: founder.name };
+    return { valid: false, token: null, expiresAt: null, signedExpiry: null } as MigratedProSession;
+  });
+
+export interface RedeemAccessCodeResult {
+  role: "ceo" | "vip_unlimited" | "vip_single" | "founder" | "guest_pass" | "already_used" | null;
+  token: string | null;
+  couponIdHash: string | null;
+  /** Vencimiento del token emitido (ms) o null si es vitalicio. */
+  expiresAt: number | null;
+  /** Sello de la expiración generado server-side para el registro histórico. */
+  signedExpiry: string | null;
+  meta?: { founderNumber?: number; passIndex?: number };
+  founderCode?: string;
+  guestPasses?: Array<{ passIndex: number; code: string; redeemedAt: number | null }>;
+  activeVerifyHash?: string | null;
+  error?: string | null;
+}
+
+function redeemError(error: string): RedeemAccessCodeResult {
+  return {
+    role: null,
+    token: null,
+    couponIdHash: null,
+    expiresAt: null,
+    signedExpiry: null,
+    error,
+  };
+}
+
+/**
+ * Canje unificado de códigos (P0-2): TODA la verificación y emisión de tokens
+ * ocurre en el servidor; el cliente solo envía el texto crudo y almacena el
+ * token canónico (kind P/T) que recibe de vuelta. Reemplaza el flujo antiguo
+ * de verificar + firmar en el navegador con secretos del bundle.
+ */
+export const redeemAccessCodeServerFn = createServerFn({ method: "POST" })
+  .validator((input: { rawCode: string }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    const rawCode = (data.rawCode || "").trim();
+    if (!rawCode || rawCode.length < 4 || rawCode.length > 48) {
+      return redeemError("Código no válido.");
+    }
+
+    // 1. Verificación criptográfica contra los usos reales de la bóveda.
+    const usedHashes = Array.from(getServerCouponMap().keys());
+    const check = verifyAccessCode(
+      rawCode,
+      usedHashes,
+      globalThis.__imposterActiveCeoVerifyHash ?? null,
+    );
+
+    if (check.role === "already_used") {
+      return {
+        ...redeemError("Este cupón o pase ya fue utilizado y es de un solo uso."),
+        role: "already_used" as const,
+        couponIdHash: check.couponIdHash,
+      };
+    }
+
+    // 2. Llaves CEO: mismo camino que el login (rate-limit por IP + hash activo).
+    if (check.role === "ceo" && check.token) {
+      const login = await verifyCeoLoginInternal(rawCode);
+      if (login.authorized && login.token) {
+        return {
+          role: "ceo" as const,
+          token: login.token,
+          couponIdHash: check.couponIdHash,
+          expiresAt: null,
+          signedExpiry: null,
+          activeVerifyHash: login.activeVerifyHash,
+        };
+      }
+      return redeemError(login.error || "Clave CEO no autorizada o revocada.");
+    }
+
+    // 3. VIP ilimitado: re-emitir como sesión vitalicia canónica (kind P).
+    if (check.role === "vip_unlimited" && check.token) {
+      return {
+        role: "vip_unlimited" as const,
+        token: createPurchaseApprovedToken(null),
+        couponIdHash: check.couponIdHash,
+        expiresAt: null,
+        signedExpiry: null,
+      };
+    }
+
+    // 4. Cupón de tester: consumo único server-side + sesión T de 48h.
+    if (check.role === "vip_single" && check.token && check.couponIdHash) {
+      const store = getServerCouponMap();
+      if (store.has(check.couponIdHash)) {
+        return {
+          ...redeemError("Este cupón ya fue canjeado por otro jugador (1 solo uso)."),
+          role: "already_used" as const,
+          couponIdHash: check.couponIdHash,
+        };
+      }
+      const idx = VIP_COUPON_HASHES_ORDERED.indexOf(check.couponIdHash);
+      const couponNumber = idx >= 0 ? idx + 1 : 0;
+      const now = Date.now();
+      store.set(check.couponIdHash, { activatedAt: now, couponNumber });
+      await persistVaultSnapshot();
+
+      await sendDiscordWebhookEmbed({
+        webhookUrl: "",
+        title: `🎟️ ¡Cupón VIP #${couponNumber} Activado!`,
+        description: "Un sujeto de prueba acaba de canjear su acceso de 48 horas a Party Pass PRO.",
+        fields: [
+          { name: "Cupón", value: `Cupón #${couponNumber}`, inline: true },
+          {
+            name: "Tester Asignado",
+            value: `Tester #${couponNumber}`,
+            inline: true,
+          },
+          { name: "Duración", value: "48 Horas (2 días)", inline: true },
+        ],
+      });
+
+      const expiresAt = now + TESTER_COUPON_DURATION_MS;
+      const token = createPurchaseApprovedToken(expiresAt);
+      return {
+        role: "vip_single" as const,
+        token,
+        couponIdHash: check.couponIdHash,
+        expiresAt,
+        signedExpiry: createSignedExpiry(token, expiresAt),
+      };
+    }
+
+    // 5. Fundador vitalicio: canje en bóveda + sesión P + pases de invitado.
+    if (check.role === "founder" && check.token && check.meta?.founderNumber) {
+      const code = rawCode.toUpperCase();
+      const res = await applyFounderRedemption(code);
+      if (!res.success || !res.founder) {
+        return redeemError(res.error || "No se pudo registrar el Pase Fundador.");
+      }
+      return {
+        role: "founder" as const,
+        token: check.token,
+        couponIdHash: check.couponIdHash,
+        expiresAt: null,
+        signedExpiry: null,
+        meta: { founderNumber: res.founder.number },
+        founderCode: res.founder.code,
+        guestPasses: res.founder.guestPasses,
+      };
+    }
+
+    // 6. Pase de invitado 24h: canje en bóveda + sesión T.
+    if (check.role === "guest_pass" && check.token && check.meta?.founderNumber) {
+      const res = await applyGuestPassRedemption(rawCode.toUpperCase());
+      if (!res.success) {
+        return redeemError(res.error || "Este Pase de Invitado ya fue utilizado.");
+      }
+      const expiresAt = parsePurchaseToken(check.token)?.expiresAt ?? Date.now() + 24 * 3600 * 1000;
+      return {
+        role: "guest_pass" as const,
+        token: check.token,
+        couponIdHash: check.couponIdHash,
+        expiresAt,
+        signedExpiry: createSignedExpiry(check.token, expiresAt),
+        meta: check.meta,
+      };
+    }
+
+    // 7. Nada reconocido: intentar como llave CEO (forma libre, ej. clave rotada
+    //    personalizada sin formato dinámico) antes de rechazar.
+    const login = await verifyCeoLoginInternal(rawCode);
+    if (login.authorized && login.token) {
+      return {
+        role: "ceo" as const,
+        token: login.token,
+        couponIdHash: null,
+        expiresAt: null,
+        signedExpiry: null,
+        activeVerifyHash: login.activeVerifyHash,
+      };
+    }
+
+    return redeemError("Código no válido. Verifica tu clave de acceso.");
   });

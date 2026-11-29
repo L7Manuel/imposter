@@ -1,7 +1,15 @@
+// @vitest-environment node
+// No renderiza componentes: solo rutas y módulos server-side (security-server).
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
+import {
+  sanitizeImportedCategories,
+  sha256,
+  STORAGE_KEYS,
+  TESTER_COUPON_DURATION_MS,
+} from "@/lib/security";
 import {
   computeTokenVerifyHash,
   createPurchaseApprovedToken,
@@ -18,12 +26,8 @@ import {
   isValidGuestPass,
   isValidStoredToken,
   parseSignedExpiry,
-  sanitizeImportedCategories,
-  sha256,
-  STORAGE_KEYS,
-  TESTER_COUPON_DURATION_MS,
   verifyAccessCode,
-} from "@/lib/security";
+} from "@/lib/security-server";
 import { detectUserDevice, isCeoDevice } from "@/lib/telemetry";
 import { getUndercoverWord, PARTY_PENALTIES } from "@/data/categories";
 import { routeTree } from "@/routeTree.gen";
@@ -170,24 +174,22 @@ describe("Security shields", () => {
     const rotatedToken = createRotatedCeoToken(newDynamicKey);
     expect(isRotatedCeoToken(rotatedToken)).toBe(true);
 
+    // En el servidor el hash activo vive en __imposterActiveCeoVerifyHash y se
+    // pasa como parámetro (ya no se lee de localStorage en el cliente).
     const activeHash = computeTokenVerifyHash(rotatedToken);
-    localStorage.setItem(STORAGE_KEYS.CEO_ACTIVE_HASH, activeHash);
 
     // Rotated key must be accepted
-    const checkRotated = verifyAccessCode(newDynamicKey, []);
+    const checkRotated = verifyAccessCode(newDynamicKey, [], activeHash);
     expect(checkRotated.role).toBe("ceo");
     expect(checkRotated.token).toBe(rotatedToken);
     expect(isValidStoredToken(rotatedToken, "ceo")).toBe(true);
 
     // Previous key must now be rejected while new rotated key is active
-    const checkPrevious = verifyAccessCode(oldDynamicKey, []);
+    const checkPrevious = verifyAccessCode(oldDynamicKey, [], activeHash);
     expect(checkPrevious.role).toBeNull();
 
     // All 10 Tester VIP Coupons must still decrypt cleanly with the rotated token
     const decryptedWithRotated = getDecryptedVipCodes(rotatedToken);
     expect(decryptedWithRotated).toHaveLength(10);
-
-    // Clean up localStorage for subsequent tests
-    localStorage.removeItem(STORAGE_KEYS.CEO_ACTIVE_HASH);
   });
 });

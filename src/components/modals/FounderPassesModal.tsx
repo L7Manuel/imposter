@@ -1,12 +1,12 @@
 import React from "react";
 import { Crown, X, Copy, Send } from "lucide-react";
-import { generateGuestPass } from "@/lib/security";
 
 export interface FounderPassesModalProps {
   isOpen: boolean;
   onClose: () => void;
   founderNumber: number | null;
-  founderGuestPasses: { passIndex: number; redeemedAt: number | null }[];
+  /** Los códigos completos los emite el servidor (getFounderGuestPassesServerFn). */
+  founderGuestPasses: { passIndex: number; code?: string; redeemedAt: number | null }[];
 }
 
 export function FounderPassesModal({
@@ -40,8 +40,8 @@ export function FounderPassesModal({
 
         <div className="flex flex-col gap-2 my-2 overflow-y-auto max-h-[50vh]">
           {[1, 2, 3, 4, 5].map((idx) => {
-            const passCode = generateGuestPass(founderNumber, idx);
             const passData = founderGuestPasses.find((p) => p.passIndex === idx);
+            const passCode = passData?.code ?? "••••••••";
             const isUsed = passData ? passData.redeemedAt !== null : false;
 
             const shareText =

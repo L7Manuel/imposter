@@ -22,27 +22,22 @@ import {
   subscribeToPwaState,
 } from "@/lib/pwa-install";
 import {
-  verifyAccessCode,
-  isValidStoredToken,
   sanitizeImportedCategories,
-  createSignedExpiry,
-  parseSignedExpiry,
-  parsePurchaseToken,
+  readLocalProSession,
   TESTER_COUPON_DURATION_MS,
-  VIP_COUPON_HASHES_ORDERED,
   STORAGE_KEYS,
 } from "@/lib/security";
 import {
   checkCeoAuthServerFn,
-  verifyCeoLoginServerFn,
+  redeemAccessCodeServerFn,
+  migrateProSessionServerFn,
   consumeSingleUseCouponServerFn,
   getPaymentConfigServerFn,
   submitPaymentProofServerFn,
   checkPaymentStatusServerFn,
-  consumeFounderServerFn,
-  consumeGuestPassServerFn,
   getFounderGuestPassesServerFn,
 } from "@/lib/coupon-server";
+import type { RedeemAccessCodeResult } from "@/lib/coupon-server";
 import { trackGameEvent, initOfflineTelemetrySync } from "@/lib/telemetry";
 import {
   PaymentConfig,
@@ -442,25 +437,53 @@ function Game() {
       localStorage.removeItem("impostor-pro-unlocked");
       localStorage.removeItem("impostor-ceo-admin");
 
-      // Verificación criptográfica anti-manipulación (Doble Hash SHA-256 + Expiración 48h firmada)
+      // Clasificación local sin secretos (P0-2): el token canónico (P/T) porta su
+      // propio vencimiento; el servidor re-confirma la validez en cada llamada.
       let isUnlockedOnMount = false;
       const storedProToken = localStorage.getItem(STORAGE_KEYS.PRO_TOKEN);
       const storedProExpires = localStorage.getItem(STORAGE_KEYS.PRO_EXPIRES);
-      if (isValidStoredToken(storedProToken, "pro", storedProExpires)) {
+      const localSession = readLocalProSession(storedProToken, storedProExpires);
+      if (localSession.valid) {
         isUnlockedOnMount = true;
         setIsProUnlocked(true);
-        const parsedExp =
-          parseSignedExpiry(storedProToken, storedProExpires) ??
-          parsePurchaseToken(storedProToken)?.expiresAt ??
-          null;
-        if (parsedExp) setProExpiresAt(parsedExp);
+        setProExpiresAt(localSession.expiresAt);
+        if (localSession.legacy) {
+          // Sesión heredada de formatos antiguos: el servidor la acredita y
+          // re-emite un token canónico, o la revoca si no puede avalarla.
+          migrateProSessionServerFn({
+            data: {
+              token: storedProToken!,
+              rawExpiry: storedProExpires || undefined,
+              founderCode: localStorage.getItem(STORAGE_KEYS.FOUNDER_CODE) || undefined,
+            },
+          })
+            .then((mig) => {
+              if (mig.valid && mig.token) {
+                localStorage.setItem(STORAGE_KEYS.PRO_TOKEN, mig.token);
+                if (mig.expiresAt && mig.signedExpiry) {
+                  localStorage.setItem(STORAGE_KEYS.PRO_EXPIRES, mig.signedExpiry);
+                } else {
+                  localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
+                }
+                setProExpiresAt(mig.expiresAt);
+              } else {
+                localStorage.removeItem(STORAGE_KEYS.PRO_TOKEN);
+                localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
+                setIsProUnlocked(false);
+                setProExpiresAt(null);
+              }
+            })
+            .catch(() => {
+              /* sin conexión: la sesión local sigue vigente hasta reintentar */
+            });
+        }
       } else if (storedProToken || storedProExpires) {
         localStorage.removeItem(STORAGE_KEYS.PRO_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
       }
 
       const storedCeoToken = localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
-      if (isValidStoredToken(storedCeoToken, "ceo")) {
+      if (storedCeoToken) {
         isUnlockedOnMount = true;
         setIsCeoAdmin(true);
         setIsProUnlocked(true);
@@ -493,9 +516,6 @@ function Game() {
             }
           })
           .catch(() => {});
-      } else if (storedCeoToken) {
-        localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
-        document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
       }
 
       if (isUnlockedOnMount) {
@@ -621,7 +641,7 @@ function Game() {
     const checkExpiry = () => {
       const storedProToken = localStorage.getItem(STORAGE_KEYS.PRO_TOKEN);
       const storedProExpires = localStorage.getItem(STORAGE_KEYS.PRO_EXPIRES);
-      if (isValidStoredToken(storedProToken, "pro", storedProExpires)) return;
+      if (readLocalProSession(storedProToken, storedProExpires).valid) return;
       setIsProUnlocked(false);
       setProExpiresAt(null);
       localStorage.removeItem(STORAGE_KEYS.PRO_TOKEN);
@@ -890,26 +910,21 @@ function Game() {
       return;
     }
 
-    const initialVerify = verifyAccessCode(proCodeInput, usedCoupons);
-    let role = initialVerify.role;
-    let token = initialVerify.token;
-    const { couponIdHash, meta } = initialVerify;
-    if (!role && proCodeInput.trim().length >= 6) {
-      try {
-        const srvCeo = await verifyCeoLoginServerFn({ data: { rawKey: proCodeInput } });
-        if (srvCeo.authorized && srvCeo.token) {
-          role = "ceo";
-          token = srvCeo.token;
-          if (srvCeo.activeVerifyHash) {
-            localStorage.setItem(STORAGE_KEYS.CEO_ACTIVE_HASH, srvCeo.activeVerifyHash);
-          } else {
-            localStorage.removeItem(STORAGE_KEYS.CEO_ACTIVE_HASH);
-          }
-        }
-      } catch {
-        /* ignore */
-      }
+    // P0-2: toda la verificación y emisión de tokens ocurre en el servidor.
+    let redeemResult: RedeemAccessCodeResult;
+    try {
+      redeemResult = await redeemAccessCodeServerFn({ data: { rawCode: proCodeInput } });
+    } catch {
+      playBeep(0.3, 200, soundEnabled);
+      setProCodeFeedback({
+        type: "error",
+        text: "Sin conexión con el servidor. Conéctate a internet para canjear códigos.",
+      });
+      return;
     }
+    const role = redeemResult.role;
+    const token = redeemResult.token;
+    const { couponIdHash, meta } = redeemResult;
     if (role === "already_used") {
       playBeep(0.3, 200, soundEnabled);
       setProCodeFeedback({
@@ -920,6 +935,11 @@ function Game() {
     }
 
     if (role === "ceo" && token) {
+      if (redeemResult.activeVerifyHash) {
+        localStorage.setItem(STORAGE_KEYS.CEO_ACTIVE_HASH, redeemResult.activeVerifyHash);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.CEO_ACTIVE_HASH);
+      }
       playFanfare(true, soundEnabled);
       setIsCeoAdmin(true);
       setIsProUnlocked(true);
@@ -936,27 +956,7 @@ function Game() {
       setShowProModal(false);
       void navigate({ to: "/ceo" });
     } else if (role === "founder" && token && meta?.founderNumber) {
-      try {
-        const res = await consumeFounderServerFn({
-          data: { code: proCodeInput.trim().toUpperCase() },
-        });
-        if (res && !res.success && res.error?.includes("ya fue")) {
-          if (couponIdHash) {
-            const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
-            setUsedCoupons(nextUsed);
-            localStorage.setItem(STORAGE_KEYS.USED_COUPONS, JSON.stringify(nextUsed));
-          }
-          playBeep(0.3, 200, soundEnabled);
-          setProCodeFeedback({
-            type: "error",
-            text: "Este Pase Fundador ya fue reclamado anteriormente.",
-          });
-          return;
-        }
-      } catch {
-        /* fallback offline */
-      }
-
+      // El servidor ya registró el canje y emitió el token vitalicio (kind P).
       if (couponIdHash) {
         const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
         setUsedCoupons(nextUsed);
@@ -971,8 +971,14 @@ function Game() {
       setFailedCodeAttempts(0);
       localStorage.setItem(STORAGE_KEYS.PRO_TOKEN, token);
       localStorage.setItem(STORAGE_KEYS.FOUNDER_NUMBER, String(meta.founderNumber));
-      localStorage.setItem(STORAGE_KEYS.FOUNDER_CODE, proCodeInput.trim().toUpperCase());
+      localStorage.setItem(
+        STORAGE_KEYS.FOUNDER_CODE,
+        redeemResult.founderCode || proCodeInput.trim().toUpperCase(),
+      );
       localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
+      if (redeemResult.guestPasses) {
+        setFounderGuestPasses(redeemResult.guestPasses);
+      }
 
       setProCodeFeedback({
         type: "success",
@@ -985,27 +991,7 @@ function Game() {
         setShowFounderPassesModal(true);
       }, 1500);
     } else if (role === "guest_pass" && token && meta?.founderNumber) {
-      try {
-        const res = await consumeGuestPassServerFn({
-          data: { passCode: proCodeInput.trim().toUpperCase() },
-        });
-        if (res && !res.success) {
-          if (couponIdHash) {
-            const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
-            setUsedCoupons(nextUsed);
-            localStorage.setItem(STORAGE_KEYS.USED_COUPONS, JSON.stringify(nextUsed));
-          }
-          playBeep(0.3, 200, soundEnabled);
-          setProCodeFeedback({
-            type: "error",
-            text: res.error || "Este Pase de Invitado ya fue utilizado.",
-          });
-          return;
-        }
-      } catch {
-        /* fallback offline */
-      }
-
+      // El servidor marcó el pase como usado y emitió el token con 24h embebidas.
       if (couponIdHash) {
         const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
         setUsedCoupons(nextUsed);
@@ -1015,13 +1001,15 @@ function Game() {
       playFanfare(true, soundEnabled);
       setIsProUnlocked(true);
       setCeoSimulateFree(false);
-      const guestNow = Date.now();
-      const expiresAt = guestNow + 24 * 3600 * 1000;
-      const signedExpiry = createSignedExpiry(token, expiresAt);
+      const expiresAt = redeemResult.expiresAt ?? Date.now() + 24 * 3600 * 1000;
       setProExpiresAt(expiresAt);
       setFailedCodeAttempts(0);
       localStorage.setItem(STORAGE_KEYS.PRO_TOKEN, token);
-      localStorage.setItem(STORAGE_KEYS.PRO_EXPIRES, signedExpiry);
+      if (redeemResult.signedExpiry) {
+        localStorage.setItem(STORAGE_KEYS.PRO_EXPIRES, redeemResult.signedExpiry);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
+      }
 
       setProCodeFeedback({
         type: "success",
@@ -1051,39 +1039,12 @@ function Game() {
         setProCodeFeedback(null);
       }, 1500);
     } else if (role === "vip_single" && token && couponIdHash) {
-      // Cupones de prueba #01 a #10: Uso único estricto + 48 horas de duración
-      const couponIdx = VIP_COUPON_HASHES_ORDERED.indexOf(couponIdHash) + 1;
-      const assignedName = couponIdx === 1 ? "Ivana" : `Tester #${couponIdx}`;
-      try {
-        const serverCheck = await consumeSingleUseCouponServerFn({
-          data: {
-            couponIdHash,
-            action: "consume",
-            testerName: assignedName,
-          },
-        });
-        if (!serverCheck.allowed) {
-          const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
-          setUsedCoupons(nextUsed);
-          localStorage.setItem(STORAGE_KEYS.USED_COUPONS, JSON.stringify(nextUsed));
-          playBeep(0.3, 200, soundEnabled);
-          setProCodeFeedback({
-            type: "error",
-            text: "Este cupón ya fue canjeado por otro jugador (1 solo uso).",
-          });
-          return;
-        }
-      } catch {
-        // Fallback offline: el control local en localStorage sigue protegiendo el uso único
-      }
-
+      // Cupones de prueba #01 a #10: consumo único y 48h los decide el servidor.
       const nextUsed = Array.from(new Set([...usedCoupons, couponIdHash]));
       setUsedCoupons(nextUsed);
       localStorage.setItem(STORAGE_KEYS.USED_COUPONS, JSON.stringify(nextUsed));
 
-      const now = Date.now();
-      const expiresAt = now + TESTER_COUPON_DURATION_MS;
-      const signedExpiry = createSignedExpiry(token, expiresAt);
+      const expiresAt = redeemResult.expiresAt ?? Date.now() + TESTER_COUPON_DURATION_MS;
 
       playFanfare(true, soundEnabled);
       setIsProUnlocked(true);
@@ -1091,7 +1052,11 @@ function Game() {
       setProExpiresAt(expiresAt);
       setFailedCodeAttempts(0);
       localStorage.setItem(STORAGE_KEYS.PRO_TOKEN, token);
-      localStorage.setItem(STORAGE_KEYS.PRO_EXPIRES, signedExpiry);
+      if (redeemResult.signedExpiry) {
+        localStorage.setItem(STORAGE_KEYS.PRO_EXPIRES, redeemResult.signedExpiry);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
+      }
       setProCodeFeedback({
         type: "success",
         text: "¡Cupón de Tester activado! Tienes Party Pass PRO por 48 horas (1/1 uso).",
@@ -1115,7 +1080,7 @@ function Game() {
       } else {
         setProCodeFeedback({
           type: "error",
-          text: "Código no válido. Verifica tu clave de acceso.",
+          text: redeemResult.error || "Código no válido. Verifica tu clave de acceso.",
         });
       }
     }

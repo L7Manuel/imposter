@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node -e \"const fs=require('fs'); const w='.output/server/wrangler.json'; if(fs.existsSync(w)){const c=JSON.parse(fs.readFileSync(w,'utf8')); c.kv_namespaces=[{binding:'IMPOSTER_KV',id:'7180313d223a4cb795b35e141478d18c'}]; fs.writeFileSync(w,JSON.stringify(c,null,2)); console.log('[KV] IMPOSTER_KV bound to .output/server/wrangler.json');}\"",
+    "build": "vite build && node scripts/verify-no-client-secrets.cjs && node -e \"const fs=require('fs'); const w='.output/server/wrangler.json'; if(fs.existsSync(w)){const c=JSON.parse(fs.readFileSync(w,'utf8')); c.kv_namespaces=[{binding:'IMPOSTER_KV',id:'7180313d223a4cb795b35e141478d18c'}]; fs.writeFileSync(w,JSON.stringify(c,null,2)); console.log('[KV] IMPOSTER_KV bound to .output/server/wrangler.json');}\"",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",

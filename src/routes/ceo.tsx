@@ -15,13 +15,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
-import {
-  isValidStoredToken,
-  verifyAccessCode,
-  STORAGE_KEYS,
-  getDecryptedVipCodes,
-  generateDynamicCeoKey,
-} from "@/lib/security";
+import { STORAGE_KEYS } from "@/lib/security";
 import {
   checkCeoAuthServerFn,
   verifyCeoLoginServerFn,
@@ -31,6 +25,7 @@ import {
   getPendingPaymentsServerFn,
   getPaymentConfigServerFn,
   getCouponServerStatusServerFn,
+  generateCeoCandidateKeyServerFn,
 } from "@/lib/coupon-server";
 import { getGlobalMetricsServerFn, GlobalMetrics } from "@/lib/telemetry-server";
 import {
@@ -61,16 +56,16 @@ export function CeoPage() {
   const [token, setToken] = useState<string | null>(() => {
     if (loaderData?.token) return loaderData.token;
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
-      if (stored && isValidStoredToken(stored, "ceo")) return stored;
+      // Presencia local únicamente: la validez la confirma el servidor
+      // (loader + cada RPC re-valida el token contra la bóveda).
+      return localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
     }
     return null;
   });
   const [isAuthorized, setIsAuthorized] = useState<boolean>(() => {
     if (loaderData?.isAuthorized) return true;
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
-      if (stored && isValidStoredToken(stored, "ceo")) return true;
+      return Boolean(localStorage.getItem(STORAGE_KEYS.CEO_TOKEN));
     }
     return false;
   });
@@ -86,8 +81,8 @@ export function CeoPage() {
     loaderData?.maskedPreview ?? "CEO-••••-2026 (Fábrica)",
   );
   const [rotatedAt, setRotatedAt] = useState<number | null>(loaderData?.rotatedAt ?? null);
-  const [candidateMasterKey, setCandidateMasterKey] = useState<string>(() =>
-    generateDynamicCeoKey(),
+  const [candidateMasterKey, setCandidateMasterKey] = useState<string>(
+    () => loaderData?.candidateKey ?? "",
   );
   const [hasCopiedCandidate, setHasCopiedCandidate] = useState<boolean>(false);
   const [isRotatingKey, setIsRotatingKey] = useState<boolean>(false);
@@ -111,19 +106,8 @@ export function CeoPage() {
     () => loaderData?.initialPaymentConfig ?? DEFAULT_PAYMENT_CONFIG,
   );
 
-  // Testers state
-  const [decryptedCodes, setDecryptedCodes] = useState<string[]>(() => {
-    if (loaderData?.token) {
-      return getDecryptedVipCodes(loaderData.token);
-    }
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
-      if (stored && isValidStoredToken(stored, "ceo")) {
-        return getDecryptedVipCodes(stored);
-      }
-    }
-    return [];
-  });
+  // Testers state (los códigos VIP se descifran server-side y llegan por el loader)
+  const [decryptedCodes, setDecryptedCodes] = useState<string[]>(() => loaderData?.codes ?? []);
   const [couponNames, setCouponNames] = useState<Record<number, string>>({});
   const [usedCoupons, setUsedCoupons] = useState<string[]>(
     () => loaderData?.initialUsedCoupons ?? [],
@@ -154,24 +138,42 @@ export function CeoPage() {
     }
 
     const stored = localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
-    if (stored && isValidStoredToken(stored, "ceo")) {
+    if (stored) {
       setToken(stored);
       setIsAuthorized(true);
       // Sincronizar Cookie para que los futuros SSR carguen directamente sin parpadeos
       document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=${stored}; path=/; max-age=31536000; SameSite=Lax`;
-      const codes = getDecryptedVipCodes(stored);
-      if (codes.length > 0) setDecryptedCodes(codes);
+      if (loaderData?.codes?.length) setDecryptedCodes(loaderData.codes);
     } else if (loaderData?.isAuthorized && loaderData?.token) {
       // Si el servidor lo autorizó por cookie pero localStorage estaba vacío
       localStorage.setItem(STORAGE_KEYS.CEO_TOKEN, loaderData.token);
-      const codes = getDecryptedVipCodes(loaderData.token);
-      if (codes.length > 0) setDecryptedCodes(codes);
-    } else if (stored) {
-      // Si tenía un token viejo que fue revocado al rotar la llave en otro dispositivo
-      localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
-      document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
+      if (loaderData.codes?.length) setDecryptedCodes(loaderData.codes);
+    } else if (stored === null && loaderData && !loaderData.isAuthorized) {
+      // Sin token local ni cookie válida: sesión inexistente, nada que revocar.
       setToken(null);
       setIsAuthorized(false);
+    }
+
+    if (stored && loaderData && !loaderData.isAuthorized) {
+      // El loader no avaló la sesión (token revocado en otro dispositivo o basura).
+      // Veredicto explícito del servidor con el token del dispositivo antes de revocar,
+      // para no desloguear por un falso negativo del SSR sin cookie.
+      checkCeoAuthServerFn({ data: { clientToken: stored } })
+        .then((srv) => {
+          if (srv.isAuthorized && srv.token) {
+            setToken(srv.token);
+            setIsAuthorized(true);
+            if (srv.codes?.length) setDecryptedCodes(srv.codes);
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
+            document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
+            setToken(null);
+            setIsAuthorized(false);
+          }
+        })
+        .catch(() => {
+          /* sin conexión: cada RPC re-valida de todos modos */
+        });
     }
 
     try {
@@ -331,29 +333,19 @@ export function CeoPage() {
         if (srv.keyVersion) setKeyVersion(srv.keyVersion);
         if (srv.maskedPreview) setMaskedKeyPreview(srv.maskedPreview);
         if (srv.rotatedAt !== undefined) setRotatedAt(srv.rotatedAt);
-        const codes = getDecryptedVipCodes(srv.token);
-        if (codes.length > 0) setDecryptedCodes(codes);
+        if (srv.codes?.length) setDecryptedCodes(srv.codes);
         fetchFounders(srv.token);
+        return;
+      } else if (srv.error) {
+        setLoginError(srv.error);
         return;
       }
     } catch {
-      /* fallback local */
+      setLoginError("Error de conexión con el servidor. Inténtalo de nuevo.");
+      return;
     }
 
-    const { role, token: newToken } = verifyAccessCode(loginInput, []);
-    if (role === "ceo" && newToken) {
-      if (typeof window !== "undefined") {
-        localStorage.setItem(STORAGE_KEYS.CEO_TOKEN, newToken);
-        document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=${newToken}; path=/; max-age=31536000; SameSite=Lax`;
-      }
-      setToken(newToken);
-      setIsAuthorized(true);
-      const codes = getDecryptedVipCodes(newToken);
-      if (codes.length > 0) setDecryptedCodes(codes);
-      fetchFounders(newToken);
-    } else {
-      setLoginError("Clave no autorizada o revocada. Acceso denegado.");
-    }
+    setLoginError("Clave no autorizada o revocada. Acceso denegado.");
   };
 
   const handleActivateNewMasterKey = async () => {
@@ -380,7 +372,8 @@ export function CeoPage() {
         setKeyVersion(res.keyVersion);
         setRotatedAt(res.rotatedAt);
         setMaskedKeyPreview(res.maskedPreview);
-        setDecryptedCodes(getDecryptedVipCodes(res.token));
+        setDecryptedCodes(res.codes ?? []);
+        setCandidateMasterKey(res.nextCandidate ?? "");
         setKeyVaultFeedback({
           type: "success",
           text: `¡Nueva Llave Maestra (${res.normalizedKey}) activada! Otros dispositivos fueron desconectados y se envió copia de respaldo a tu Discord.`,
@@ -422,7 +415,8 @@ export function CeoPage() {
         setKeyVersion(res.keyVersion);
         setRotatedAt(res.rotatedAt);
         setMaskedKeyPreview(res.maskedPreview);
-        setDecryptedCodes(getDecryptedVipCodes(res.token));
+        setDecryptedCodes(res.codes ?? []);
+        setCandidateMasterKey(res.nextCandidate ?? "");
         setKeyVaultFeedback({
           type: "success",
           text: "Llave Maestra restaurada al valor original de fábrica.",
@@ -757,10 +751,28 @@ export function CeoPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCandidateMasterKey(generateDynamicCeoKey());
+                  onClick={async () => {
+                    // La firma de llaves candidatas ocurre server-side (P0-2).
                     setHasCopiedCandidate(false);
                     setKeyVaultFeedback(null);
+                    try {
+                      const res = await generateCeoCandidateKeyServerFn({
+                        data: { ceoToken: token ?? undefined },
+                      });
+                      if (res.success && res.key) {
+                        setCandidateMasterKey(res.key);
+                      } else {
+                        setKeyVaultFeedback({
+                          type: "error",
+                          text: res.error || "No se pudo generar una llave candidata.",
+                        });
+                      }
+                    } catch {
+                      setKeyVaultFeedback({
+                        type: "error",
+                        text: "Error de red al generar la llave candidata.",
+                      });
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-3 py-1 text-xs font-bold text-amber-300 transition cursor-pointer"
                 >
