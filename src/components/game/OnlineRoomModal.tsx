@@ -362,7 +362,7 @@ export function OnlineRoomModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto smooth-scroll p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden smooth-scroll p-4 sm:p-5 space-y-4">
           {!room ? (
             /* PANTALLA DE CREAR O UNIRSE A SALA */
             <div className="space-y-4">
@@ -381,12 +381,12 @@ export function OnlineRoomModal({
 
               {/* Crear Sala como Anfitrión */}
               <div className="rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/30 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 text-xs font-bold text-primary uppercase tracking-wider leading-snug">
                     ¿Eres el organizador?
                   </span>
-                  <span className="rounded-full bg-primary/20 border border-primary/30 px-2.5 py-0.5 text-[10px] font-bold text-primary">
-                    {hasPro ? "Hasta 15 amigos" : "Hasta 6 amigos gratis"}
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/20 border border-primary/30 px-2.5 py-0.5 text-[10px] font-bold text-primary">
+                    {hasPro ? "Hasta 15 amigos" : "Hasta 6 gratis"}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -409,11 +409,11 @@ export function OnlineRoomModal({
                 onSubmit={handleJoinRoom}
                 className="rounded-2xl bg-gradient-to-br from-accent/15 via-accent/5 to-transparent border border-accent/30 p-4 space-y-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-accent uppercase tracking-wider">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 text-xs font-bold text-accent uppercase tracking-wider leading-snug">
                     ¿Tienes un código de invitación?
                   </span>
-                  <span className="rounded-full bg-accent/15 border border-accent/30 px-2.5 py-0.5 text-[10px] font-bold text-accent">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-accent/15 border border-accent/30 px-2.5 py-0.5 text-[10px] font-bold text-accent">
                     Acceso directo
                   </span>
                 </div>
@@ -421,14 +421,16 @@ export function OnlineRoomModal({
                   <input
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="CÓDIGO (EJ: MESA)"
+                    placeholder="EJ: MESA"
                     maxLength={4}
-                    className="flex-1 rounded-xl bg-black/40 border border-accent/25 px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-widest uppercase text-accent placeholder:text-muted-foreground/50 outline-none focus:border-accent"
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    className="min-w-0 flex-1 rounded-xl bg-black/40 border border-accent/25 px-3 py-2.5 text-center font-mono text-base font-bold tracking-widest uppercase text-accent placeholder:text-muted-foreground/60 outline-none focus:border-accent"
                   />
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="rounded-xl bg-accent px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.25)] transition hover:brightness-110 active:scale-95 cursor-pointer"
+                    className="shrink-0 rounded-xl bg-accent px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.25)] transition hover:brightness-110 active:scale-95 cursor-pointer"
                   >
                     Entrar
                   </button>

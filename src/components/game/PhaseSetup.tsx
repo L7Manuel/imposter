@@ -139,8 +139,8 @@ export function PhaseSetup({
             <span className="block font-display text-sm tracking-wider text-primary leading-none">
               1 TELÉFONO
             </span>
-            <span className="block text-[10px] text-foreground/80 truncate mt-0.5">
-              Pasa el móvil · Offline
+            <span className="block text-[10px] text-foreground/80 leading-tight mt-1">
+              Pasa el móvil · Sin conexión
             </span>
           </div>
         </div>
@@ -163,8 +163,8 @@ export function PhaseSetup({
             <span className="block font-display text-sm tracking-wider text-accent leading-none">
               SALA ONLINE
             </span>
-            <span className="block text-[10px] text-muted-foreground group-hover:text-foreground truncate mt-0.5">
-              Cada quien en su móvil
+            <span className="block text-[10px] text-muted-foreground group-hover:text-foreground leading-tight mt-1">
+              Cada quien en su celular
             </span>
           </div>
         </button>
@@ -222,8 +222,8 @@ export function PhaseSetup({
               : "text-muted-foreground hover:text-foreground hover:bg-white/5"
           }`}
         >
-          <User size={13} />
-          <span className="truncate">1. Mesa ({names.length})</span>
+          <User size={13} className="shrink-0" />
+          <span>1. Mesa ({names.length})</span>
         </button>
 
         <button

@@ -121,6 +121,8 @@
     font-family: var(--font-sans);
     /* Mantiene el texto base a 17px aunque el root sea 16px. */
     font-size: 1.0625rem;
+    /* Interlineado cómodo para lectura en móvil (audiencias 28 a 60+ años). */
+    line-height: 1.6;
     touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -387,7 +389,24 @@ html[data-theme="light"] .text-primary {
 .text-\[11px\] {
   /* 0.83rem × 16px = 13.28px (equivalente al anterior 0.78rem × 17px). */
   font-size: 0.83rem;
-  line-height: 1.35;
+  line-height: 1.45;
+}
+
+/* CONTRASTE EN TEMA CLARO (P0 de legibilidad del panel CEO):
+   el ámbar claro (300/400) sobre el vidrio claro del panel es casi ilegible.
+   En tema claro se oscurecen; los que viven sobre superficies oscuras
+   explícitas (tarjetas bg-black/*) conservan su tono brillante. */
+html[data-theme="light"] .text-amber-300 {
+  color: #b45309;
+}
+html[data-theme="light"] .text-amber-400 {
+  color: #a16207;
+}
+html[data-theme="light"] [class*="bg-black"] .text-amber-300 {
+  color: #fcd34d;
+}
+html[data-theme="light"] [class*="bg-black"] .text-amber-400 {
+  color: #fbbf24;
 }
 
 input::placeholder,

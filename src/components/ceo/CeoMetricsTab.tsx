@@ -53,7 +53,9 @@ export function CeoMetricsTab({ metrics, isLoadingMetrics, fetchMetrics }: CeoMe
       {/* Grid de 4 KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-2xl glass-panel p-4 border border-white/10">
-          <span className="text-xs text-muted-foreground">Partidas Iniciadas (Reales)</span>
+          <span className="text-xs text-muted-foreground leading-snug">
+            Partidas Iniciadas (sin contar tu teléfono)
+          </span>
           <span className="font-display text-3xl text-amber-400 mt-2 block">
             {metrics.totalRoundsStarted}
           </span>
