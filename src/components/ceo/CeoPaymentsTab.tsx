@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { RefreshCw, CheckCircle2, DollarSign, Bell, Coins, CreditCard } from "lucide-react";
+import {
+  RefreshCw,
+  CheckCircle2,
+  DollarSign,
+  Bell,
+  Coins,
+  CreditCard,
+  TrendingUp,
+} from "lucide-react";
 import { reviewPaymentServerFn, savePaymentConfigServerFn } from "@/lib/coupon-server";
 import { PaymentConfig, PendingPayment, DEFAULT_PAYMENT_CONFIG } from "@/lib/payment-config";
 import { STORAGE_KEYS } from "@/lib/security";
@@ -170,10 +178,6 @@ export function CeoPaymentsTab({
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
-            Tasa Activa: Bs.{" "}
-            {(paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs).toFixed(2)}
-          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -261,6 +265,25 @@ export function CeoPaymentsTab({
               placeholder="ej: 55.00"
               className="w-full rounded-xl bg-amber-400/5 border border-amber-400/30 px-3 py-2 text-sm text-amber-300 font-mono font-bold focus:outline-none focus:border-amber-400"
             />
+          </div>
+        </div>
+
+        {/* Franja de tasa activa: centrada y profesional */}
+        <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/30 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Tasa Activa
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <TrendingUp size={15} className="text-emerald-300" />
+              <span className="font-mono text-lg font-extrabold text-emerald-300">
+                Bs.{" "}
+                {(
+                  paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs
+                ).toFixed(2)}
+              </span>
+            </span>
+            <span className="text-[11px] text-muted-foreground">por cada $1 USD</span>
           </div>
         </div>
       </div>
