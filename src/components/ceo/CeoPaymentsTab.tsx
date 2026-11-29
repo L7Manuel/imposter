@@ -394,10 +394,6 @@ export function CeoPaymentsTab({
               Así se calcularán los precios automáticamente para los usuarios que elijan Pago Móvil
             </p>
           </div>
-          <span className="font-mono text-xs font-bold text-amber-300 bg-amber-400/10 border border-amber-400/40 px-2.5 py-1 rounded-xl">
-            Tasa Activa: Bs.{" "}
-            {(paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs).toFixed(2)}
-          </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
