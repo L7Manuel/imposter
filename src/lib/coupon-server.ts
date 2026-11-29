@@ -201,7 +201,8 @@ function getCeoKeyMeta() {
   return globalThis.__imposterCeoKeyMeta;
 }
 
-function isServerCeoTokenValid(token: string | null | undefined): boolean {
+/** Valida un token CEO contra el hash activo (KV) o la llave de fábrica. Exportada para room-server. */
+export function isServerCeoTokenValid(token: string | null | undefined): boolean {
   if (!token || typeof token !== "string" || token.length !== 64) return false;
   const activeHash = globalThis.__imposterActiveCeoVerifyHash;
   if (activeHash) {

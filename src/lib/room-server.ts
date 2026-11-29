@@ -5,6 +5,8 @@ import {
   ADULT_WORDS,
   getUndercoverWord,
 } from "@/data/categories";
+import { isValidStoredToken } from "@/lib/security-server";
+import { isServerCeoTokenValid } from "@/lib/coupon-server";
 
 export interface RoomPlayer {
   id: string;
@@ -143,12 +145,68 @@ function generateRoomCode(store: Map<string, OnlineRoomState>): string {
   return "MESA";
 }
 
+/**
+ * Vista de la sala filtrada por jugador (P1-6): durante una ronda activa, la
+ * palabra solo sale para inocentes y bufón, el señuelo solo para impostores y
+ * los índices secretos (impostores/bufón) nunca salen del servidor. Al
+ * terminar la ronda (result) todo se revela a todos.
+ */
+export interface OnlineRoomView extends Omit<
+  OnlineRoomState,
+  "word" | "impostorWord" | "impostorIndices" | "jesterIndex"
+> {
+  word: string;
+  impostorWord: string;
+  impostorIndices: number[];
+  jesterIndex: number | null;
+  /** Rol del solicitante resuelto server-side; el cliente ya no deduce nada. */
+  selfIsImpostor: boolean;
+  selfIsJester: boolean;
+}
+
+function buildRoomView(room: OnlineRoomState, playerId: string | undefined): OnlineRoomView {
+  const myIdx = playerId ? room.players.findIndex((p) => p.id === playerId) : -1;
+  const isImpostor = myIdx >= 0 && room.impostorIndices.includes(myIdx);
+  const isJester = myIdx >= 0 && room.jesterIndex !== null && room.jesterIndex === myIdx;
+  const gameActive = room.phase === "reveal" || room.phase === "discuss" || room.phase === "vote";
+  const canSeeWord = myIdx >= 0 && !isImpostor;
+
+  return {
+    ...room,
+    word: gameActive && !canSeeWord ? "" : room.word,
+    impostorWord: gameActive && isImpostor ? room.impostorWord : "",
+    impostorIndices: gameActive ? [] : room.impostorIndices,
+    jesterIndex: gameActive ? null : room.jesterIndex,
+    selfIsImpostor: isImpostor,
+    selfIsJester: isJester,
+  };
+}
+
+/**
+ * hasPro de la sala decidido por el servidor (P1-7): exige un token PRO real
+ * emitido por el servidor (o sesión CEO). La palabra del cliente ya no basta.
+ */
+function resolveServerPro(
+  claimed: boolean,
+  proToken?: string | undefined,
+  rawExpiry?: string | undefined,
+): boolean {
+  if (!claimed) return false;
+  const token = (proToken || "").trim();
+  if (!token) return false;
+  if (isValidStoredToken(token, "pro", rawExpiry || null)) return true;
+  // El CEO administra todo: sesión CEO válida también habilita salas PRO.
+  return isServerCeoTokenValid(token);
+}
+
 export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
   .validator(
     (input: {
       hostId: string;
       hostName: string;
       hasPro: boolean;
+      proToken?: string | undefined;
+      proExpires?: string | undefined;
       category?: string;
       impostorCount?: number;
       minutes?: number;
@@ -161,11 +219,13 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
     const store = getRoomsStore();
     const code = generateRoomCode(store);
     const cleanName = (data.hostName || "Anfitrión").trim().slice(0, 20) || "Anfitrión";
+    // P1-7: el PRO de la sala lo acredita el servidor con el token real.
+    const hasPro = resolveServerPro(data.hasPro, data.proToken, data.proExpires);
 
     const room: OnlineRoomState = {
       code,
       hostId: data.hostId,
-      hasPro: Boolean(data.hasPro),
+      hasPro,
       phase: "lobby",
       players: [
         {
@@ -181,7 +241,7 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
       category: data.category || "Aleatoria",
       playedCategory: "Comida",
       undercoverMode: Boolean(data.undercoverMode),
-      jesterEnabled: Boolean(data.jesterEnabled && data.hasPro),
+      jesterEnabled: Boolean(data.jesterEnabled && hasPro),
       accompliceMode: data.accompliceMode ?? true,
       word: "",
       impostorWord: "",
@@ -196,7 +256,7 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
     };
 
     await saveRoomState(room);
-    return { success: true, room };
+    return { success: true, room: buildRoomView(room, data.hostId) };
   });
 
 export const joinOnlineRoomServerFn = createServerFn({ method: "POST" })
@@ -216,7 +276,7 @@ export const joinOnlineRoomServerFn = createServerFn({ method: "POST" })
       room.players[existingIdx]!.name = cleanName;
       room.updatedAt = Date.now();
       await saveRoomState(room);
-      return { success: true, room };
+      return { success: true, room: buildRoomView(room, data.playerId) };
     }
 
     const maxAllowed = room.hasPro ? 15 : 6;
@@ -238,11 +298,13 @@ export const joinOnlineRoomServerFn = createServerFn({ method: "POST" })
     });
     room.updatedAt = Date.now();
     await saveRoomState(room);
-    return { success: true, room };
+    return { success: true, room: buildRoomView(room, data.playerId) };
   });
 
 export const getOnlineRoomStateServerFn = createServerFn({ method: "POST" })
-  .validator((input: { code: string; sinceUpdatedAt?: number }) => input)
+  .validator(
+    (input: { code: string; playerId?: string | undefined; sinceUpdatedAt?: number }) => input,
+  )
   .handler(async ({ data }) => {
     const cleanCode = (data.code || "").trim().toUpperCase();
     const room = await loadRoomByCode(cleanCode);
@@ -252,7 +314,8 @@ export const getOnlineRoomStateServerFn = createServerFn({ method: "POST" })
     if (data.sinceUpdatedAt && room.updatedAt === data.sinceUpdatedAt) {
       return { success: true, unchanged: true, room: undefined };
     }
-    return { success: true, unchanged: false, room };
+    // P1-6: vista filtrada por rol; sin playerId se entrega la vista de espectador.
+    return { success: true, unchanged: false, room: buildRoomView(room, data.playerId) };
   });
 
 export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
@@ -267,6 +330,8 @@ export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
       jesterEnabled?: boolean;
       accompliceMode?: boolean;
       hasPro?: boolean;
+      proToken?: string | undefined;
+      proExpires?: string | undefined;
     }) => input,
   )
   .handler(async ({ data }) => {
@@ -274,16 +339,24 @@ export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
     if (!room || room.hostId !== data.hostId) {
       return { success: false, error: "No autorizado." };
     }
-    if (typeof data.hasPro === "boolean") room.hasPro = data.hasPro;
+    // P1-7: activar PRO exige token real; desactivar siempre está permitido.
+    if (data.hasPro === true) {
+      room.hasPro = resolveServerPro(true, data.proToken, data.proExpires);
+    } else if (data.hasPro === false) {
+      room.hasPro = false;
+      room.jesterEnabled = false;
+    }
     if (data.category) room.category = data.category;
     if (typeof data.impostorCount === "number") room.impostorCount = data.impostorCount;
     if (typeof data.minutes === "number") room.minutes = data.minutes;
     if (typeof data.undercoverMode === "boolean") room.undercoverMode = data.undercoverMode;
-    if (typeof data.jesterEnabled === "boolean") room.jesterEnabled = data.jesterEnabled;
+    if (typeof data.jesterEnabled === "boolean") {
+      room.jesterEnabled = Boolean(data.jesterEnabled && room.hasPro);
+    }
     if (typeof data.accompliceMode === "boolean") room.accompliceMode = data.accompliceMode;
     room.updatedAt = Date.now();
     await saveRoomState(room);
-    return { success: true, room };
+    return { success: true, room: buildRoomView(room, data.hostId) };
   });
 
 export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })
@@ -342,7 +415,9 @@ export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })
     room.updatedAt = Date.now();
 
     await saveRoomState(room);
-    return { success: true, room };
+    // El anfitrión también recibe su vista filtrada: solo ve la palabra si es
+    // inocente o bufón, y jamás la lista de impostores durante la ronda.
+    return { success: true, room: buildRoomView(room, data.hostId) };
   });
 
 export const advanceOnlineRoomPhaseServerFn = createServerFn({ method: "POST" })
@@ -364,7 +439,7 @@ export const advanceOnlineRoomPhaseServerFn = createServerFn({ method: "POST" })
     }
     room.updatedAt = Date.now();
     await saveRoomState(room);
-    return { success: true, room };
+    return { success: true, room: buildRoomView(room, data.hostId) };
   });
 
 export const castOnlineVoteServerFn = createServerFn({ method: "POST" })
@@ -417,5 +492,5 @@ export const castOnlineVoteServerFn = createServerFn({ method: "POST" })
     }
 
     await saveRoomState(room);
-    return { success: true, room };
+    return { success: true, room: buildRoomView(room, data.playerId) };
   });

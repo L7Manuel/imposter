@@ -18,7 +18,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import {
-  OnlineRoomState,
+  OnlineRoomView,
   createOnlineRoomServerFn,
   joinOnlineRoomServerFn,
   getOnlineRoomStateServerFn,
@@ -26,6 +26,7 @@ import {
   advanceOnlineRoomPhaseServerFn,
   castOnlineVoteServerFn,
 } from "@/lib/room-server";
+import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
 
 export interface OnlineRoomModalProps {
@@ -99,7 +100,7 @@ export function OnlineRoomModal({
   const [playerId] = useState<string>(() => getOrCreateClientPlayerId());
   const [playerName, setPlayerName] = useState<string>(defaultPlayerName || "Jugador 1");
   const [joinCodeInput, setJoinCodeInput] = useState<string>(initialJoinCode || "");
-  const [room, setRoom] = useState<OnlineRoomState | null>(null);
+  const [room, setRoom] = useState<OnlineRoomView | null>(null);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -123,28 +124,31 @@ export function OnlineRoomModal({
     }
   }, [initialJoinCode]);
 
-  const pollRoom = useCallback(async (code: string, forceFull = false) => {
-    if (typeof document !== "undefined" && document.hidden && !forceFull) return;
-    try {
-      const payload =
-        forceFull || !roomUpdatedAtRef.current
-          ? { code }
-          : { code, sinceUpdatedAt: roomUpdatedAtRef.current };
-      const res = await getOnlineRoomStateServerFn({ data: payload });
-      if (res.success && !res.unchanged && res.room) {
-        roomUpdatedAtRef.current = res.room.updatedAt;
-        setRoom(res.room);
-      } else if (!res.success) {
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("impostor-active-online-room");
+  const pollRoom = useCallback(
+    async (code: string, forceFull = false) => {
+      if (typeof document !== "undefined" && document.hidden && !forceFull) return;
+      try {
+        const payload =
+          forceFull || !roomUpdatedAtRef.current
+            ? { code, playerId }
+            : { code, playerId, sinceUpdatedAt: roomUpdatedAtRef.current };
+        const res = await getOnlineRoomStateServerFn({ data: payload });
+        if (res.success && !res.unchanged && res.room) {
+          roomUpdatedAtRef.current = res.room.updatedAt;
+          setRoom(res.room);
+        } else if (!res.success) {
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("impostor-active-online-room");
+          }
+          roomUpdatedAtRef.current = 0;
+          setRoom(null);
         }
-        roomUpdatedAtRef.current = 0;
-        setRoom(null);
+      } catch {
+        /* ignore transient poll error */
       }
-    } catch {
-      /* ignore transient poll error */
-    }
-  }, []);
+    },
+    [playerId],
+  );
 
   // Reconexión instantánea en 0ms si el usuario recargó la pestaña y tenía una sala activa
   useEffect(() => {
@@ -194,11 +198,18 @@ export function OnlineRoomModal({
     setErrorMsg("");
     setIsLoading(true);
     try {
+      // P1-7: el servidor acredita el PRO con el token real (nunca la palabra del cliente).
+      const proToken =
+        localStorage.getItem(STORAGE_KEYS.PRO_TOKEN) ||
+        localStorage.getItem(STORAGE_KEYS.CEO_TOKEN) ||
+        "";
       const res = await createOnlineRoomServerFn({
         data: {
           hostId: playerId,
           hostName: playerName.trim() || "Anfitrión",
           hasPro,
+          proToken: proToken || undefined,
+          proExpires: localStorage.getItem(STORAGE_KEYS.PRO_EXPIRES) || undefined,
           category,
           impostorCount,
           minutes,
@@ -317,8 +328,8 @@ export function OnlineRoomModal({
     }
   };
 
-  const isMyRoleImpostor = room ? room.impostorIndices.includes(myPlayerIndex) : false;
-  const isMyRoleJester = room ? room.jesterIndex === myPlayerIndex : false;
+  const isMyRoleImpostor = room ? room.selfIsImpostor : false;
+  const isMyRoleJester = room ? room.selfIsJester : false;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 sm:backdrop-blur-md p-4 animate-in fade-in duration-150">
