@@ -183,7 +183,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
               <strong>Eliminar</strong> cuando quieras.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <select
               value={batchQuantity}
               onChange={(e) => setBatchQuantity(Number(e.target.value))}
@@ -218,7 +218,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
             <button
               onClick={handleGenerateBatch}
               disabled={isGenerating}
-              className="flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-40 cursor-pointer"
+              className="flex items-center shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-40 cursor-pointer"
             >
               <Sparkles size={13} />
               {isGenerating ? "Generando…" : "Generar Lote"}
@@ -359,7 +359,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
               <strong>Liberar</strong> para recargarla y volver a usarla con otra persona.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <button
               onClick={() => handleResetCoupon("")}
               disabled={isResettingHash !== null}
