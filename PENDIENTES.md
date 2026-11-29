@@ -103,12 +103,23 @@ Verificado el 2026-11-28:
 
 ---
 
+## ✅ Bloque 7 — Atlas venezolano + canal de pagos + salas sin bloqueos (HECHO 2026-11-29)
+
+- [x] **Atlas v1.3.0**: personalidad venezolana (directo, humor fino, modismos, sin formalidad de oficina); saludos, ping, error y embeds al tono; reglas de respuesta condensadas (completas, cero humo, accionables).
+- [x] **Canal de pagos**: Atlas crea/routea `#pagos-imposter`; los embeds de monetización (`commerce_embed` con `category: "pagos"`) llegan al canal de pagos y ya no caen en `#metricas-imposter`. La app etiqueta todos sus embeds de negocio como "pagos" (`sendDiscordWebhookEmbed` → webhook dedicado `DISCORD_PAYMENTS_WEBHOOK_URL` si existe → Atlas → webhook general como último recurso).
+- [x] **P1-8 salas online**: empates con re-votación automática (hasta 2, luego azar entre los más votados), "Contar Votos Ahora" para que un desconectado no bloquee la ronda, y Salir/Expulsar con remapeo de índices secretos, victoria de inocentes si el impostor abandona, vuelta al lobby con <3 jugadores y transferencia de mando si el host sale.
+- [x] E2E local verificado (empates 1-3, conteo forzado, kick, transferencia). Deploy `4f8f1915`, commit `330d666`.
+
+> Nota Atlas: el bot corre en Render (`atlas-bot-2xh4.onrender.com`); al pushear a `main` Render redeploya si el auto-deploy está activo. Verificar en Discord que aparece el canal `#pagos-imposter`.
+
+---
+
 ## 🧊 Backlog del audit (no urgente)
 
 - [x] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor. (resuelto con el Bloque 4)
 - [x] P1-6: `getOnlineRoomStateServerFn` filtra `word`, `impostorIndices` y `jesterIndex` a todos los jugadores. (resuelto con el Bloque 5)
 - [x] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`). (resuelto con el Bloque 5)
-- [ ] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`.
+- [x] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`. (resuelto con el Bloque 7)
 - [ ] P2-14: un `JSON.parse` corrupto aborta toda la hidratación de `index.tsx`.
 - [ ] P2-15: validar `impostorCount` (NaN/negativo) y corregir el warning de hooks.
 - [ ] P2-16: comprobar `proExpiresAt` en caliente. (resuelto con el Bloque 3)
