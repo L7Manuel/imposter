@@ -80,11 +80,22 @@ Verificado el 2026-11-28:
 
 ---
 
+## ✅ Bloque 5 — P1-6/P1-7: salas online seguras (HECHO 2026-11-28)
+
+- [x] P1-6: `getOnlineRoomStateServerFn` y TODAS las fns que devuelven sala ahora entregan una **vista filtrada por rol** (`buildRoomView`): durante ronda activa la palabra solo sale a inocentes/bufón, el señuelo solo al impostor, y `impostorIndices`/`jesterIndex` nunca salen del servidor; en `result` se revela todo. El rol propio llega resuelto (`selfIsImpostor`/`selfIsJester`); un espectador con el código no ve secretos.
+- [x] P1-7: `hasPro` de la sala lo decide el servidor (`resolveServerPro`): exige token PRO real emitido por el servidor (o sesión CEO). Crear/configurar sala pidiendo PRO sin token real la deja en modo Gratis (6 jugadores, sin bufón). El modal envía el token almacenado.
+- [x] E2E verificado en local (ronda completa: reveal → vote → result) y en producción `ee682a96`: sala con `hasPro:true` sin token ⇒ `hasPro: false`; espectador a ciegas; índices ocultos en `reveal`/`vote` y públicos en `result`.
+- [x] `tsc` limpio, lint 0 errores, 19/19 tests, puerta de secretos en verde.
+
+**Commit:** `ca386b0`.
+
+---
+
 ## 🧊 Backlog del audit (no urgente)
 
 - [x] P0-2: mover secretos de `security.ts` a módulo server-only y emitir sesiones desde el servidor. (resuelto con el Bloque 4)
-- [ ] P1-6: `getOnlineRoomStateServerFn` filtra `word`, `impostorIndices` y `jesterIndex` a todos los jugadores.
-- [ ] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`).
+- [x] P1-6: `getOnlineRoomStateServerFn` filtra `word`, `impostorIndices` y `jesterIndex` a todos los jugadores. (resuelto con el Bloque 5)
+- [x] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`). (resuelto con el Bloque 5)
 - [ ] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`.
 - [ ] P2-14: un `JSON.parse` corrupto aborta toda la hidratación de `index.tsx`.
 - [ ] P2-15: validar `impostorCount` (NaN/negativo) y corregir el warning de hooks.
