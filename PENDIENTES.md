@@ -4,8 +4,8 @@
 
 ## 🧭 Estado al cierre de la sesión 2026-11-29 (GUÍA DE CONTINUIDAD)
 
-**Producción:** versión `fbc7ff8f-c94e-4be0-97e9-618b24159172` en `imposter.manu-07games.workers.dev`.
-**GitHub:** `main` sincronizado, working tree limpio al cierre (commit `5c65c38` + docs de este commit).
+**Producción:** versión `be9e76f4-2c3c-4ea1-aeec-437bf8f2538c` en `imposter.manu-07games.workers.dev`.
+**GitHub:** `main` sincronizado, working tree limpio al cierre (commit `37d06f1` + docs de este commit).
 **Versiones:** código y docs en `v2.0.3` (package.json incluido).
 
 **Completado en esta sesión (los 3 niveles del kit premium + seguridad + salas + Atlas + contenido):**
@@ -18,8 +18,10 @@
 2. Verificar estado con: `git status`, `git log --oneline -5`, `npx tsc --noEmit`, `npm test`, y `npx wrangler deployments list --name imposter` (los deploy más recientes primero van al final de la lista).
 3. Recomprobar el contraste del tema claro en el teléfono si el CEO reporta algo nuevo (las reglas viven en `src/styles.css`, bloque "CONTRASTE EN TEMA CLARO").
 
-**Sugerencias pendientes aprobadas en conversación (pendientes de implementar):**
-- 🚀 **Lote viral**: tarjeta de resultado compartible post-ronda (canvas, mismo motor que la carta de membresía), "Marcador de la Noche" (stats por jugador en localStorage), upsell post-victoria en el pico emocional.
+**Sugerencias aprobadas — ESTADO:**
+- ✅ **Lote viral HECHO (2026-11-29, commit `37d06f1`, deploy `be9e76f4`)**: tarjeta de resultado compartible como imagen (canvas con color por bando), Marcador de la Noche con MVP y reset.
+- ⏳ **Upsell post-victoria** (tarjeta efímera tras el confeti con CTA al paywall): siguiente en la cola.
+- 🧪 **Tests de los flujos de dinero**: tras el upsell.
 - 🧪 **Tests de los flujos de dinero**: canje unificado, aprobación de pagos, expiración (hoy blindados por código pero poco testeados).
 - 📱 La **splash nativa de la APK** requiere recompilar Android desde `C:UsersLermitDesktopImposter-Android` (fuera de este repo); el splash web ya está implementado.
 
@@ -31,7 +33,7 @@
 ---
 
 
-Actualizado: **2026-11-28**
+Actualizado: **2026-11-29**
 
 Checklist vivo de la auditoría. Marcar cada punto al completarlo y verificar el criterio de aceptación antes de desplegar.
 
