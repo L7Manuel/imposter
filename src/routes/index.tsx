@@ -219,6 +219,13 @@ function Game() {
   const [setupStep, setSetupStep] = useState<1 | 2 | 3>(1);
   const [isResolvingResult, setIsResolvingResult] = useState<boolean>(false);
 
+  // Splash de arranque con marca (primer render, se desvanece solo).
+  const [bootSplashGone, setBootSplashGone] = useState<boolean>(false);
+  useEffect(() => {
+    const t = setTimeout(() => setBootSplashGone(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   // Config State (SSR-safe defaults, hydrated in useEffect)
   const [names, setNames] = useState<string[]>([
     "Jugador 1",
@@ -1649,6 +1656,24 @@ function Game() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md sm:max-w-lg flex-col px-4 py-6 select-none">
+      {/* Splash de arranque con escáner de marca (se desvanece a los ~1.5s) */}
+      {!bootSplashGone && (
+        <div
+          className="boot-splash fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-[oklch(0.12_0.04_250)] overflow-hidden"
+          aria-hidden="true"
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 boot-laser bg-gradient-to-r from-transparent via-amber-300 to-transparent shadow-[0_0_18px_rgba(252,211,77,0.8)]" />
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 text-slate-950 shadow-[0_0_40px_rgba(234,179,8,0.45)]">
+            <Crown size={30} />
+          </div>
+          <div className="boot-title font-display text-4xl tracking-wider text-primary drop-shadow-[0_0_20px_rgba(234,179,8,0.4)]">
+            IMPOSTER
+          </div>
+          <p className="text-[11px] uppercase tracking-widest text-muted-foreground font-bold">
+            Verificando mesa segura…
+          </p>
+        </div>
+      )}
       {/* Header Minimalista con Cápsula de Cristal Unificada */}
       <header className="mb-6 flex flex-col gap-2.5 border-b border-white/[0.08] pb-4">
         <div className="min-w-0">
@@ -1940,6 +1965,7 @@ function Game() {
             onClose={() => setShowFounderPassesModal(false)}
             founderNumber={founderNumber}
             founderGuestPasses={founderGuestPasses}
+            playerName={names[0]}
           />
         </Suspense>
       )}

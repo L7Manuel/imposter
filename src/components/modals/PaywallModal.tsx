@@ -128,7 +128,7 @@ export function PaywallModal({
           : "items-center"
       }`}
     >
-      <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl glass-panel border-2 border-amber-400/50 shadow-[0_0_40px_rgba(245,158,11,0.25)] max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]">
+      <div className="relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl glass-panel glass-noise border-2 border-amber-400/50 shadow-[0_0_40px_rgba(245,158,11,0.25)] max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]">
         {/* Header VIP / Checkout */}
         <div className="relative shrink-0 bg-gradient-to-br from-amber-500/25 via-yellow-500/10 to-transparent px-5 pt-4 pb-3.5 border-b border-white/10 text-center">
           <button
@@ -491,7 +491,7 @@ export function PaywallModal({
                         playPop(soundEnabled);
                         setSelectedPlan("founder");
                       }}
-                      className={`relative overflow-hidden rounded-2xl p-3 border transition cursor-pointer text-left ${
+                      className={`border-premium relative overflow-hidden rounded-2xl p-3 border transition cursor-pointer text-left ${
                         isSelected
                           ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/20 border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.25)] scale-[1.01]"
                           : "bg-white/5 border-white/10 hover:border-amber-400/50"

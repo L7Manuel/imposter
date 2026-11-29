@@ -371,6 +371,169 @@ html[data-theme="light"] .skeleton-gold {
   }
 }
 
+/* ===== Kit Premium Nivel 2-3 (v2.0.4): bufón comodín, bordes PRO, tickets ===== */
+
+/* Láser por rol: blanco (inocente), rojo (impostor), violeta (bufón). */
+.laser-impostor {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 120, 120, 0.9) 50%,
+    transparent 100%
+  ) !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.9) !important;
+}
+.laser-jester {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 180, 254, 0.95) 50%,
+    transparent 100%
+  ) !important;
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.9) !important;
+}
+
+/* Carta del Bufón: mecido suave + matiz cambiante de "comodín". */
+@keyframes jesterWild {
+  0%,
+  100% {
+    transform: rotate(-1.6deg) hue-rotate(0deg);
+  }
+  25% {
+    transform: rotate(1.4deg) hue-rotate(18deg);
+  }
+  50% {
+    transform: rotate(-1.2deg) hue-rotate(-12deg);
+  }
+  75% {
+    transform: rotate(1.6deg) hue-rotate(14deg);
+  }
+}
+.jester-wild {
+  animation: jesterWild 3.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+/* Borde degradado de 1px para elementos PRO (marco dorado→transparente). */
+.border-premium {
+  border: 1px solid transparent !important;
+  background-clip: padding-box;
+  position: relative;
+}
+.border-premium::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(245, 158, 11, 0.85) 0%,
+    rgba(234, 179, 8, 0.25) 45%,
+    rgba(56, 189, 248, 0.45) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Grano sutil de profundidad sobre paneles (3% de opacidad). */
+.glass-noise {
+  position: relative;
+}
+.glass-noise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Pase de invitado con borde perforado tipo entrada de cine. */
+.ticket-pass {
+  position: relative;
+  overflow: hidden;
+}
+.ticket-pass::before,
+.ticket-pass::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--ticket-hole, oklch(0.96 0.01 250));
+  transform: translateY(-50%);
+}
+.ticket-pass::before {
+  left: -7px;
+}
+.ticket-pass::after {
+  right: -7px;
+}
+html:not([data-theme="light"]) .ticket-pass::before,
+html:not([data-theme="light"]) .ticket-pass::after {
+  background: oklch(0.12 0.04 250);
+}
+.ticket-divider {
+  border-left: 2px dashed rgba(255, 255, 255, 0.25);
+}
+
+/* Splash de arranque con escáner de marca (solo primer render, se desvanece). */
+@keyframes bootLaser {
+  0% {
+    transform: translate3d(0, -46vh, 0);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(0, 46vh, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -46vh, 0);
+    opacity: 0.2;
+  }
+}
+.boot-splash {
+  animation: bootFade 0.45s ease-out 0.85s forwards;
+  will-change: opacity;
+}
+@keyframes bootFade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.boot-laser {
+  animation: bootLaser 1.4s ease-in-out infinite;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+.boot-title {
+  animation: heartbeat 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jester-wild,
+  .boot-laser,
+  .boot-title {
+    animation: none;
+  }
+  .boot-splash {
+    animation-duration: 0.2s;
+    animation-delay: 0.1s;
+  }
+}
+
 .glass-panel {
   background-color: oklch(0.19 0.035 250 / 0.96);
   border: 1px solid rgba(255, 255, 255, 0.14);

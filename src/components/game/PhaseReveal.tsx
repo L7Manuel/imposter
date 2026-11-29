@@ -123,10 +123,14 @@ export function PhaseReveal({
         <div className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-current opacity-40 rounded-bl" />
         <div className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-current opacity-40 rounded-br" />
 
-        {/* Animated Laser Sweep (transform en el compositor, sin layout) */}
+        {/* Animated Laser Sweep (transform en el compositor, sin layout) + color por rol */}
         {isHolding && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden animate-laser">
-            <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_15px_#fff]" />
+            <div
+              className={`absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_15px_#fff] ${
+                isTurnImpostor ? "laser-impostor" : isTurnJester ? "laser-jester" : ""
+              }`}
+            />
           </div>
         )}
 
@@ -192,26 +196,29 @@ export function PhaseReveal({
             </div>
           ) : isTurnJester ? (
             <div className="flex w-full flex-col items-center gap-2 animate-flip-in">
-              <div className="flex items-center gap-2">
-                <Sparkles size={28} className="text-purple-200 shrink-0" />
-                <span className="font-sans text-2xl font-black tracking-wide text-white">
-                  ¡ERES EL BUFÓN!
-                </span>
+              {/* Carta comodín: mecido y con matiz cambiante mientras se lee */}
+              <div className="jester-wild flex w-full flex-col items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={28} className="text-purple-200 shrink-0" />
+                  <span className="font-sans text-2xl font-black tracking-wide text-white">
+                    ¡ERES EL BUFÓN!
+                  </span>
+                </div>
+                <div className="w-full rounded-2xl bg-black/35 px-4 py-2.5 border border-purple-200/30">
+                  <span className="block text-xs uppercase tracking-wider text-purple-200 font-bold">
+                    Palabra de la mesa
+                  </span>
+                  <span className="mt-0.5 block font-sans text-2xl font-black text-white tracking-wide">
+                    {word}
+                  </span>
+                </div>
+                <div className="rounded-full bg-black/30 px-3.5 py-1 text-xs font-bold border border-white/20 text-white">
+                  Categoría: {playedCategory}
+                </div>
+                <p className="text-xs font-medium text-white/95 px-2 leading-snug">
+                  ¡Actúa sospechoso a propósito! Si el grupo te vota, ganas tú solo.
+                </p>
               </div>
-              <div className="w-full rounded-2xl bg-black/35 px-4 py-2.5 border border-purple-200/30">
-                <span className="block text-xs uppercase tracking-wider text-purple-200 font-bold">
-                  Palabra de la mesa
-                </span>
-                <span className="mt-0.5 block font-sans text-2xl font-black text-white tracking-wide">
-                  {word}
-                </span>
-              </div>
-              <div className="rounded-full bg-black/30 px-3.5 py-1 text-xs font-bold border border-white/20 text-white">
-                Categoría: {playedCategory}
-              </div>
-              <p className="text-xs font-medium text-white/95 px-2 leading-snug">
-                ¡Actúa sospechoso a propósito! Si el grupo te vota, ganas tú solo.
-              </p>
             </div>
           ) : (
             <div className="flex w-full flex-col items-center gap-2.5 animate-flip-in">
