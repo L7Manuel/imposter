@@ -392,20 +392,40 @@ html[data-theme="light"] .text-primary {
   line-height: 1.45;
 }
 
-/* CONTRASTE EN TEMA CLARO (P0 de legibilidad del panel CEO):
-   el ámbar claro (300/400) sobre el vidrio claro del panel es casi ilegible.
-   En tema claro se oscurecen; los que viven sobre superficies oscuras
-   explícitas (tarjetas bg-black/*) conservan su tono brillante. */
+/* CONTRASTE EN TEMA CLARO (legibilidad del panel CEO, paywall y modales):
+   el ámbar claro (200/300/400) sobre el vidrio claro es casi ilegible.
+   En tema claro se oscurece por defecto; solo los elementos dentro de una
+   tarjeta marcada con .on-dark (superficies realmente oscuras, p. ej. las
+   tarjetas de precios en Cobros) conservan su tono brillante.
+   NOTA: la excepción NO usa ancestros bg-black/* porque el overlay oscuro de
+   cada modal es ancestro de todo el contenido y anularía la regla. */
 html[data-theme="light"] .text-amber-300 {
   color: #b45309;
 }
 html[data-theme="light"] .text-amber-400 {
   color: #a16207;
 }
-html[data-theme="light"] [class*="bg-black"] .text-amber-300 {
+html[data-theme="light"] .text-amber-200 {
+  color: #b45309;
+}
+/* Variantes con opacidad (clases distintas en Tailwind) */
+html[data-theme="light"] .text-amber-400\/80,
+html[data-theme="light"] .text-amber-400\/90,
+html[data-theme="light"] .text-amber-300\/90 {
+  color: #a16207;
+}
+html[data-theme="light"] .on-dark .text-amber-300 {
   color: #fcd34d;
 }
-html[data-theme="light"] [class*="bg-black"] .text-amber-400 {
+html[data-theme="light"] .on-dark .text-amber-400 {
+  color: #fbbf24;
+}
+html[data-theme="light"] .on-dark .text-amber-200 {
+  color: #fde68a;
+}
+html[data-theme="light"] .on-dark .text-amber-400\/80,
+html[data-theme="light"] .on-dark .text-amber-400\/90,
+html[data-theme="light"] .on-dark .text-amber-300\/90 {
   color: #fbbf24;
 }
 

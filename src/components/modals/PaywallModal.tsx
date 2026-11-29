@@ -426,7 +426,7 @@ export function PaywallModal({
                         }}
                         className={`relative flex flex-col items-center justify-between rounded-2xl p-2.5 border text-center transition cursor-pointer min-h-[95px] ${
                           isSelected
-                            ? "bg-amber-500/20 border-amber-400 text-white shadow-md scale-[1.02]"
+                            ? "bg-amber-400 border-amber-500 text-slate-950 shadow-md scale-[1.02]"
                             : "bg-background/50 border-white/10 text-muted-foreground hover:border-white/25"
                         }`}
                       >
@@ -438,7 +438,11 @@ export function PaywallModal({
                         <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5 line-clamp-1">
                           {plan.durationLabel}
                         </span>
-                        <span className="font-display text-xl text-amber-300 my-0.5">
+                        <span
+                          className={`font-display text-xl my-0.5 ${
+                            isSelected ? "text-slate-950" : "text-amber-300"
+                          }`}
+                        >
                           ${plan.priceUsd.toFixed(2)}
                         </span>
                         <span className="text-[9px] opacity-75 line-clamp-1">
@@ -497,7 +501,7 @@ export function PaywallModal({
 
                       {isSelected && (
                         <div className="mt-2.5 pt-2 border-t border-amber-400/20 flex items-center justify-between gap-2">
-                          <span className="text-[10px] text-amber-200/90 font-medium">
+                          <span className="text-[10px] text-amber-200 font-medium">
                             Acceso permanente para siempre
                           </span>
                           <a

@@ -372,7 +372,7 @@ export function CeoPaymentsTab({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="rounded-xl bg-black/75 border border-white/15 p-3">
+          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
             <span className="text-[11px] text-white/70 block">Pase Fiesta (24h)</span>
             <span className="font-bold text-white block mt-0.5">$0.99 USD</span>
             <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
@@ -382,7 +382,7 @@ export function CeoPaymentsTab({
               ).toLocaleString()}
             </span>
           </div>
-          <div className="rounded-xl bg-black/75 border border-white/15 p-3">
+          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
             <span className="text-[11px] text-white/70 block">Fin de Semana (72h)</span>
             <span className="font-bold text-white block mt-0.5">$1.99 USD</span>
             <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
@@ -392,7 +392,7 @@ export function CeoPaymentsTab({
               ).toLocaleString()}
             </span>
           </div>
-          <div className="rounded-xl bg-black/75 border border-white/15 p-3">
+          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
             <span className="text-[11px] text-white/70 block">Pase Mensual (30d)</span>
             <span className="font-bold text-white block mt-0.5">$3.99 USD</span>
             <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
@@ -402,7 +402,7 @@ export function CeoPaymentsTab({
               ).toLocaleString()}
             </span>
           </div>
-          <div className="rounded-xl bg-black/75 border border-amber-400/40 p-3">
+          <div className="on-dark rounded-xl bg-black/75 border border-amber-400/40 p-3">
             <span className="text-[11px] text-amber-300 font-bold block">Fundador Vitalicio</span>
             <span className="font-bold text-white block mt-0.5">$9.80 USD</span>
             <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
