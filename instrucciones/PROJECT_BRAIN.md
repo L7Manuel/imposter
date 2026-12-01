@@ -216,3 +216,35 @@ npm run deploy
 2. Deja intacto el `sw.js` generado por Workbox (precache de ~30 assets, incluidas las fuentes).
 3. Inyecta `kv_namespaces: [{ binding: "IMPOSTER_KV", id: "7180313d223a4cb795b35e141478d18c" }]` en `.output/server/wrangler.json`.
 4. Publica en `https://imposter.manu-07games.workers.dev` con el Worker `imposter` (bindings esperados: `ASSETS` + `IMPOSTER_KV`).
+
+> Importante: el despliegue web a Cloudflare **no** afecta a Atlas; es infraestructura separada (Render). Si Atlas deja de responder, la causa está en Render, no aquí.
+
+---
+
+## 🤖 7. OPERACIÓN DEL BOT ATLAS (RENDER) — GUÍA DE DIAGNÓSTICO
+
+Atlas (`bot/index.js`, discord.js v14, intents Guilds / GuildMessages / MessageContent / DirectMessages) corre como Web Service en Render. Expone un health-check propio: `GET https://atlas-bot-2xh4.onrender.com` devuelve JSON con `ready`, `guilds`, `initTime`, `lastMessageReceived` y `lastDiscordError`; `POST /api/telemetry` recibe la telemetría de la app.
+
+### A. Regla de oro: distinguir "dormido" de "caído"
+
+1. `curl -s https://atlas-bot-2xh4.onrender.com` — si tarda 30-60 s y luego responde, el contenedor estaba **suspendido** y arrancó en frío (spin-up).
+2. Compara `lastMessageReceived` con la hora de los mensajes sin responder. Si es `null` o anterior a esos mensajes, el bot estaba apagado en esa ventana y **Discord no reenvía mensajes perdidos**.
+3. Revisa `initTime`: un arranque reciente del mismo día explica los mensajes ignorados.
+
+### B. Causas conocidas (diagnóstico 2026-12-01)
+
+- **Suspensión del plan gratuito de Render**: tras ~15 min sin tráfico HTTP el contenedor se duerme. El keep-alive interno del bot (cada 10 min a `RENDER_EXTERNAL_URL`) **no puede despertarlo**, porque vive dentro del proceso que se apaga.
+- **Redeploy automático al pushear a `main`**: Render reinicia el servicio y se pierden los mensajes recibidos durante el reinicio (~1-2 min).
+- El síntoma típico ("Atlas no responde") no implica token, intents ni permisos rotos; antes de tocar configuración, seguir el punto A.
+
+### C. Mitigaciones (en orden de costo)
+
+1. **Monitor externo de uptime** (UptimeRobot, cron-job.org, Better Stack…) golpeando `https://atlas-bot-2xh4.onrender.com` cada 5 min. Es la única forma de impedir la suspensión en el plan gratuito.
+2. **Evitar push/despliegues a `main` en horario de uso** o desactivar el auto-deploy en Render.
+3. **Plan pago o host sin suspensión** si se requiere disponibilidad 24/7.
+
+### D. Reglas de prueba y seguridad
+
+- Verificar el bot con un `!ping` real en Discord (`!ping` no pasa por filtros de bots; los mensajes de webhooks se ignoran a propósito por `author.bot`).
+- **Nunca** dejar una segunda instancia (local u otra) corriendo con el mismo token: dos gateways con el mismo token generan **respuestas duplicadas** en los canales (ocurrió el 2026-12-01; se borró la copia). Al terminar una prueba local, detener el proceso de inmediato.
+- Nunca escribir en documentación ni commits el `DISCORD_BOT_TOKEN` ni la URL de git con credenciales embebidas.

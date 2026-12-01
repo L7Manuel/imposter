@@ -2,6 +2,20 @@
 
 ---
 
+## 🧭 Estado al cierre de la sesión 2026-12-01
+
+**Producción:** versión `9982e392-382d-4b2c-989d-dd4a48cefdaa` en `imposter.manu-07games.workers.dev` (docs v2.0.3 desplegadas y verificadas: SW Workbox con precache de 30 entradas, fuentes autoalojadas, cabecera en dos filas, binding `IMPOSTER_KV` activo).
+**GitHub:** `main` con commits `3ccb2c8` (docs) y `70144cf` (perf UI) ya pusheados.
+
+**Diagnóstico Atlas ("no responde en Discord"):**
+- No era un bug del bot ni del despliegue web (Cloudflare y Render son infraestructuras separadas).
+- El servicio en Render estaba **suspendido/reiniciando** por el plan gratuito: `lastMessageReceived` en `null`, `initTime` 16:35Z del mismo día, y los mensajes de 16:31/16:36 quedaron sin respuesta porque Discord no reenvía mensajes enviados con el bot dormido.
+- Tras un `!ping` real, Render respondió en ~2 s (gateway, intents y token sanos). Se borró la respuesta duplicada generada por la instancia local de diagnóstico y se detuvo esa instancia.
+- **Pendiente opcional (requiere aprobación):** monitor externo de uptime cada 5 min contra `https://atlas-bot-2xh4.onrender.com` — el keep-alive interno no despierta un contenedor suspendido. Evitar push a `main` en horario de uso (Render redespliega y pierde la ventana de reinicio).
+- **Guía completa de operación:** `instrucciones/PROJECT_BRAIN.md` → sección 7 «Operación del Bot Atlas (Render)».
+
+---
+
 ## 🧭 Estado al cierre de la sesión 2026-11-29 (GUÍA DE CONTINUIDAD)
 
 **Producción:** versión `be9e76f4-2c3c-4ea1-aeec-437bf8f2538c` en `imposter.manu-07games.workers.dev`.
@@ -33,7 +47,7 @@
 ---
 
 
-Actualizado: **2026-11-29**
+Actualizado: **2026-12-01**
 
 Checklist vivo de la auditoría. Marcar cada punto al completarlo y verificar el criterio de aceptación antes de desplegar.
 
