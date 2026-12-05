@@ -422,7 +422,6 @@ export function PaywallModal({
                   "8 Categorías PRO (Cine, Deportes, Geek, Objetos, Profesiones y más)",
                   "Categoría picante Fiesta +18 (60 palabras)",
                   "Rol especial El Bufón, Infiltrado Ciego y Eventos Relámpago",
-                  "Creación ilimitada de listas personalizadas",
                 ].map((perk, idx) => (
                   <div
                     key={idx}

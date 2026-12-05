@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { DEFAULT_CATEGORIES, ADULT_CATEGORY, ADULT_WORDS, PRO_CATEGORIES } from "@/data/categories";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { AdSlot } from "@/components/AdSlot";
 
 const FREE_MAX_PLAYERS = 6;
 
@@ -77,13 +78,11 @@ export interface PhaseSetupProps {
   onOpenOnlineRoom: () => void;
   category: string;
   setCategory: (cat: string) => void;
-  custom: Record<string, string[]>;
   allCats: Record<string, string[]>;
   usedWords: Record<string, string[]>;
   isAdultUnlocked: boolean;
   openPinModal: (mode: "unlock" | "change") => void;
   startRound: () => void;
-  setShowSettingsModal: (show: boolean) => void;
   btnGhost: string;
 }
 
@@ -118,13 +117,11 @@ export function PhaseSetup({
   onOpenOnlineRoom,
   category,
   setCategory,
-  custom,
   allCats,
   usedWords,
   isAdultUnlocked,
   openPinModal,
   startRound,
-  setShowSettingsModal,
   btnGhost,
 }: PhaseSetupProps) {
   return (
@@ -681,93 +678,73 @@ export function PhaseSetup({
                   impostor{Math.min(impostorCount, maxImp) > 1 ? "es" : ""})
                 </p>
               </div>
-              <button
-                onClick={() => {
-                  if (!hasPro) {
-                    openPaywall();
-                    return;
-                  }
-                  playPop(soundEnabled);
-                  setShowSettingsModal(true);
-                }}
-                className="flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-3 py-1.5 text-xs font-medium text-foreground/90 transition active:scale-95 cursor-pointer"
-              >
-                {!hasPro ? (
-                  <Crown size={12} className="text-amber-300" />
-                ) : (
-                  <Plus size={13} className="text-primary" />
-                )}
-                <span>Crear lista</span>
-              </button>
             </div>
 
             {/* Arcade Deck Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[55vh] overflow-y-auto pr-1">
-              {["Aleatoria", ...Object.keys(DEFAULT_CATEGORIES), ...Object.keys(custom)].map(
-                (c) => {
-                  const isSelected = c === category;
-                  const isProCat = PRO_CATEGORIES.includes(c) || c in custom;
-                  const isLockedByPro = isProCat && !hasPro;
-                  const count = allCats[c]?.length ?? 0;
-                  const playedCount = usedWords[c]?.length ?? 0;
-                  const themeStyle =
-                    CATEGORY_THEME_STYLES[c] ||
-                    "from-primary/15 via-white/5 to-transparent border-white/15 text-primary";
+              {["Aleatoria", ...Object.keys(DEFAULT_CATEGORIES)].map((c) => {
+                const isSelected = c === category;
+                const isProCat = PRO_CATEGORIES.includes(c);
+                const isLockedByPro = isProCat && !hasPro;
+                const count = allCats[c]?.length ?? 0;
+                const playedCount = usedWords[c]?.length ?? 0;
+                const themeStyle =
+                  CATEGORY_THEME_STYLES[c] ||
+                  "from-primary/15 via-white/5 to-transparent border-white/15 text-primary";
 
-                  return (
-                    <button
-                      key={c}
-                      onClick={() => {
-                        if (isLockedByPro) {
-                          openPaywall();
-                          return;
-                        }
-                        playPop(soundEnabled);
-                        setCategory(c);
-                      }}
-                      className={`relative flex flex-col items-center justify-center rounded-2xl p-3.5 text-center transition duration-150 cursor-pointer border overflow-hidden ${
+                return (
+                  <button
+                    key={c}
+                    onClick={() => {
+                      if (isLockedByPro) {
+                        openPaywall();
+                        return;
+                      }
+                      playPop(soundEnabled);
+                      setCategory(c);
+                    }}
+                    className={`relative flex flex-col items-center justify-center rounded-2xl p-3.5 text-center transition duration-150 cursor-pointer border overflow-hidden ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground font-bold shadow-lg ring-2 ring-primary/50 border-primary scale-[1.02]"
+                        : isLockedByPro
+                          ? "bg-white/[0.02] hover:bg-amber-400/[0.06] text-foreground/85 border-white/10 hover:border-amber-400/30 active:scale-95"
+                          : `bg-gradient-to-br ${themeStyle} hover:brightness-110 active:scale-95 text-foreground`
+                    }`}
+                  >
+                    {isLockedByPro && (
+                      <span
+                        title="Categoría Party Pass PRO"
+                        className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.2)]"
+                      >
+                        <Crown size={10} />
+                      </span>
+                    )}
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl mb-1.5 border transition ${
                         isSelected
-                          ? "bg-primary text-primary-foreground font-bold shadow-lg ring-2 ring-primary/50 border-primary scale-[1.02]"
-                          : isLockedByPro
-                            ? "bg-white/[0.02] hover:bg-amber-400/[0.06] text-foreground/85 border-white/10 hover:border-amber-400/30 active:scale-95"
-                            : `bg-gradient-to-br ${themeStyle} hover:brightness-110 active:scale-95 text-foreground`
+                          ? "bg-black/20 border-white/20 text-primary-foreground"
+                          : "bg-black/25 border-white/10 text-current"
                       }`}
                     >
-                      {isLockedByPro && (
-                        <span
-                          title="Categoría Party Pass PRO"
-                          className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.2)]"
-                        >
-                          <Crown size={10} />
-                        </span>
-                      )}
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl mb-1.5 border transition ${
-                          isSelected
-                            ? "bg-black/20 border-white/20 text-primary-foreground"
-                            : "bg-black/25 border-white/10 text-current"
-                        }`}
-                      >
-                        <CategoryIcon category={c} size={18} />
-                      </div>
-                      <span className="text-xs font-semibold leading-tight line-clamp-1">{c}</span>
-                      <span
-                        className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          isSelected
-                            ? "bg-black/20 text-primary-foreground"
-                            : "bg-black/25 text-muted-foreground"
-                        }`}
-                      >
-                        {c === "Aleatoria"
-                          ? "Todas las listas"
-                          : playedCount > 0
-                            ? `${count - playedCount}/${count} libres`
-                            : `${count} palabras`}
-                      </span>
-                    </button>
-                  );
-                },
-              )}
+                      <CategoryIcon category={c} size={18} />
+                    </div>
+                    <span className="text-xs font-semibold leading-tight line-clamp-1">{c}</span>
+                    <span
+                      className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        isSelected
+                          ? "bg-black/20 text-primary-foreground"
+                          : "bg-black/25 text-muted-foreground"
+                      }`}
+                    >
+                      {c === "Aleatoria"
+                        ? "Todos los temas"
+                        : playedCount > 0
+                          ? `${count - playedCount}/${count} libres`
+                          : `${count} palabras`}
+                    </span>
+                  </button>
+                );
+              })}
 
               {/* Tarjeta Especial: Sección +18 con Candado */}
               <button
@@ -839,7 +816,8 @@ export function PhaseSetup({
           </button>
 
           {/* Botón Flotante Inteligente: REPARTIR CARTAS */}
-          <div className="pointer-events-none sticky bottom-5 z-40 mt-2 flex w-full justify-center">
+          <div className="pointer-events-none sticky bottom-5 z-40 mt-2 flex w-full flex-col items-center gap-2">
+            <AdSlot slot="start" hidden={hasPro} className="pointer-events-auto" />
             <button
               onClick={startRound}
               className="pointer-events-auto flex items-center gap-3.5 rounded-full bg-primary pl-4 pr-6 py-3.5 text-primary-foreground glow-primary ring-2 ring-white/25 shadow-2xl transition duration-200 hover:scale-105 hover:brightness-110 active:scale-95 cursor-pointer animate-float"

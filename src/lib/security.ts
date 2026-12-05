@@ -9,7 +9,6 @@
  * 2. Constantes y tipos compartidos (STORAGE_KEYS, hashes VIP, duraciones).
  * 3. Parseo sin secretos de tokens emitidos por el servidor (PurchaseToken).
  * 4. Clasificación local de la sesión PRO guardada (anti-residuos, sin secretos).
- * 5. Sanitización estricta de JSON al importar categorías personalizadas (Anti-XSS).
  *
  * La validez REAL de cualquier token la confirma el servidor (security.server.ts);
  * la clasificación local solo decide qué se muestra en la UI mientras el servidor
@@ -236,43 +235,4 @@ export function readLocalProSession(
   // Tokens VIP ilimitados legacy (sha256 sin marca ni vencimiento) se clasifican
   // como legacy válidos provisionalmente; migrateProSessionServerFn los re-emite.
   return { valid: true, expiresAt: null, legacy: true };
-}
-
-/**
- * Sanitiza un objeto JSON importado desde el portapapeles para prevenir Prototype Pollution,
- * inyección de tipos inválidos o desbordamiento de memoria (DoS).
- */
-export function sanitizeImportedCategories(
-  raw: unknown,
-  reservedNames: string[],
-): Record<string, string[]> | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return null;
-  }
-
-  const forbiddenKeys = new Set(["__proto__", "constructor", "prototype", ...reservedNames]);
-  const entries = Object.entries(raw as Record<string, unknown>);
-  if (entries.length === 0 || entries.length > 20) {
-    return null;
-  }
-
-  const sanitized: Record<string, string[]> = {};
-
-  for (const [rawKey, rawVal] of entries) {
-    const cleanKey = rawKey.replace(/[<>]/g, "").trim().slice(0, 30);
-    if (!cleanKey || forbiddenKeys.has(cleanKey)) continue;
-    if (!Array.isArray(rawVal)) continue;
-
-    const cleanWords = rawVal
-      .filter((w): w is string => typeof w === "string")
-      .map((w) => w.replace(/[<>]/g, "").trim().slice(0, 40))
-      .filter((w) => w.length > 0)
-      .slice(0, 150);
-
-    if (cleanWords.length >= 3) {
-      sanitized[cleanKey] = Array.from(new Set(cleanWords));
-    }
-  }
-
-  return Object.keys(sanitized).length > 0 ? sanitized : null;
 }

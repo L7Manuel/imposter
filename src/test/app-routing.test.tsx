@@ -4,12 +4,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
-import {
-  sanitizeImportedCategories,
-  sha256,
-  STORAGE_KEYS,
-  TESTER_COUPON_DURATION_MS,
-} from "@/lib/security";
+import { sha256, STORAGE_KEYS, TESTER_COUPON_DURATION_MS } from "@/lib/security";
 import {
   computeTokenVerifyHash,
   createPurchaseApprovedToken,
@@ -74,20 +69,6 @@ describe("Security shields", () => {
     const validSigned = createSignedExpiry(fakeToken, 1000000);
     expect(parseSignedExpiry(fakeToken, validSigned)).toBe(1000000);
     expect(parseSignedExpiry(fakeToken, `9999999.${validSigned.split(".")[1]}`)).toBeNull();
-  });
-
-  it("sanitizes imported JSON packs against XSS, prototype pollution, and reserved names", () => {
-    const maliciousPayload = {
-      __proto__: ["a", "b", "c"],
-      Comida: ["Hack1", "Hack2", "Hack3"],
-      "<script>Anime</script>": ["<img onerror=1>Naruto", "Goku", "Luffy", "Luffy"],
-      Corto: ["SoloDos", "Palabras"],
-    };
-
-    const result = sanitizeImportedCategories(maliciousPayload, ["Aleatoria", "Comida"]);
-    expect(result).toEqual({
-      "scriptAnime/script": ["img onerror=1Naruto", "Goku", "Luffy"],
-    });
   });
 
   it("detects user execution environments correctly for telemetry", () => {

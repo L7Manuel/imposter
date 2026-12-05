@@ -22,12 +22,7 @@ import {
   promptPwaInstall,
   subscribeToPwaState,
 } from "@/lib/pwa-install";
-import {
-  sanitizeImportedCategories,
-  readLocalProSession,
-  TESTER_COUPON_DURATION_MS,
-  STORAGE_KEYS,
-} from "@/lib/security";
+import { readLocalProSession, TESTER_COUPON_DURATION_MS, STORAGE_KEYS } from "@/lib/security";
 import {
   checkCeoAuthServerFn,
   redeemAccessCodeServerFn,
@@ -330,10 +325,7 @@ function Game() {
   const [pinFailedAttempts, setPinFailedAttempts] = useState<number>(0);
   const [pinLockoutUntil, setPinLockoutUntil] = useState<number>(0);
 
-  const [custom, setCustom] = useState<Record<string, string[]>>({});
   const [category, setCategory] = useState("Aleatoria");
-  const [newCat, setNewCat] = useState("");
-  const [newWords, setNewWords] = useState("");
 
   // Round State
   const [word, setWord] = useState("");
@@ -471,15 +463,9 @@ function Game() {
         setAdultPin(savedPin);
       }
 
-      const savedCats = localStorage.getItem("impostor-cats");
-      if (savedCats) {
-        const sanitizedCats = sanitizeImportedCategories(JSON.parse(savedCats), [
-          "Aleatoria",
-          ADULT_CATEGORY,
-          ...Object.keys(DEFAULT_CATEGORIES),
-        ]);
-        if (sanitizedCats) setCustom(sanitizedCats);
-      }
+      // Las listas personalizadas se retiraron (2.1.0): las categorías oficiales
+      // llegan como actualizaciones. Se descarta cualquier lista local antigua.
+      localStorage.removeItem("impostor-cats");
 
       // Purgar banderas antiguas en texto plano si existen
       localStorage.removeItem("impostor-pro-unlocked");
@@ -1166,11 +1152,6 @@ function Game() {
     }
   };
 
-  const saveCustom = (c: Record<string, string[]>) => {
-    setCustom(c);
-    localStorage.setItem("impostor-cats", JSON.stringify(c));
-  };
-
   // Persist setup changes
   const updateNames = (newNames: string[]) => {
     setNames(newNames);
@@ -1262,7 +1243,7 @@ function Game() {
     localStorage.removeItem("impostor-ceo-admin");
     localStorage.removeItem("impostor-adult-unlocked");
     document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
-    if (PRO_CATEGORIES.includes(category) || category === ADULT_CATEGORY || category in custom) {
+    if (PRO_CATEGORIES.includes(category) || category === ADULT_CATEGORY) {
       setCategory("Aleatoria");
     }
     if (names.length > FREE_MAX_PLAYERS) {
@@ -1391,9 +1372,8 @@ function Game() {
     () => ({
       ...DEFAULT_CATEGORIES,
       ...(isAdultUnlocked ? { [ADULT_CATEGORY]: ADULT_WORDS } : {}),
-      ...custom,
     }),
-    [isAdultUnlocked, custom],
+    [isAdultUnlocked],
   );
 
   const maxImp = Math.max(1, names.length - 2);
@@ -1410,9 +1390,7 @@ function Game() {
     const allKeys = Object.keys(allCats);
     const eligibleRandomKeys = hasPro
       ? allKeys
-      : allKeys.filter(
-          (k) => !PRO_CATEGORIES.includes(k) && k !== ADULT_CATEGORY && !(k in custom),
-        );
+      : allKeys.filter((k) => !PRO_CATEGORIES.includes(k) && k !== ADULT_CATEGORY);
     const randomPool = eligibleRandomKeys.length > 0 ? eligibleRandomKeys : allKeys;
     const chosenCat =
       category === "Aleatoria"
@@ -1906,7 +1884,6 @@ function Game() {
           onOpenOnlineRoom={() => setShowOnlineRoomModal(true)}
           category={category}
           setCategory={setCategory}
-          custom={custom}
           allCats={allCats}
           usedWords={usedWords}
           isAdultUnlocked={isAdultUnlocked}
@@ -1919,7 +1896,6 @@ function Game() {
             setShowPinHint(false);
           }}
           startRound={startRound}
-          setShowSettingsModal={setShowSettingsModal}
           btnGhost={btnGhost}
         />
       )}
@@ -1960,14 +1936,8 @@ function Game() {
               setShowSettingsModal(false);
             }}
             hasPro={hasPro}
-            custom={custom}
-            saveCustom={saveCustom}
             category={category}
             setCategory={setCategory}
-            newCat={newCat}
-            setNewCat={setNewCat}
-            newWords={newWords}
-            setNewWords={setNewWords}
             openPaywall={openPaywall}
             isAdultUnlocked={isAdultUnlocked}
             setIsAdultUnlocked={setIsAdultUnlocked}

@@ -4,7 +4,6 @@ import {
   X,
   Sparkles,
   Crown,
-  Trash2,
   KeyRound,
   Lock,
   Unlock,
@@ -19,14 +18,8 @@ export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   hasPro: boolean;
-  custom: Record<string, string[]>;
-  saveCustom: (val: Record<string, string[]>) => void;
   category: string;
   setCategory: (cat: string) => void;
-  newCat: string;
-  setNewCat: (cat: string) => void;
-  newWords: string;
-  setNewWords: (words: string) => void;
   openPaywall: () => void;
   isAdultUnlocked: boolean;
   setIsAdultUnlocked: (unlocked: boolean) => void;
@@ -59,14 +52,8 @@ export function SettingsModal({
   isOpen,
   onClose,
   hasPro,
-  custom,
-  saveCustom,
   category,
   setCategory,
-  newCat,
-  setNewCat,
-  newWords,
-  setNewWords,
   openPaywall,
   isAdultUnlocked,
   setIsAdultUnlocked,
@@ -119,107 +106,6 @@ export function SettingsModal({
 
         {/* Modal Body (Scrollable) */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {/* 1. GESTOR DE CATEGORÍAS PERSONALIZADAS */}
-          <div className="rounded-2xl bg-background/50 p-4 border border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <Sparkles size={14} /> Categorías Personalizadas
-                {!hasPro && (
-                  <span className="ml-1 flex items-center gap-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-300">
-                    <Crown size={9} /> PRO
-                  </span>
-                )}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <input
-                value={newCat}
-                onChange={(e) => setNewCat(e.target.value)}
-                placeholder="Nombre de la lista (ej. Anime, Youtubers)"
-                className="rounded-xl border border-white/15 bg-background/80 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"
-              />
-              <textarea
-                value={newWords}
-                onChange={(e) => setNewWords(e.target.value)}
-                placeholder="Palabras separadas por comas (mínimo 3)"
-                rows={2}
-                className="resize-none rounded-xl border border-white/15 bg-background/80 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"
-              />
-              {(() => {
-                const list = newWords
-                  .split(",")
-                  .map((w) => w.trim())
-                  .filter(Boolean);
-                const name = newCat.trim();
-                const isValid =
-                  name && list.length >= 3 && name !== "Aleatoria" && name !== ADULT_CATEGORY;
-                return (
-                  <button
-                    className={`${btnPrimary} py-2.5 text-xs flex items-center justify-center gap-1.5`}
-                    disabled={hasPro && !isValid}
-                    onClick={() => {
-                      if (!hasPro) {
-                        onClose();
-                        openPaywall();
-                        return;
-                      }
-                      if (!isValid) return;
-                      playPop(soundEnabled);
-                      saveCustom({ ...custom, [name]: list });
-                      setCategory(name);
-                      setNewCat("");
-                      setNewWords("");
-                    }}
-                  >
-                    {!hasPro && <Crown size={13} />}
-                    <span>
-                      {!hasPro
-                        ? "Desbloquear Listas Personalizadas (PRO)"
-                        : `+ Guardar categoría (${list.length} palabras)`}
-                    </span>
-                  </button>
-                );
-              })()}
-            </div>
-
-            {/* Lista de categorías creadas */}
-            {Object.keys(custom).length > 0 && (
-              <div className="pt-2 border-t border-white/10 space-y-1.5">
-                <span className="text-[11px] text-muted-foreground font-medium">
-                  Tus listas guardadas:
-                </span>
-                <div className="flex flex-col gap-1.5">
-                  {Object.entries(custom).map(([catName, wordsList]) => (
-                    <div
-                      key={catName}
-                      className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs border border-white/10"
-                    >
-                      <div>
-                        <span className="font-semibold text-foreground">{catName}</span>
-                        <span className="ml-2 text-[10px] text-muted-foreground">
-                          ({wordsList.length} palabras)
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => {
-                          playPop(soundEnabled);
-                          const { [catName]: _, ...rest } = custom;
-                          saveCustom(rest);
-                          if (category === catName) setCategory("Aleatoria");
-                        }}
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/20 hover:text-destructive transition cursor-pointer"
-                        title={`Eliminar ${catName}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* 2. CONTROL PARENTAL Y SECCIÓN +18 */}
           <div className="rounded-2xl bg-background/50 p-4 border border-rose-500/25 space-y-3">
             <div className="flex items-center justify-between">

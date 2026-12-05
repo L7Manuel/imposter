@@ -53,11 +53,16 @@ export async function registerServiceWorker() {
     });
 
     // Si ya había un SW controlando la app y se activa uno nuevo (nuevo deploy),
-    // recargamos una sola vez para que documento y assets queden sincronizados.
+    // avisamos con un toast; si el aviso se ignora y la app pasa a segundo plano,
+    // recargamos igualmente para no cortar una partida en curso.
     if (navigator.serviceWorker.controller) {
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (document.visibilityState === "hidden") reloadSafely();
-        else pendingReload = true;
+        if (document.visibilityState === "hidden") {
+          reloadSafely();
+        } else {
+          pendingReload = true;
+          window.dispatchEvent(new CustomEvent("impostor:update-ready"));
+        }
       });
     }
 
