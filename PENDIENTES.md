@@ -24,7 +24,7 @@
 
 ---
 
-## 🎯 Decisión de alcance 2026-12-05 — Próxima actualización «Modo Among Us»
+## 🎯 Decisión de alcance 2026-12-05 — Próxima actualización «Modo Online Extendido»
 
 **Aprobado por el CEO:** la gran actualización es **exclusiva del modo online**. El presencial (pass & play, wizard, escáner, votación y resultados) **no se modifica**; conserva su esencia original.
 

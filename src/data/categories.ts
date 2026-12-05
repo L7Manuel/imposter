@@ -379,7 +379,7 @@ export const DEFAULT_CATEGORIES: Record<string, string[]> = {
     "Counter-Strike",
     "Call of Duty",
     "FIFA",
-    "Among Us",
+    "Spyfall",
     "Roblox",
     "Clash Royale",
     "Brawl Stars",

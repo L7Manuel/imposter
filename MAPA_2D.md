@@ -78,7 +78,7 @@ Autorizado explícitamente por el CEO para validar M2 en dispositivos reales. Es
 
 - Priorizar **CC0** para no depender de atribuciones.
 - Llevar un `LICENSE-ASSETS.md` con pack, autor, licencia y enlace cuando se incorporen assets reales.
-- Nada de sprites de *Among Us* ni de *The Spriters Resource* con IP ajena.
+- Nada de assets con IP ajena.
 - IA solo para conceptos/fondos; no para frames de animación (inconsistencia entre cuadros).
 
 ---
@@ -101,7 +101,7 @@ Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + 
 
 ## 5. Mecánicas de juego (aprobadas 2026-12-05)
 
-Principio rector: **no es un clon de Among Us**. El mapa no existe para esconder cadáveres, sino para crear
+Principio rector: **es una experiencia original de deducción social**. El mapa no existe para replicar dinámicas ajenas, sino para crear
 asimetría de información sobre **la palabra secreta**. Reglas acordadas:
 
 1. **Las tareas dan pistas de la palabra.** Completar una tarea revela al jugador una letra, la categoría

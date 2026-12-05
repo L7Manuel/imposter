@@ -1,6 +1,6 @@
 # 🎮 Imposter v2.1.0 — Party Game Cyber-Arcade (Presencial & Online)
 
-Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio y engaño. Juega en la misma sala pasando el teléfono (_Pass & Play_) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
+Un juego de fiesta de deducción social, misterio y engaño (*Spyfall*). Juega en la misma sala pasando el teléfono (*Pass & Play*) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
 
 ---
 
