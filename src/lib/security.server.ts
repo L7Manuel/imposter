@@ -27,8 +27,8 @@ import {
 
 if (typeof window !== "undefined") {
   throw new Error(
-    "security-server: módulo exclusivo del servidor detectado en el cliente. " +
-      "No importes security-server desde código de navegador.",
+    "security.server: módulo exclusivo del servidor detectado en el cliente. " +
+      "No importes security.server desde código de navegador.",
   );
 }
 

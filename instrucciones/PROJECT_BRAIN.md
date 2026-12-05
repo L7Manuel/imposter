@@ -21,7 +21,7 @@ Por favor confirma que entiendes:
 4. El filtro de telemetría: El dispositivo del CEO está excluido de métricas y alertas en Discord.
 5. Los comandos de despliegue: `npm run deploy` compila, **verifica que ningún secreto llegue al bundle cliente**, inyecta `IMPOSTER_KV` en `.output/server/wrangler.json` y despliega en Cloudflare Workers (`--name imposter`).
 6. El rendimiento: modales cargados con `React.lazy`, cronómetro de debate aislado en `PhaseDiscuss`, fuentes autoalojadas en `public/fonts`, Service Worker Workbox con precache de ~30 assets y Modo Rendimiento opcional (sin `backdrop-filter`).
-7. La seguridad: credenciales y canjes 100% server-side (`security-server.ts` + `redeemAccessCodeServerFn`); el cliente solo almacena tokens emitidos por el servidor.
+7. La seguridad: credenciales y canjes 100% server-side (`security.server.ts` + `redeemAccessCodeServerFn`); el cliente solo almacena tokens emitidos por el servidor.
 
 Dime que estás listo y cuál es el estado del proyecto para recibir mi primera instrucción.
 ```
@@ -66,7 +66,7 @@ Imposter/
 │   ├── lib/
 │   │   ├── payment-config.ts            # 💳 Precios de planes, cuentas Pago Móvil, Binance Pay y tipos
 │   │   ├── security.ts                  # 🔒 Client-safe: sha256, STORAGE_KEYS, hashes VIP, parseo de tokens y sanitizador
-│   │   ├── security-server.ts           # 🛡️ SERVER-ONLY: sales, sellos, bóveda VIP y emisión de sesiones (prohibido importar del cliente)
+│   │   ├── security.server.ts           # 🛡️ SERVER-ONLY: sales, sellos, bóveda VIP y emisión de sesiones (prohibido importar del cliente)
 │   │   ├── coupon-server.ts             # 🎟️ RPC Server Functions + KV + canje unificado (redeemAccessCodeServerFn) + rate-limit CEO
 │   │   ├── room-server.ts               # 🌐 Salas Online con vista filtrada por rol y PRO validado por el servidor
 │   │   ├── telemetry.ts                 # 📊 Captura de eventos cliente (con filtro anti-CEO)
@@ -134,10 +134,10 @@ Desde `v2.0.3` la criptografía de credenciales es **exclusivamente del servidor
 
 1. **Reparto de responsabilidades**:
    - `security.ts` (client-safe): `sha256`, `STORAGE_KEYS`, hashes VIP públicos, `parsePurchaseToken`, `readLocalProSession` y el sanitizador de categorías.
-   - `security-server.ts` (SERVER-ONLY): todas las sales y sellos (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP cifrada) y las funciones de emisión/validación (`verifyAccessCode`, `createPurchaseApprovedToken`, `isValidStoredToken`, etc.). Tiene un tripwire que lanza error si se evalúa en el navegador.
+   - `security.server.ts` (SERVER-ONLY): todas las sales y sellos (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP cifrada) y las funciones de emisión/validación (`verifyAccessCode`, `createPurchaseApprovedToken`, `isValidStoredToken`, etc.). Tiene un tripwire que lanza error si se evalúa en el navegador.
 2. **Canje unificado**: el cliente envía el texto crudo a `redeemAccessCodeServerFn`; el servidor verifica contra la bóveda, ejecuta el efecto (consumir cupón/pase, registrar fundador) y **emite el token de sesión canónico** (kind `P` vitalicio / `T` con vencimiento embebido). Sin conexión no hay canje.
 3. **Salas online**: `room-server.ts` entrega una vista filtrada por rol (`buildRoomView`) — la palabra, el señuelo y los índices de impostor/bufón nunca salen del servidor durante la ronda — y el `hasPro` se acredita con un token PRO real (`resolveServerPro`).
-4. **Puerta de build**: `scripts/verify-no-client-secrets.cjs` se ejecuta en cada `npm run build`/`deploy` y **falla el despliegue** si algún secreto aparece en `.output/public`. Jamás importes `security-server` desde componentes, rutas o librerías isomórficas.
+4. **Puerta de build**: `scripts/verify-no-client-secrets.cjs` se ejecuta en cada `npm run build`/`deploy` y **falla el despliegue** si algún secreto aparece en `.output/public`. Jamás importes `security.server` desde componentes, rutas o librerías isomórficas.
 5. **Regla de oro**: la validez real de cualquier token la confirma siempre el servidor; el gating local del cliente es solo para pintar la UI mientras el servidor no contradiga.
 
 ---

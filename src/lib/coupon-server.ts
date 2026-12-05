@@ -25,7 +25,7 @@ import {
   generateDynamicCeoKey,
   classifyProSession,
   hashAccessCode,
-} from "@/lib/security-server";
+} from "@/lib/security.server";
 import {
   PaymentConfig,
   DEFAULT_PAYMENT_CONFIG,

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// security-server.ts es server-only: su tripwire de navegador exige entorno node.
+// security.server.ts es server-only: su tripwire de navegador exige entorno node.
 import { describe, expect, it } from "vitest";
 
 import { parsePurchaseToken, sha256 } from "@/lib/security";
@@ -14,7 +14,7 @@ import {
   isValidFounderCode,
   isValidGuestPass,
   isValidStoredToken,
-} from "@/lib/security-server";
+} from "@/lib/security.server";
 
 const HOUR = 3600 * 1000;
 

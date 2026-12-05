@@ -2,7 +2,7 @@
  * Módulo de Seguridad Compartido (client-safe) — Imposter
  *
  * A partir de P0-2, todo el material que permite FORJAR credenciales (sales,
- * sellos, semillas de cifrado) vive en `src/lib/security-server.ts` y jamás
+ * sellos, semillas de cifrado) vive en `src/lib/security.server.ts` y jamás
  * llega al bundle del navegador. Este archivo solo contiene:
  *
  * 1. Hashing SHA-256 puro (RFC 6234) sin dependencias externas.
@@ -11,7 +11,7 @@
  * 4. Clasificación local de la sesión PRO guardada (anti-residuos, sin secretos).
  * 5. Sanitización estricta de JSON al importar categorías personalizadas (Anti-XSS).
  *
- * La validez REAL de cualquier token la confirma el servidor (security-server.ts);
+ * La validez REAL de cualquier token la confirma el servidor (security.server.ts);
  * la clasificación local solo decide qué se muestra en la UI mientras el servidor
  * no diga lo contrario.
  */

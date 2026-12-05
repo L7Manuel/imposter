@@ -1,6 +1,6 @@
 /**
  * Puerta de seguridad P0-2 — Verifica que NINGÚN secreto del servidor
- * (security-server.ts) haya terminado en el bundle público del navegador.
+ * (security.server.ts) haya terminado en el bundle público del navegador.
  *
  * Se ejecuta como parte de `npm run build` (y por ende de `npm run deploy`):
  * si encuentra un secreto en .output/public, el build FALLA con código 1.
@@ -66,12 +66,12 @@ if (leaked.length > 0) {
     console.error(`  - ${file} contiene "${secret.slice(0, 28)}…"`);
   }
   console.error(
-    "\nAlgo en el código cliente está importando src/lib/security-server.ts.",
+    "\nAlgo en el código cliente está importando src/lib/security.server.ts.",
     "Revisa los imports y vuelve a compilar.\n",
   );
   process.exit(1);
 }
 
 console.log(
-  `[SEGURIDAD] Bundle cliente verificado: 0 secretos de security-server en .output/public (${SECRETS.length} patrones revisados).`,
+  `[SEGURIDAD] Bundle cliente verificado: 0 secretos de security.server en .output/public (${SECRETS.length} patrones revisados).`,
 );

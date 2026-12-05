@@ -85,7 +85,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ### ✅ Bloque E: Blindaje de Seguridad y Legibilidad Móvil (v2.0.3)
 
-19. **Secretos fuera del cliente (P0-2)**: todas las sales y sellos viven en `security-server.ts` (server-only, con tripwire runtime); el bundle público quedó con **0 fugas** — lo confirma la puerta de build `scripts/verify-no-client-secrets.cjs` en cada `npm run build`/`deploy`.
+19. **Secretos fuera del cliente (P0-2)**: todas las sales y sellos viven en `security.server.ts` (server-only, con tripwire runtime); el bundle público quedó con **0 fugas** — lo confirma la puerta de build `scripts/verify-no-client-secrets.cjs` en cada `npm run build`/`deploy`.
 20. **Sesiones emitidas por el servidor**: canje unificado `redeemAccessCodeServerFn` para todos los roles (CEO, VIP ilimitado, VIP 48h, fundador vitalicio, pase de invitado) con tokens canónicos P/T y vencimiento embebido; migración automática de sesiones heredadas.
 21. **Endpoints administrativos blindados**: token CEO obligatorio en el reset de cupones, el estado de testers, el webhook y los pases de fundador; rate-limit del login CEO por IP real (8 intentos / 15 minutos).
 22. **Salas online seguras (P1-6/P1-7)**: el estado de la sala se filtra por rol (palabra, señuelo, impostores y bufón nunca salen del servidor durante la ronda) y el `hasPro` se valida con un token PRO real emitido por el servidor.

@@ -86,7 +86,7 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
 7. **🌐 Cabeceras HTTP Anti-Clonación (`public/_headers`)**.
 8. **🔞 Anti-Fuerza Bruta en PIN Parental (+18)**.
 9. **🚦 Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pasarela de Pagos**.
-10. **🏗️ Secretos Exclusivamente Server-Only (`security-server.ts` + Puerta de Build Anti-Secretos)**.
+10. **🏗️ Secretos Exclusivamente Server-Only (`security.server.ts` + Puerta de Build Anti-Secretos)**.
 11. **🎟️ Canje Unificado Server-Side + Endpoints Administrativos con Token CEO y Rate-Limit por IP**.
 12. **🎮 Salas Online con Filtrado de Secretos por Rol y PRO Validado por el Servidor**.
 13. **🚨 Expiración Real de los Pases de Pago Anclada a la Aprobación (Revocación en Caliente)**.

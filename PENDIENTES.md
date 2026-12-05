@@ -16,6 +16,29 @@
 
 ---
 
+## 🎯 Decisión de alcance 2026-12-05 — Próxima actualización «Modo Among Us»
+
+**Aprobado por el CEO:** la gran actualización es **exclusiva del modo online**. El presencial (pass & play, wizard, escáner, votación y resultados) **no se modifica**; conserva su esencia original.
+
+**Desarrollo local-primero:** todo se construye y prueba en local (`npm run dev`; salas con ventana normal + incógnito). Producción solo con aprobación explícita del CEO. En F2 los Durable Objects se emulan con `npx wrangler dev` sin costo; el plan Workers de pago solo se activa al desplegar F2.
+
+### F1 — «Protocolo Tareas» (online)
+- Tareas privadas por jugador en la sala (2-3 con PRO, 1 en Gratis), resolubles durante el debate; el impostor recibe tareas **falsas** que no suman al medidor.
+- Medidor de tareas visible para todos; regla «Victoria por Tareas» (PRO) permite ganar a los inocentes sin votar.
+- Sabotajes lite elegidos en secreto por el impostor (reactor acorta el reloj, comunicaciones inutiliza una tarea, luces reduce pistas). PRO.
+- Botón de **Reunión de Emergencia** en la sala para saltar el debate a votación.
+- Archivos tocados: `src/data/tasks.ts` y `src/components/game/TaskPanel.tsx` (nuevos), `src/components/game/OnlineRoomModal.tsx`, `src/components/game/index.ts`, `src/lib/room-server.ts` y `src/test/room-tasks.test.ts`.
+- Verificación local (2026-12-05): build de producción servido con `npx wrangler dev` (KV local, sin cuenta ni costo). Sala de 3 pestañas: lobby muestra «Tareas: 1 por jugador»; panel por rol (inocente con medidor 0/2 y tarea asignada; impostor con aviso de tareas falsas); tarea de secuencia resuelta → medidor pasa a 1/2; la Reunión de Emergencia lleva a los tres a la votación. Sabotajes no probados en UI (requieren PRO real). La sala sobrevivió un reinicio del worker gracias a KV.
+- Hallazgo (resuelto 2026-12-05, aprobado por el CEO): `npm run dev` no hidrataba el cliente porque `room-server.ts` y `coupon-server.ts` importaban estáticamente `security-server.ts` y su tripwire se disparaba en el grafo del navegador. Se renombró a `security.server.ts` (convención `*.server.*` de TanStack Start) y se actualizaron imports, tests y docs. El renombre por sí solo no bastaba: `@lovable.dev/vite-tanstack-config` reemplaza las reglas de import-protection con `client.files: ["**/server/**"]` (se pierde `**/*.server.*`) y `behavior: "error"`. Se añadió en `vite.config.ts` `tanstackStart.importProtection = { behavior: { dev: "mock", build: "error" }, client: { files: ["**/*.server.*"] } }`. Verificado en dev: el cliente recibe el módulo enmascarado (mock), hidratación activa (214 nodos React) y el wizard responde a clics. Producción nunca estuvo afectada (el bundle no contenía el tripwire).
+- No toca `sw.js`, manifest, `assetlinks.json` ni la rama presencial.
+
+### F2 — MVP del mapa 2D (posterior a F1)
+- Worker independiente `rooms/` con `RoomDO` (Durable Objects) y `npm run deploy:rooms`; la app se conecta por WebSocket (snapshot 15 Hz + interpolación).
+- Un mapa de 6-7 zonas, kill por proximidad+cooldown validado en servidor, vents, reportes, niebla de visión por rol y estaciones de tarea que reutilizan los minijuegos de F1.
+- Reunión de emergencia puentea a la votación existente. Requiere `connect-src` en `public/_headers` y plan Workers de pago solo al desplegar.
+
+---
+
 ## 🧭 Estado al cierre de la sesión 2026-11-29 (GUÍA DE CONTINUIDAD)
 
 **Producción:** versión `be9e76f4-2c3c-4ea1-aeec-437bf8f2538c` en `imposter.manu-07games.workers.dev`.
@@ -40,7 +63,7 @@
 - 📱 La **splash nativa de la APK** requiere recompilar Android desde `C:UsersLermitDesktopImposter-Android` (fuera de este repo); el splash web ya está implementado.
 
 **Reglas que NO cambian (releído rápido):**
-- Nada de código cliente importa `security-server.ts`; la puerta `scripts/verify-no-client-secrets.cjs` falla el deploy si un secreto llega al bundle.
+- Nada de código cliente importa `security.server.ts`; la puerta `scripts/verify-no-client-secrets.cjs` falla el deploy si un secreto llega al bundle.
 - El `sw.js` de `.output/public` siempre es el de Workbox; `assetlinks.json` intocable; `npm run deploy` inyecta `IMPOSTER_KV`.
 - CI en GitHub Actions: RECHAZADO por decisión del CEO (no insistir).
 
@@ -109,7 +132,7 @@ Verificado el 2026-11-28:
 
 ## ✅ Bloque 4 — P0-2: secretos server-only y sesiones emitidas por el servidor (HECHO 2026-11-28)
 
-- [x] `src/lib/security-server.ts` (nuevo, server-only): TODAS las sales, sellos y semillas de cifrado (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP) y las funciones que dependen de ellos. Tripwire runtime si se evalúa en el navegador.
+- [x] `src/lib/security.server.ts` (nuevo, server-only): TODAS las sales, sellos y semillas de cifrado (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP) y las funciones que dependen de ellos. Tripwire runtime si se evalúa en el navegador.
 - [x] `src/lib/security.ts` queda client-safe: `sha256` (con test de vectores RFC 6234), `STORAGE_KEYS`, hashes VIP (públicos, no forjan nada), `parsePurchaseToken` y `readLocalProSession` (gating local sin secretos).
 - [x] Sesiones emitidas desde el servidor: `redeemAccessCodeServerFn` verifica y **emite** el token canónico (kind P/T) para todos los roles (CEO, VIP ilimitado, VIP 48h, fundador vitalicio, pase de invitado). El cliente solo envía el texto crudo.
 - [x] `getDecryptedVipCodesServerFn` + `generateCeoCandidateKeyServerFn`: descifrado VIP y firma de llaves candidatas ahora en el edge. `checkCeoAuthServerFn` y `rotateCeoMasterKeyServerFn` devuelven `codes`/`candidateKey`/`nextCandidate`.

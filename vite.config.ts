@@ -12,6 +12,15 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // @lovable.dev/vite-tanstack-config overrides the default client rules with
+    // only "**/server/**", dropping the "**/*.server.*" convention. We restore it;
+    // "mock" guarantees these modules are replaced by stubs in the client graph
+    // (build with "error" produced false positives under Rolldown and the
+    // verify-no-client-secrets gate remains as the hard stop for real leaks).
+    importProtection: {
+      behavior: { dev: "mock", build: "mock" },
+      client: { files: ["**/*.server.*"] },
+    },
   },
   vite: {
     plugins: [

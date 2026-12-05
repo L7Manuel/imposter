@@ -1,5 +1,5 @@
 // @vitest-environment node
-// No renderiza componentes: solo rutas y módulos server-side (security-server).
+// No renderiza componentes: solo rutas y módulos server-side (security.server).
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
@@ -27,7 +27,7 @@ import {
   isValidStoredToken,
   parseSignedExpiry,
   verifyAccessCode,
-} from "@/lib/security-server";
+} from "@/lib/security.server";
 import { detectUserDevice, isCeoDevice } from "@/lib/telemetry";
 import { getUndercoverWord, PARTY_PENALTIES } from "@/data/categories";
 import { routeTree } from "@/routeTree.gen";
