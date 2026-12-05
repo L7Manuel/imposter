@@ -12,7 +12,7 @@
   - Capas activables: estaciones de sabotaje (luces, comunicaciones, puertas), puntos de tarea y rejilla.
   - Jugador 1 se mueve con las flechas; clic en el mapa lo teletransporta (solo para validar lectura del layout).
   - Personajes originales con selector en vivo: droide ciber, gomita y ficha/ticket (sin cápsula + visor oval + mochila).
-- ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa completo dibujado con Graphics, personajes **Smeall** con sprites reales animados (flotación y pulso de anillo propio), tareas y sabotajes con pulso, movimiento con flechas/WASD. Carga PixiJS v8 desde CDN (licencia MIT).
+- ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa con Graphics y suelos de tiles CC0 (Kenney Tiny Dungeon), sprites reales de **Smeall**, colisiones por zonas caminables, interacción con **E** (tareas → pistas; sabotajes → Luces/Comms/Puertas con efectos reales), bots que deambulan. Carga PixiJS v8 desde CDN (licencia MIT).
 - ✅ **Personaje definitivo: Smeall** (personaje original creado por el CEO con MiniMax; licencia propia). Los 6 jugadores del prototipo usan sprites reales con transparencia (`mockups/mapa-2d-pixi/assets/colors/`). La colección completa de 15 colores se genera localmente desde el PNG rojo con [`tools/recolor.mjs`](./mockups/mapa-2d-pixi/tools/recolor.mjs) (recoloreo por matiz que preserva carita crema, hoja, ojos y contorno; fondo azul eliminado por keying). La gomita vectorial queda como referencia archivada en el mockup SVG.
 - ✅ Plan de assets gratuitos y arquitectura (este documento).
 - ❌ Nada del mapa 2D está integrado en la app ni publicado.
@@ -87,17 +87,45 @@ Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + 
 
 ---
 
-## 5. Hitos
+## 5. Mecánicas de juego (aprobadas 2026-12-05)
+
+Principio rector: **no es un clon de Among Us**. El mapa no existe para esconder cadáveres, sino para crear
+asimetría de información sobre **la palabra secreta**. Reglas acordadas:
+
+1. **Las tareas dan pistas de la palabra.** Completar una tarea revela al jugador una letra, la categoría
+   o una pista corta ("se come", "es de los 90"). La tripulación acumula conocimiento; el impostor no
+   recibe pistas reales y debe fingir que sí.
+2. **El impostor tiene tareas falsas con "tells".** Hacer una tarea inexistente o con tiempos sospechosos
+   deja un indicio observable por los demás. Se gana con comportamiento, no con botón de matar.
+3. **Sin muertes.** El impostor gana infiltrándose en las discusiones. Los sabotajes afectan la *información*:
+   - **Luces**: nadie ve las pistas nuevas (oscuridad con visibilidad reducida).
+   - **Comunicaciones**: las pistas llegan distorsionadas.
+   - **Puertas**: bloquea el movimiento del grupo (y congela el caos de los bots).
+4. **Conexión con los roles existentes de la app** (Jester quiere ser votado y puede sabotearse a sí mismo
+   con tareas mal hechas; el Decoy distrae). Herencia del juego de palabras, no del de supervivencia.
+5. **Mini-juegos temáticos por categoría** (idea a desarrollar en M3): una tarea de "Comida" pregunta algo
+   rápido de comida; fallar delata desconocimiento de la categoría.
+
+Estado en el prototipo M1: los puntos 1 y 3 ya son jugables en el mockup (tareas → pista en toast;
+sabotajes Luces/Comms/Puertas con efectos reales). Los puntos 2, 4 y 5 quedan para M3.
+
+---
+
+## 6. Hitos
 
 1. **M0 — Concepto (hecho):** mockup estático/interactivo local, sin build.
-2. **M1 — Prototipo local (hecho):** PixiJS v8 + sprites reales de Smeall, solo en `mockups/mapa-2d-pixi/`; próximos pasos: tiles CC0 y colisiones por habitación.
+2. **M1 — Prototipo local (hecho):** PixiJS v8 + sprites reales de Smeall + suelos con tiles CC0
+   (Kenney Tiny Dungeon, ver `assets/tiles/KENNEY-TINY-DUNGEON-LICENSE.txt`) + colisiones por unión de
+   rectángulos + interacción con **E** (tareas → pistas; sabotajes → efectos) + bots que deambulan.
+   Solo en `mockups/mapa-2d-pixi/`; hook de depuración `window.__pos()`.
 3. **M2 — Servidor de salas:** Worker `rooms/` con Durable Objects y WebSocket 15 Hz; pruebas de 6–15 jugadores.
-4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente.
+4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente;
+   tareas falsas del impostor con tells (mecánica 2) y mini-juegos temáticos (mecánica 5).
 5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build) y **aprobación explícita del CEO** para desplegar.
 
 ---
 
-## 6. Decisiones pendientes
+## 7. Decisiones pendientes
 
 - Renderer definitivo: **PixiJS v8** (decidido; Canvas 2D como plan B).
 - Personaje definitivo: **Smeall** (sprites reales, 15 colores generados localmente; droide, ficha y gomita quedan archivados como referencia).

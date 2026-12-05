@@ -52,6 +52,26 @@
         letter-spacing: 0.14em;
       }
       .hint { color: var(--muted); font-size: 11px; text-align: right; }
+      .toast {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-8px);
+        opacity: 0;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        background: #101a30;
+        border: 1px solid rgba(250, 204, 21, 0.4);
+        color: var(--text);
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: 12px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
       .stage {
         width: min(1200px, 100%);
         aspect-ratio: 16 / 9;
@@ -87,7 +107,7 @@
   <body>
     <header>
       <div class="brand">IMPOSTER<small>PIXIJS · M1 CONCEPTO</small></div>
-      <div class="hint">Flechas / WASD: mover tu gomita · El resto de jugadores flota en su puesto</div>
+      <div class="hint">Flechas / WASD: mover tu Smeall · E: tareas y sabotajes</div>
     </header>
 
     <div class="stage" id="stage"></div>
@@ -97,6 +117,7 @@
       producción no lo incluye.
     </div>
     <div class="error" id="error"></div>
+    <div class="toast" id="toast"></div>
 
     <script type="module">
       (async function bootstrap() {
@@ -130,19 +151,21 @@
         grid.stroke({ width: 1, color: 0x131c2e });
         world.addChild(grid);
 
+        // Pasillos como datos compartidos: se dibujan y sirven de zona caminable.
+        const CORRIDOR_RECTS = [
+          { x: 430, y: 200, w: 90, h: 56 },
+          { x: 820, y: 200, w: 80, h: 56 },
+          { x: 1200, y: 200, w: 90, h: 56 },
+          { x: 430, y: 480, w: 860, h: 56 },
+          { x: 430, y: 256, w: 56, h: 440 },
+          { x: 820, y: 256, w: 56, h: 404 },
+          { x: 1200, y: 256, w: 56, h: 404 },
+          { x: 430, y: 690, w: 470, h: 56 },
+          { x: 1194, y: 610, w: 96, h: 56 },
+        ];
         const corridors = new PIXI.Graphics();
-        [
-          [430, 200, 90, 56],
-          [820, 200, 80, 56],
-          [1200, 200, 90, 56],
-          [430, 480, 860, 56],
-          [430, 256, 56, 440],
-          [820, 256, 56, 404],
-          [1200, 256, 56, 404],
-          [430, 690, 470, 56],
-          [1194, 610, 96, 56],
-        ].forEach(([x, y, w, h]) => {
-          corridors.roundRect(x, y, w, h, 8).fill(0x101827).stroke({ width: 2, color: 0x1d2940 });
+        CORRIDOR_RECTS.forEach(({ x, y, w, h }) => {
+          corridors.roundRect(x, y, w, h, 8).fill({ color: 0x101827, alpha: 0.55 }).stroke({ width: 2, color: 0x1d2940 });
         });
         world.addChild(corridors);
 
@@ -169,7 +192,7 @@
         rooms.forEach((r) => {
           const g = new PIXI.Graphics();
           g.roundRect(r.x, r.y, r.w, r.h, 14)
-            .fill(r.fill)
+            .fill({ color: r.fill, alpha: 0.6 })
             .stroke({ width: 2, color: r.stroke || 0x2c3b58 });
           roomLayer.addChild(g);
           const label = new PIXI.Text({
@@ -278,6 +301,25 @@
         tableLabel.position.set(1205, 745);
         world.addChild(tableLabel);
 
+        // Suelos con tiles CC0 de Kenney (Tiny Dungeon, ver KENNEY-TINY-DUNGEON-LICENSE.txt).
+        // El fill de habitaciones/pasillos queda semitransparente para dejar ver el tile.
+        const floorTex = await PIXI.Assets.load(
+          "assets/tiles/tinydungeon/Tiles/tile_0052.png",
+        );
+        floorTex.source.wrapMode = "repeat";
+        const floorLayer = new PIXI.Container();
+        const addFloor = (x, y, w, h, tint, alpha) => {
+          const ts = new PIXI.TilingSprite({ texture: floorTex, width: w, height: h });
+          ts.tileScale.set(2.4);
+          ts.tint = tint;
+          ts.alpha = alpha;
+          ts.position.set(x, y);
+          floorLayer.addChild(ts);
+        };
+        rooms.forEach((r) => addFloor(r.x + 8, r.y + 8, r.w - 16, r.h - 16, 0x93a7cc, 0.62));
+        CORRIDOR_RECTS.forEach((c) => addFloor(c.x + 4, c.y + 4, c.w - 8, c.h - 8, 0x66779c, 0.5));
+        world.addChildAt(floorLayer, 1);
+
         // Sprites reales del personaje Smeall (licencia propia, generados por el CEO).
         // Se recolorean localmente desde el PNG rojo: ver tools/recolor.mjs.
         const SPRITE_NAMES = ["yellow", "mint", "violet", "rose", "orange", "blue"];
@@ -336,6 +378,112 @@
         });
         world.addChild(playerLayer);
 
+        // --- Zonas caminables: unión de habitaciones + pasillos (colisión por punto central) ---
+        const walkRects = [
+          ...rooms.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
+          ...CORRIDOR_RECTS.map((c) => ({ x: c.x, y: c.y, w: c.w, h: c.h })),
+        ];
+        function canStand(x, y) {
+          return walkRects.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+        }
+
+        // --- Luces: oscuridad con un hueco elíptico que sigue al jugador ---
+        const darkness = new PIXI.Graphics();
+        darkness.visible = false;
+        app.stage.addChild(darkness);
+
+        // --- Puertas: overlay rojo cuando el sabotaje de puertas está activo ---
+        const doorsLock = new PIXI.Graphics();
+        [
+          [240, 336, 44, 8],
+          [240, 586, 44, 8],
+          [240, 656, 44, 8],
+          [426, 380, 8, 44],
+          [426, 700, 8, 44],
+          [620, 286, 44, 8],
+          [1000, 286, 44, 8],
+          [1390, 386, 44, 8],
+          [1196, 630, 8, 44],
+        ].forEach(([x, y, w, h]) => {
+          doorsLock.roundRect(x - 2, y - 2, w + 4, h + 4, 3).fill({ color: 0xdc2626, alpha: 0.7 });
+        });
+        doorsLock.visible = false;
+        app.stage.addChild(doorsLock);
+
+        // --- Interacción (E): tareas dan pistas, sabotajes alteran el mapa ---
+        const toastEl = document.getElementById("toast");
+        let toastTimer = null;
+        function showToast(text) {
+          toastEl.textContent = text;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3400);
+        }
+        const garble = (s) => s.replace(/[aeiouáéíóú]/gi, "▒");
+        const CLUES = [
+          "Pista: la palabra empieza por «C»",
+          "Pista: se come",
+          "Pista: tiene 5 letras",
+          "Pista: se sirve caliente",
+          "Pista: es popular en el cine",
+          "Pista: rima con «flan»",
+          "Pista: contiene una «R»",
+          "Pista: es de los años 90",
+        ];
+        const SAB_DUR = { Luces: 18000, Comms: 15000, Puertas: 12000 };
+        const taskDone = taskSpots.map(() => false);
+        const interactables = [
+          ...taskSpots.map(([x, y, title], idx) => ({ kind: "task", x, y, idx, label: title })),
+          ...sabotageSpots.map(([x, y, name]) => ({ kind: "sab", x, y, label: name })),
+        ];
+        let near = null;
+        let busyUntil = 0;
+        let pending = null;
+        let lightsUntil = 0;
+        let commsUntil = 0;
+        let doorsUntil = 0;
+
+        const prompt = new PIXI.Text({
+          text: "",
+          style: {
+            fontFamily: "Space Grotesk, sans-serif",
+            fontSize: 12,
+            fontWeight: "600",
+            letterSpacing: 1,
+            fill: 0xfacc15,
+            stroke: { color: 0x0b1120, width: 3 },
+          },
+        });
+        prompt.anchor.set(0.5, 1);
+        prompt.visible = false;
+        app.stage.addChild(prompt);
+
+        const progressArc = new PIXI.Graphics();
+        progressArc.visible = false;
+        app.stage.addChild(progressArc);
+
+        window.addEventListener("keydown", (ev) => {
+          if (ev.repeat) return;
+          const k = ev.key.toLowerCase();
+          if (k === "e" && near && performance.now() > busyUntil) {
+            busyUntil = performance.now() + 1100;
+            pending = { at: performance.now() + 1100, target: near };
+          }
+          keys.add(k);
+        });
+
+        // --- Bots: deambulan entre habitaciones (se congelan con puertas sabotadas) ---
+        const botTargets = [
+          ...rooms.map((r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })),
+          ...CORRIDOR_RECTS.map((c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2 })),
+        ];
+        const pickTarget = () => botTargets[Math.floor(Math.random() * botTargets.length)];
+        playerNodes.forEach((node, i) => {
+          if (i === 0) return;
+          node.botTarget = pickTarget();
+          node.botWait = Math.random() * 2;
+        });
+
         const keys = new Set();
         window.addEventListener("keydown", (ev) => {
           if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key)) {
@@ -346,6 +494,8 @@
         window.addEventListener("keyup", (ev) => keys.delete(ev.key.toLowerCase()));
 
         const self = playerNodes[0];
+        // Hook de depuración para pruebas automatizadas del mockup.
+        window.__pos = () => [Math.round(self.x), Math.round(self.y)];
         const SPEED = 190;
         let last = performance.now();
 
@@ -363,8 +513,115 @@
           if (keys.has("arrowdown") || keys.has("s")) dy += 1;
           if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy) || 1;
-            self.x = Math.max(30, Math.min(W - 30, self.x + (dx / len) * SPEED * dt));
-            self.y = Math.max(30, Math.min(H - 30, self.y + (dy / len) * SPEED * dt));
+            const nx = self.x + (dx / len) * SPEED * dt;
+            const ny = self.y + (dy / len) * SPEED * dt;
+            if (canStand(nx, self.y)) self.x = nx;
+            if (canStand(self.x, ny)) self.y = ny;
+          }
+
+          // Bots deambulando.
+          const doorsLocked = now < doorsUntil;
+          doorsLock.visible = doorsLocked;
+          for (let i = 1; i < playerNodes.length; i++) {
+            const node = playerNodes[i];
+            if (doorsLocked) continue;
+            if (node.botWait > 0) {
+              node.botWait -= dt;
+              continue;
+            }
+            const bdx = node.botTarget.x - node.x;
+            const bdy = node.botTarget.y - node.y;
+            const bd = Math.hypot(bdx, bdy);
+            if (bd < 10) {
+              node.botTarget = pickTarget();
+              node.botWait = 1 + Math.random() * 2.5;
+              continue;
+            }
+            const sp = 78;
+            const bnx = node.x + (bdx / bd) * sp * dt;
+            const bny = node.y + (bdy / bd) * sp * dt;
+            let moved = false;
+            if (canStand(bnx, node.y)) {
+              node.x = bnx;
+              moved = true;
+            }
+            if (canStand(node.x, bny)) {
+              node.y = bny;
+              moved = true;
+            }
+            if (!moved) {
+              node.botTarget = pickTarget();
+              node.botWait = 0.5;
+            }
+          }
+
+          // Punto interactivo más cercano.
+          near = null;
+          let best = 64;
+          interactables.forEach((it) => {
+            if (it.kind === "task" && taskDone[it.idx]) return;
+            const d = Math.hypot(it.x - self.x, it.y - self.y);
+            if (d < best) {
+              best = d;
+              near = it;
+            }
+          });
+
+          // Prompt y barra de progreso.
+          if (near && now > busyUntil) {
+            const active =
+              near.kind === "sab" &&
+              ((near.label === "Luces" && now < lightsUntil) ||
+                (near.label === "Comms" && now < commsUntil) ||
+                (near.label === "Puertas" && now < doorsUntil));
+            prompt.text = `E · ${active ? "Reactivar" : near.kind === "sab" ? "Sabotear" : "Hacer"}: ${near.label}`;
+            prompt.position.set(self.x, self.y - 52);
+            prompt.visible = true;
+          } else {
+            prompt.visible = false;
+          }
+          if (now < busyUntil) {
+            const p = 1 - (busyUntil - now) / 1100;
+            progressArc
+              .clear()
+              .arc(self.x, self.y, 27, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2)
+              .stroke({ width: 3, color: 0xfacc15, cap: "round" });
+            progressArc.visible = true;
+          } else {
+            progressArc.visible = false;
+          }
+
+          // Resolución de la acción pendiente.
+          if (pending && now >= pending.at) {
+            const it = pending.target;
+            pending = null;
+            if (it.kind === "task") {
+              taskDone[it.idx] = true;
+              const spot = taskPulse[it.idx].c;
+              spot.children[0].tint = 0x86efac;
+              let clue = CLUES[it.idx % CLUES.length];
+              if (now < commsUntil) clue = garble(clue);
+              showToast(clue);
+            } else {
+              const dur = SAB_DUR[it.label] || 15000;
+              if (it.label === "Luces") lightsUntil = now + dur;
+              if (it.label === "Comms") commsUntil = now + dur;
+              if (it.label === "Puertas") doorsUntil = now + dur;
+              showToast(`Sabotaje activado: ${it.label} (${Math.round(dur / 1000)} s)`);
+            }
+          }
+
+          // Efecto de luces.
+          const lightsDown = now < lightsUntil;
+          darkness.visible = lightsDown;
+          if (lightsDown) {
+            darkness
+              .clear()
+              .rect(0, 0, W, H)
+              .fill({ color: 0x02040c, alpha: 0.85 })
+              .cut()
+              .ellipse(self.x, self.y + 8, 160, 120)
+              .cut();
           }
 
           playerNodes.forEach((node) => {
@@ -376,7 +633,8 @@
             }
           });
 
-          taskPulse.forEach(({ c, phase }) => {
+          taskPulse.forEach(({ c, phase }, idx) => {
+            if (taskDone[idx]) return;
             const s = 1 + Math.sin(t * 2.4 + phase) * 0.12;
             c.scale.set(s);
           });
