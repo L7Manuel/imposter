@@ -12,8 +12,8 @@
   - Capas activables: estaciones de sabotaje (luces, comunicaciones, puertas), puntos de tarea y rejilla.
   - Jugador 1 se mueve con las flechas; clic en el mapa lo teletransporta (solo para validar lectura del layout).
   - Personajes originales con selector en vivo: droide ciber, gomita y ficha/ticket (sin cápsula + visor oval + mochila).
-- ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa completo dibujado con Graphics, personajes gomita animados (flotación, pulso de anillo propio, parpadeo implícito), tareas y sabotajes con pulso, movimiento con flechas/WASD. Carga PixiJS v8 desde CDN (licencia MIT).
-- ✅ **Personaje elegido: gomita** (pulida: brillo, sonrisa, orejitas, parpadeo y flotación).
+- ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa completo dibujado con Graphics, personajes **Smeall** con sprites reales animados (flotación y pulso de anillo propio), tareas y sabotajes con pulso, movimiento con flechas/WASD. Carga PixiJS v8 desde CDN (licencia MIT).
+- ✅ **Personaje definitivo: Smeall** (personaje original creado por el CEO con MiniMax; licencia propia). Los 6 jugadores del prototipo usan sprites reales con transparencia (`mockups/mapa-2d-pixi/assets/colors/`). La colección completa de 15 colores se genera localmente desde el PNG rojo con [`tools/recolor.mjs`](./mockups/mapa-2d-pixi/tools/recolor.mjs) (recoloreo por matiz que preserva carita crema, hoja, ojos y contorno; fondo azul eliminado por keying). La gomita vectorial queda como referencia archivada en el mockup SVG.
 - ✅ Plan de assets gratuitos y arquitectura (este documento).
 - ❌ Nada del mapa 2D está integrado en la app ni publicado.
 
@@ -56,7 +56,7 @@
 | Tiles top-down (MVP) | [Kenney.nl](https://kenney.nl) — Tiny Town / Tiny Dungeon / Roguelike RPG | **CC0** | Suelo, paredes, props. |
 | Tiles alternativos | [OpenGameArt.org](https://opengameart.org) filtrando **CC0** | CC0 | Variantes de mobiliario y decoración. |
 | Packs gratuitos con crédito | [itch.io](https://itch.io) — p. ej. LimeZu *Modern Interiors* (versión free) | Gratis con atribución | Sustituto si se quiere estilo interior moderno. |
-| Personajes | **Gomita elegida** (brillo, sonrisa, orejitas, parpadeo, flotación); droide y ficha quedan como referencia archivada en el mockup SVG | Propiedad del proyecto | Silueta original sin visor oval ni mochila; evita el parecido con IP de terceros y permite 15 colores con un solo sprite. |
+| Personajes | **Smeall** (original del CEO, creado con MiniMax — licencia propia): sprites PNG con transparencia en `mockups/mapa-2d-pixi/assets/colors/` (colección de 15 colores generada por `tools/recolor.mjs` desde el PNG rojo). Gomita, droide y ficha quedan como referencia archivada en el mockup SVG. | Propiedad del proyecto | Sin parecido con IP de terceros; un solo arte base da los 15 colores sin re-generar con IA. |
 | Editor de píxel | [Pixelorama](https://orama-interactive.itch.io/pixelorama), LibreSprite o Piskel | Gratis / open source | Retoque de tiles y frames. |
 | Editor de mapas | [Tiled](https://mapeditor.org) | Gratis (GPL) | Exportar JSON de capas para el renderer. |
 | Audio | Kenney Audio (CC0), Freesound filtrando CC0 | CC0 | Pasos, tareas, sabotaje, reunión. |
@@ -90,7 +90,7 @@ Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + 
 ## 5. Hitos
 
 1. **M0 — Concepto (hecho):** mockup estático/interactivo local, sin build.
-2. **M1 — Prototipo local (hecho):** PixiJS v8 + gomita animada, solo en `mockups/mapa-2d-pixi/`; próximos pasos: tiles CC0 y colisiones por habitación.
+2. **M1 — Prototipo local (hecho):** PixiJS v8 + sprites reales de Smeall, solo en `mockups/mapa-2d-pixi/`; próximos pasos: tiles CC0 y colisiones por habitación.
 3. **M2 — Servidor de salas:** Worker `rooms/` con Durable Objects y WebSocket 15 Hz; pruebas de 6–15 jugadores.
 4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente.
 5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build) y **aprobación explícita del CEO** para desplegar.
@@ -100,7 +100,7 @@ Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + 
 ## 6. Decisiones pendientes
 
 - Renderer definitivo: **PixiJS v8** (decidido; Canvas 2D como plan B).
-- Estilo de personaje definitivo: **gomita** (droide y ficha quedan archivados como referencia).
+- Personaje definitivo: **Smeall** (sprites reales, 15 colores generados localmente; droide, ficha y gomita quedan archivados como referencia).
 - Tamaño de tile (16 px vs 32 px) y escala en móvil.
 - ¿Mapa único o 2–3 escenarios rotativos?
 - ¿Cómo representar las tareas ya existentes (estaciones físicas vs lista lateral)?

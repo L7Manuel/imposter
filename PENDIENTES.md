@@ -227,6 +227,7 @@ Verificado el 2026-11-28:
 - [x] **Mockup interactivo local**: `mockups/mapa-2d/index.html` (vista superior, 8 habitaciones, tareas, sabotajes, mesa de reunión, toggles de capas, movimiento con flechas y selector de 3 personajes originales: droide, gomita y ficha). Verificado en navegador con `file://`, sin errores de consola.
 - [x] **Plan técnico completo**: `MAPA_2D.md` (arquitectura F2 con Worker `rooms/` + Durable Objects + WebSocket 15 Hz, fuentes CC0 de assets, candidatos de renderer, hitos M0–M4 y decisiones pendientes).
 - [x] **Regla de no despliegue**: el mockup y los documentos viven fuera de `src/` y `public/`; se verificó que `.output/public` no contiene `mockups/` tras el deploy.
-- [x] **Prototipo M1 con PixiJS**: `mockups/mapa-2d-pixi/index.html` (mapa completo con Graphics, gomitas animadas, pulso de tareas/sabotajes, movimiento WASD). **Decisión: PixiJS v8 y estilo gomita.** Carga PixiJS desde CDN; solo repo, no se despliega.
+- [x] **Prototipo M1 con PixiJS**: `mockups/mapa-2d-pixi/index.html` (mapa completo con Graphics, pulso de tareas/sabotajes, movimiento WASD). **Decisión: PixiJS v8.** Carga PixiJS desde CDN; solo repo, no se despliega.
+- [x] **Personaje Smeall integrado** (2026-12-05): personaje original del CEO (MiniMax, licencia propia). Colección de 15 colores generada localmente desde el PNG rojo con `mockups/mapa-2d-pixi/tools/recolor.mjs` (recoloreo por matiz + keying de fondo a transparente); sprites en `mockups/mapa-2d-pixi/assets/colors/` y los 6 jugadores del prototipo ya los usan. Gomita vectorial queda archivada en el mockup SVG.
 
 > El mapa 2D no se integra a la app ni se despliega hasta que el CEO apruebe el renderer y el hito M4.
