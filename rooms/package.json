@@ -1,0 +1,17 @@
+{
+  "name": "imposter-rooms",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test:load": "node test/load-test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^3.91.0",
+    "ws": "^8.18.0"
+  }
+}
