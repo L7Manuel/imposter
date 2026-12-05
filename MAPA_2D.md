@@ -11,6 +11,7 @@
   - Habitaciones: Cafetería, Enfermería, Reactor, Eléctrica, Comunicaciones, Almacén, Laboratorio y Sala de Reuniones.
   - Capas activables: estaciones de sabotaje (luces, comunicaciones, puertas), puntos de tarea y rejilla.
   - Jugador 1 se mueve con las flechas; clic en el mapa lo teletransporta (solo para validar lectura del layout).
+  - Personajes originales con selector en vivo: droide ciber, gomita y ficha/ticket (sin cápsula + visor oval + mochila).
 - ✅ Plan de assets gratuitos y arquitectura (este documento).
 - ⏳ Renderer sin decidir (candidatos abajo).
 - ❌ Nada del mapa 2D está integrado en la app ni publicado.
@@ -53,7 +54,7 @@
 | Tiles top-down (MVP) | [Kenney.nl](https://kenney.nl) — Tiny Town / Tiny Dungeon / Roguelike RPG | **CC0** | Suelo, paredes, props. |
 | Tiles alternativos | [OpenGameArt.org](https://opengameart.org) filtrando **CC0** | CC0 | Variantes de mobiliario y decoración. |
 | Packs gratuitos con crédito | [itch.io](https://itch.io) — p. ej. LimeZu *Modern Interiors* (versión free) | Gratis con atribución | Sustituto si se quiere estilo interior moderno. |
-| Personajes | Diseño propio: cápsula + visor, sprite blanco tintable | Propiedad del proyecto | Evita IP de terceros y permite 15 colores con un solo sprite. |
+| Personajes | Diseño propio tintable, 3 estilos: **droide ciber** (antena + franja ocular), **gomita** (orejitas + ojos punto) y **ficha/ticket** (perforación + pata) | Propiedad del proyecto | Silueta original sin visor oval ni mochila; evita el parecido con IP de terceros y permite 15 colores con un solo sprite. |
 | Editor de píxel | [Pixelorama](https://orama-interactive.itch.io/pixelorama), LibreSprite o Piskel | Gratis / open source | Retoque de tiles y frames. |
 | Editor de mapas | [Tiled](https://mapeditor.org) | Gratis (GPL) | Exportar JSON de capas para el renderer. |
 | Audio | Kenney Audio (CC0), Freesound filtrando CC0 | CC0 | Pasos, tareas, sabotaje, reunión. |
@@ -93,6 +94,7 @@ Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + 
 ## 6. Decisiones pendientes
 
 - Renderer definitivo (PixiJS vs Canvas 2D).
+- Estilo de personaje definitivo: droide ciber, gomita o ficha/ticket (el mockup permite comparar los tres en vivo).
 - Tamaño de tile (16 px vs 32 px) y escala en móvil.
 - ¿Mapa único o 2–3 escenarios rotativos?
 - ¿Cómo representar las tareas ya existentes (estaciones físicas vs lista lateral)?

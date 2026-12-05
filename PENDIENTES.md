@@ -224,7 +224,7 @@ Verificado el 2026-11-28:
 
 ## 🗺️ Bloque 10 — Mockup y plan del mapa 2D (concepto, NO desplegado)
 
-- [x] **Mockup interactivo local**: `mockups/mapa-2d/index.html` (vista superior, 8 habitaciones, tareas, sabotajes, mesa de reunión, toggles de capas y movimiento con flechas). Verificado en navegador con `file://`, sin errores de consola.
+- [x] **Mockup interactivo local**: `mockups/mapa-2d/index.html` (vista superior, 8 habitaciones, tareas, sabotajes, mesa de reunión, toggles de capas, movimiento con flechas y selector de 3 personajes originales: droide, gomita y ficha). Verificado en navegador con `file://`, sin errores de consola.
 - [x] **Plan técnico completo**: `MAPA_2D.md` (arquitectura F2 con Worker `rooms/` + Durable Objects + WebSocket 15 Hz, fuentes CC0 de assets, candidatos de renderer, hitos M0–M4 y decisiones pendientes).
 - [x] **Regla de no despliegue**: el mockup y los documentos viven fuera de `src/` y `public/`; se verificó que `.output/public` no contiene `mockups/` tras el deploy.
 - [x] Documentación actualizada: README y ROADMAP a v2.1.0 (sin listas personalizadas, con avisos de versión y franja de patrocinio).
