@@ -102,10 +102,10 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ---
 
-## 🗺️ Próximo gran hito — Mapa 2D (F2, solo concepto)
+## 🗺️ Próximo gran hito — Mapa 2D (F2, en desarrollo local)
 
 - **Mockup local:** [`mockups/mapa-2d/index.html`](./mockups/mapa-2d/index.html) (abrir con doble clic o `npx serve mockups/mapa-2d`).
 - **Plan técnico, assets gratuitos y decisiones pendientes:** [`MAPA_2D.md`](./MAPA_2D.md).
-- **Arquitectura prevista:** Worker `rooms/` con Durable Objects por sala + WebSocket a 20 Hz; el servidor conserva la autoridad de roles, tareas, sabotajes y votos.
-- **Renderer: PixiJS v8 elegido (2026-12-05)**; prototipo M1 local en `mockups/mapa-2d-pixi/` y personaje **gomita** elegido.
-- **Regla:** el mockup y toda la documentación del mapa 2D viven fuera de `src/` y `public/`; **no se despliegan** hasta aprobación explícita.
+- **M2 completado (2026-12-05):** Worker `rooms/` con Durable Objects por sala + WebSocket a 20 Hz, clamp de velocidad y zona caminable server-side; cliente de red `mockups/mapa-2d-pixi/net.html` verificado con 2–3 pestañas y load-test de 15 clientes. Siguiente: **M3 — integración** con tareas, sabotajes, reunión y votación.
+- **Renderer: PixiJS v8 elegido (2026-12-05)**; prototipo M1 local en `mockups/mapa-2d-pixi/` y personaje definitivo **Broty** (15 colores).
+- **Regla:** el mockup, `rooms/` y toda la documentación del mapa 2D viven fuera de `src/` y `public/`; **no se despliegan** hasta aprobación explícita.

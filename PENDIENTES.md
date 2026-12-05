@@ -2,6 +2,18 @@
 
 ---
 
+## 🧭 Estado al cierre de la sesión 2026-12-05 — M2 cerrado
+
+**Producción:** sin cambios desde el deploy `bbf6e32a-72ca-4a14-8911-70883ccedfab` (v2.1.0). La F2 sigue siendo repo-only: nada de `rooms/` ni `mockups/` se despliega.
+**F2 Mapa 2D:** M0 ✅ · M1 ✅ · **M2 ✅** (servidor de salas + cliente de red local) · **M3 ← siguiente** (integración con tareas, sabotajes y votación).
+
+- **Servidor `rooms/`**: Durable Object por sala, WebSocket 20 Hz, clamp de velocidad 260 px/s, teleport de join ≤350 px, zona caminable server-side, 15 jugadores.
+- **Cliente `net.html`**: 2–15 Brotys, predicción local + interpolación, join/leave y reconexión limpia (sin duplicados), fallback de código inválido.
+- **Verificación**: 2–3 pestañas sincronizadas; load-test 15 clientes × 60 s (99,9 % snaps, 0 kicks); corte y reinicio del worker → reingreso automático; `tsc` raíz y `rooms/` limpios, 22/22 tests, lint 0 errores (1 warning preexistente).
+- **Cómo probar**: `cd rooms && npm run dev` + `npx serve mockups/mapa-2d-pixi` + abrir `net.html?room=CODIGO` en 2+ pestañas. Ver `MAPA_2D.md` §1.
+
+---
+
 ## 🧭 Estado al cierre de la sesión 2026-12-01
 
 **Producción:** versión `9982e392-382d-4b2c-989d-dd4a48cefdaa` en `imposter.manu-07games.workers.dev` (docs v2.0.3 desplegadas y verificadas: SW Workbox con precache de 30 entradas, fuentes autoalojadas, cabecera en dos filas, binding `IMPOSTER_KV` activo).
@@ -70,7 +82,7 @@
 ---
 
 
-Actualizado: **2026-12-01**
+Actualizado: **2026-12-05**
 
 Checklist vivo de la auditoría. Marcar cada punto al completarlo y verificar el criterio de aceptación antes de desplegar.
 
@@ -234,6 +246,7 @@ Verificado el 2026-11-28:
 - [x] **Mejora visual del mapa** (2026-12-05): glow ambiental por habitación con tinte temático, viñeta de escenario, puertas con tiles reales Kenney (45/47) y marco, tuberías discretas en pasillos, alfombra bajo la mesa, lámparas de pared con parpadeo y sombras suaves bajo muebles. 0 errores de consola, movimiento a 190 px/s exactos. Commits `2a0dc56`.
 - [x] **Docs de relevo sincronizadas con la F2** (2026-12-05): `instrucciones/PROJECT_BRAIN.md` (§7 F2 mapa 2D + mapa de archivos) e `instrucciones/system prompt_historial.md` (estado técnico 8 + fase activa M2). Commit `a9ea54f`.
 - [x] **Diseño técnico M2 — servidor de salas** (2026-12-05, **aprobado por el CEO**): documentado en `MAPA_2D.md` §6.B — Worker separado `imposter-rooms` con Durable Objects, WebSocket JSON a **20 Hz**, cliente autoritativo con clamp de velocidad y validación de zonas caminables server-side, ticket HMAC para M3, plan de pruebas 6–15 jugadores. Decisiones: worker separado ✓, 20 Hz ✓, **el mapa reemplazará la vista de sala en M3** (el cliente debe quedar pulido), **Broty nombre definitivo** ✓, mapa único de 8 habitaciones por ahora (formato `map.json` se decide después).
-- [x] **Servidor M2 construido y verificado** (2026-12-05): Worker `rooms/` (`src/index.ts` + `room-do.ts` + `protocol.ts` + `map.ts`, wrangler dev en `:8788`). Durable Object por sala, tick 20 Hz, join/leave/snap/ping/pong, saneamiento de nombre/color, 15 jugadores máx. Anti-trampas: **envolvente de velocidad con clamp** (260 px/s en tiempo de servidor; sin kicks — los kicks por velocidad daban falsos positivos con ráfagas de red/timers comprimidos), teleport de join acotado a 350 px del spawn, zona caminable server-side. Pruebas: load-test 15 clientes × 60 s → 17 985/18 000 snaps (99,9 %), jitter p95 63 ms en local, ping p95 4 ms, 0 kicks, 0 errores; probe de teleport +1000 px/100 ms clampa a 26 px/movimiento. `tsc` limpio. Notas: `rooms/` ignorado por el eslint raíz (tiene su propio tsconfig) y wrangler necesita `rooms/.wrangler/deploy/config.json` local para no chocar con el de la app principal. **Pendiente M2**: cliente visual `net.html` (2+ pestañas sincronizadas) y cierre del hito.
+- [x] **Servidor M2 construido y verificado** (2026-12-05): Worker `rooms/` (`src/index.ts` + `room-do.ts` + `protocol.ts` + `map.ts`, wrangler dev en `:8788`). Durable Object por sala, tick 20 Hz, join/leave/snap/ping/pong, saneamiento de nombre/color, 15 jugadores máx. Anti-trampas: **envolvente de velocidad con clamp** (260 px/s en tiempo de servidor; sin kicks — los kicks por velocidad daban falsos positivos con ráfagas de red/timers comprimidos), teleport de join acotado a 350 px del spawn, zona caminable server-side. Pruebas: load-test 15 clientes × 60 s → 17 985/18 000 snaps (99,9 %), jitter p95 63 ms en local, ping p95 4 ms, 0 kicks, 0 errores; probe de teleport +1000 px/100 ms clampa a 26 px/movimiento. `tsc` limpio. Notas: `rooms/` ignorado por el eslint raíz (tiene su propio tsconfig) y wrangler necesita `rooms/.wrangler/deploy/config.json` local para no chocar con el de la app principal.
+- [x] **Cliente de red M2 `net.html` y cierre del hito** (2026-12-05): [`mockups/mapa-2d-pixi/net.html`](./mockups/mapa-2d-pixi/net.html) sincroniza 2–15 Brotys contra `ws://localhost:8788` (predicción local + interpolación con 100 ms de retardo). Verificado en navegador con 2–3 pestañas: join/leave limpio, movimiento sincronizado, **reconexión automática sin Brotys duplicados** (se limpian los remotos y el `selfId` al cerrar el socket), fallback a `DEMO1` con código inválido y **0 errores de consola** (se corrigió el warning de PixiJS `wrapMode` → `addressMode`). Gates: `tsc` raíz y `rooms/` limpios, 22/22 tests, lint 0 errores (1 warning preexistente `index.tsx:676`), build sin fugas y sin `mockups/`/`rooms/` en `.output/public`. **No se despliega** (regla M4).
 
 > El mapa 2D no se integra a la app ni se despliega hasta que el CEO apruebe el renderer y el hito M4.

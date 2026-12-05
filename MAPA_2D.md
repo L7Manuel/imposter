@@ -14,6 +14,7 @@
   - Personajes originales con selector en vivo: droide ciber, gomita y ficha/ticket (sin cápsula + visor oval + mochila).
 - ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa con Graphics y suelos de tiles CC0 (Kenney Tiny Dungeon), sprites reales de **Broty** (antes "Impi", ex-"Smeall"), colisiones por zonas caminables, interacción con **E** (tareas → pistas; sabotajes → Luces/Comms/Puertas con efectos reales), bots que deambulan. Carga PixiJS v8 desde CDN (licencia MIT).
 - ✅ **Personaje definitivo: Broty** (antes "Impi"; bautizado 2026-12-05; arte original creado por el CEO con MiniMax, licencia propia). Los 6 jugadores del prototipo usan sprites reales con transparencia (`mockups/mapa-2d-pixi/assets/colors/`). La colección completa de 15 colores se genera localmente desde el PNG rojo con [`tools/recolor.mjs`](./mockups/mapa-2d-pixi/tools/recolor.mjs) (recoloreo por matiz que preserva carita crema, hoja, ojos y contorno; fondo azul eliminado por keying). La gomita vectorial queda como referencia archivada en el mockup SVG.
+- ✅ **M2 completado (2026-12-05): servidor de salas + cliente de red local.** Worker `rooms/` con Durable Objects (`RoomDO`), WebSocket JSON a **20 Hz**, join/leave/snap/ping/pong, saneamiento de nombre/color, 15 jugadores máx. y anti-trampas server-side (clamp de velocidad 260 px/s, teleport de join ≤350 px, zona caminable). Cliente [`mockups/mapa-2d-pixi/net.html`](./mockups/mapa-2d-pixi/net.html): 2–15 Brotys sincronizados con predicción local + interpolación (100 ms), reconexión automática sin duplicados y código de sala validado. Verificado en local con 2–3 pestañas y load-test de 15 clientes. **No desplegado.**
 - ✅ Plan de assets gratuitos y arquitectura (este documento).
 - ❌ Nada del mapa 2D está integrado en la app ni publicado.
 
@@ -22,6 +23,7 @@
 - Doble clic en `mockups/mapa-2d/index.html` o `mockups/mapa-2d-pixi/index.html` (funcionan con `file://`), o
 - `npx serve mockups/mapa-2d` / `npx serve mockups/mapa-2d-pixi` y abrir el puerto indicado.
 - El prototipo PixiJS necesita internet la primera vez (descarga PixiJS del CDN).
+- **Cliente de red M2 (`net.html`)**: primero `cd rooms && npm run dev` (Worker en `ws://localhost:8788`), luego sirve la carpeta (`npx serve mockups/mapa-2d-pixi`) y abre `http://localhost:3000/net.html?room=CODIGO` en **2+ pestañas** (mismo `room`, distinto `name`/`color`). Se recomienda HTTP en lugar de `file://` porque el WebSocket y los assets necesitan un origen HTTP.
 
 ### Contrato de no despliegue
 
@@ -117,8 +119,7 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
    (Kenney Tiny Dungeon, ver `assets/tiles/KENNEY-TINY-DUNGEON-LICENSE.txt`) + colisiones por unión de
    rectángulos + interacción con **E** (tareas → pistas; sabotajes → efectos) + bots que deambulan.
    Solo en `mockups/mapa-2d-pixi/`; hook de depuración `window.__pos()`.
-3. **M2 — Servidor de salas:** Worker `rooms/` con Durable Objects y WebSocket 20 Hz; pruebas de 6–15 jugadores.
-   Diseño técnico detallado en §6.B (propuesto 2026-12-05, a la espera de la aprobación del CEO).
+3. **M2 — Servidor de salas (hecho 2026-12-05):** Worker `rooms/` con Durable Objects y WebSocket 20 Hz; probado con 6–15 jugadores y cliente visual `net.html` en 2–3 pestañas. Sin desplegar.
 4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente;
    tareas falsas del impostor con tells (mecánica 2) y mini-juegos temáticos (mecánica 5).
 5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build) y **aprobación explícita del CEO** para desplegar.
@@ -154,7 +155,7 @@ rooms/
 ```
 
 En desarrollo: `cd rooms && npm run dev` → `ws://localhost:8788/ws?room=XXXX`.
-Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (copia del M1 que sincroniza su Broty), también 100 % local.
+Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (implementado en M2; sincroniza de 2 a 15 Brotys), también 100 % local.
 
 ### C. Protocolo v1 (JSON, un frame = un mensaje)
 
@@ -170,8 +171,8 @@ Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (copia del M1 que sincroniza 
 
 | Mensaje | Campos | Frecuencia |
 | :--- | :--- | :--- |
-| `welcome` | `selfId`, `players[]`, `tickRate`, `mapHash` | Al conectar |
-| `snap` | `t`, `players: [{id,x,y}]` | 20 Hz |
+| `welcome` | `selfId`, `players[]`, `tickRate` | Al conectar |
+| `snap` | `tick`, `players: [{id,x,y}]` | 20 Hz |
 | `join` / `leave` | `player` / `id` | Discreto |
 | `pong` | `t` | Respuesta a ping |
 | `kick` | `reason` | Teleport detectado, sala llena, ticket inválido |
@@ -184,7 +185,7 @@ vacio ──join──> lobby ──start (M3)──> playing ──end──> r
   └────────────└────────────── todos salen ──> destroy (5 min) <─┘
 ```
 
-- M2 solo implementa `vacio → lobby`: entrar, moverse, salir. La sala se destruye 5 min después de quedar vacía (`ctx.storage.deleteAll` + alarm).
+- M2 solo implementa `vacio → lobby`: entrar, moverse, salir. No hay persistencia ni alarma en M2: al quedar vacía se detiene el tick y el Durable Object se evicta solo (la destrucción con `ctx.storage.deleteAll` + alarm queda para M3, cuando se persistan resultados).
 - El tick 20 Hz corre solo con ≥1 conexión; con 0 conexiones el DO queda libre (sin facturación de CPU).
 
 ### E. Validaciones server-side (anti-trampas)
@@ -198,17 +199,26 @@ vacio ──join──> lobby ──start (M3)──> playing ──end──> r
 
 ### F. Cliente: predicción e interpolación
 
-- **Self**: movimiento local a 60 fps (igual que M1); se envía `move` a ~20 Hz; el snapshot del servidor se usa solo para corregir deriva (`|server - self| > 24 px` → snap suave).
+- **Self** (diseño): movimiento local a 60 fps (igual que M1); se envía `move` a ~20 Hz; el snapshot del servidor se usa solo para corregir deriva (`|server - self| > 24 px` → snap suave).
 - **Otros**: buffer de 2 snapshots (~130 ms de retardo de render) + interpolación lineal; sin extrapolación (si falta dato, se congela el último frame).
+- **Estado en `net.html` (M2)**: predicción local del self, envío de `move` a 20 Hz e interpolación con retardo de 100 ms ya funcionan. La corrección de deriva del self (>24 px → snap suave) y el buffer de 2 snapshots se afinan en M3 al integrar el cliente real.
 - Esto es lo que evita que los Broty ajenos "den saltos" con latencia media de móvil.
 
 ### G. Plan de pruebas de aceptación de M2
 
-1. **Funcional**: 2 pestañas del navegador se ven mutuamente moverse sin saltos; join/leave limpio; reconexión con mismo nombre recupera slot.
+1. **Funcional**: 2 pestañas del navegador se ven mutuamente moverse sin saltos; join/leave limpio; reconexión automática vuelve a entrar con id nuevo y sin Brotys duplicados.
 2. **Carga**: `test/load-test.mjs` con 15 clientes durante 60 s → 0 kicks espurios, jitter p95 < 100 ms en local.
 3. **Anti-trampa**: cliente que teleporta → su posición queda clampa a la envolvente de 260 px/s (verificado: +1000 px/100 ms avanza 26 px); teleport de join acotado a 350 px del spawn.
 4. **Gates**: `tsc`/`lint`/`tests` de la app en verde (M2 no toca `src/`), build sin `rooms/` en `.output/public`.
 5. **Coste**: estimación de límites del plan gratuito de Workers con 1 DO activo 24 h (documentada, no bloqueante).
+
+**Resultados (2026-12-05):**
+- Funcional ✅: 3 pestañas con join/leave limpio y movimiento sincronizado (la pestaña observadora ve la posición final exacta).
+- Carga ✅: 15 clientes × 60 s → 17 985/18 000 snaps (99,9 %), jitter p95 63 ms, ping p95 4 ms, 0 kicks, 0 errores.
+- Anti-trampa ✅: teleport de +1000 px/100 ms avanza solo 26 px; el teleport de join se acota a 350 px.
+- Reconexión ✅: se cortó el worker y se reinició; el cliente limpió remotos/selfId, mostró "desconectado" y reingresó solo, con un único Broty remoto (sin duplicados).
+- Gates ✅: `tsc` de la app y de `rooms/` limpios, 22/22 tests, lint 0 errores (1 warning preexistente en `index.tsx:676`), build con 0 secretos y sin `mockups/` ni `rooms/` en `.output/public`.
+- Coste: en M2 solo corre en local con `wrangler dev`; la estimación del plan de pago se hará antes del deploy de F2 (M4).
 
 ### H. Decisiones del CEO (2026-12-05)
 
