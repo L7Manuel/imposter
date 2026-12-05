@@ -107,7 +107,7 @@
   <body>
     <header>
       <div class="brand">IMPOSTER<small>PIXIJS · M1 CONCEPTO</small></div>
-      <div class="hint">Flechas / WASD: mover a tu Impi · E: tareas y sabotajes</div>
+      <div class="hint">Flechas / WASD: mover a tu Broty · E: tareas y sabotajes</div>
     </header>
 
     <div class="stage" id="stage"></div>
@@ -210,8 +210,8 @@
         });
         world.addChild(roomLayer);
 
-        const doors = new PIXI.Graphics();
-        [
+        // Puertas reales (tiles CC0 Kenney): marco de piedra oscura que encaja con las paredes.
+        const DOOR_POS = [
           [240, 336, 44, 8],
           [240, 586, 44, 8],
           [240, 656, 44, 8],
@@ -221,9 +221,29 @@
           [1000, 286, 44, 8],
           [1390, 386, 44, 8],
           [1196, 630, 8, 44],
-        ].forEach(([x, y, w, h]) => {
-          doors.roundRect(x, y, w, h, 3).fill({ color: 0xf59e0b, alpha: 0.85 });
+        ];
+        const doorTexH = await PIXI.Assets.load(
+          "assets/tiles/tinydungeon/Tiles/tile_0047.png",
+        );
+        const doorTexV = await PIXI.Assets.load(
+          "assets/tiles/tinydungeon/Tiles/tile_0045.png",
+        );
+        const doors = new PIXI.Container();
+        const doorFrames = new PIXI.Graphics();
+        DOOR_POS.forEach(([x, y, w, h]) => {
+          doorFrames
+            .roundRect(x - 4, y - 4, w + 8, h + 8, 5)
+            .stroke({ width: 2, color: 0x46587e, alpha: 0.9 });
+          const horizontal = w > h;
+          const s = new PIXI.Sprite(horizontal ? doorTexH : doorTexV);
+          s.anchor.set(0.5);
+          s.position.set(x + w / 2, y + h / 2);
+          s.rotation = horizontal ? Math.PI / 2 : 0;
+          s.scale.set((Math.max(w, h) / 16) * 1.15);
+          s.alpha = 0.95;
+          doors.addChild(s);
         });
+        world.addChild(doorFrames);
         world.addChild(doors);
 
         const taskSpots = [
@@ -281,6 +301,13 @@
           world.addChild(c);
         });
 
+        const rug = new PIXI.Graphics();
+        rug
+          .ellipse(1205, 745, 110, 58)
+          .fill({ color: 0x2a2148, alpha: 0.9 })
+          .stroke({ width: 2, color: 0x4c3f7a });
+        rug.ellipse(1205, 745, 94, 47).stroke({ width: 1, color: 0x6d5ba8, alpha: 0.55 });
+        world.addChild(rug);
         const table = new PIXI.Graphics();
         table
           .ellipse(1205, 745, 78, 38)
@@ -320,14 +347,86 @@
         CORRIDOR_RECTS.forEach((c) => addFloor(c.x + 4, c.y + 4, c.w - 8, c.h - 8, 0x66779c, 0.5));
         world.addChildAt(floorLayer, 1);
 
-        // Sprites reales del personaje Impi (antes "Smeall"): original del CEO,
+        // --- Textura radial reutilizable (glow ambiental, lámparas y viñeta) ---
+        function radialTex(stops) {
+          const c = document.createElement("canvas");
+          c.width = c.height = 256;
+          const ctx = c.getContext("2d");
+          const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+          stops.forEach(([at, color]) => g.addColorStop(at, color));
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 256, 256);
+          return PIXI.Texture.from(c);
+        }
+        const glowTex = radialTex([
+          [0, "rgba(255,255,255,0.9)"],
+          [1, "rgba(255,255,255,0)"],
+        ]);
+
+        // Glow ambiental por habitación: un tinte cálido/frío según su temática (aditivo).
+        const GLOW_TINTS = {
+          CAFETERÍA: 0xffb35c,
+          ENFERMERÍA: 0x6ee7b7,
+          REACTOR: 0xff6b6b,
+          ELÉCTRICA: 0xffe066,
+          COMUNICACIONES: 0x6aa8ff,
+          ALMACÉN: 0xffa06a,
+          LABORATORIO: 0x67e8f9,
+          "SALA DE REUNIONES": 0xb18cff,
+        };
+        const glowLayer = new PIXI.Container();
+        rooms.forEach((r) => {
+          const s = new PIXI.Sprite(glowTex);
+          s.anchor.set(0.5);
+          s.position.set(r.x + r.w / 2, r.y + r.h / 2);
+          s.width = r.w + 100;
+          s.height = r.h + 100;
+          s.tint = GLOW_TINTS[r.label] || 0x8fb3ff;
+          s.alpha = 0.13;
+          s.blendMode = "add";
+          glowLayer.addChild(s);
+        });
+        world.addChildAt(glowLayer, 2);
+
+        // Viñeta de escenario: oscurece los bordes para dar profundidad.
+        const vignette = new PIXI.Sprite(
+          radialTex([
+            [0, "rgba(2,4,10,0)"],
+            [0.62, "rgba(2,4,10,0)"],
+            [1, "rgba(2,4,10,0.55)"],
+          ]),
+        );
+        vignette.width = W;
+        vignette.height = H;
+        app.stage.addChildAt(vignette, 1);
+
+        // Lámparas de pared con parpadeo sutil.
+        const lamps = [];
+        rooms.forEach((r, i) => {
+          const lx = r.x + r.w / 2;
+          const ly = r.y + 5;
+          const glow = new PIXI.Sprite(glowTex);
+          glow.anchor.set(0.5);
+          glow.position.set(lx, ly + 8);
+          glow.width = glow.height = 96;
+          glow.tint = 0xffd88a;
+          glow.alpha = 0.18;
+          glow.blendMode = "add";
+          const fixture = new PIXI.Graphics();
+          fixture.circle(lx, ly, 4).fill(0xffe9a8).stroke({ width: 1, color: 0x8a6d3b });
+          lamps.push({ glow, phase: i * 1.7 });
+          world.addChild(glow);
+          world.addChild(fixture);
+        });
+
+        // Sprites reales del personaje Broty (antes "Impi"/"Smeall"): original del CEO,
         // creado con MiniMax (licencia propia). 15 colores generados localmente
         // desde el PNG rojo: ver tools/recolor.mjs.
         const SPRITE_NAMES = ["yellow", "mint", "violet", "rose", "orange", "blue"];
         const textures = {};
         await Promise.all(
           SPRITE_NAMES.map(async (n) => {
-            textures[n] = await PIXI.Assets.load(`assets/colors/impi-${n}.png`);
+            textures[n] = await PIXI.Assets.load(`assets/colors/broty-${n}.png`);
           }),
         );
 
@@ -372,7 +471,7 @@
         }
 
         // Muebles con tiles CC0 de Kenney (ver KENNEY-TINY-DUNGEON-LICENSE.txt).
-        const FURNITURE_TILES = [54, 55, 56, 69, 70, 71, 82, 89, 90, 91, 92];
+        const FURNITURE_TILES = [54, 55, 56, 69, 70, 71, 82, 89, 90, 91, 92, 94];
         const fTex = {};
         await Promise.all(
           FURNITURE_TILES.map(async (id) => {
@@ -382,12 +481,22 @@
           }),
         );
         const furniture = new PIXI.Container();
-        const put = (id, x, y, scale = 2.2, alpha = 0.95) => {
+        const put = (id, x, y, scale = 2.2, alpha = 0.95, rot = 0) => {
+          if (rot === 0) {
+            const sh = new PIXI.Graphics();
+            sh.ellipse(x + 8 * scale, y + 15 * scale, 8 * scale, 2.6 * scale).fill({
+              color: 0x000000,
+              alpha: 0.28,
+            });
+            furniture.addChild(sh);
+          }
           const s = new PIXI.Sprite(fTex[id]);
           s.scale.set(scale);
           s.alpha = alpha;
           s.position.set(x, y);
+          s.rotation = rot;
           furniture.addChild(s);
+          return s;
         };
         // Cafetería: mesas.
         put(89, 150, 296); put(90, 212, 296); put(89, 274, 296);
@@ -411,6 +520,17 @@
           put(56, r.x + w, r.y + 3, 1.6, 0.85);
           put(56, r.x + 3, r.y + h, 1.6, 0.85);
           put(56, r.x + w, r.y + h, 1.6, 0.85);
+        });
+        // Tuberías en los extremos de los pasillos (tile 94: tubo recto), discretas y oscuras.
+        CORRIDOR_RECTS.forEach(({ x, y, w, h }) => {
+          const tint = 0x55648a;
+          if (w >= h) {
+            put(94, x + 5, y + 2, 2.2, 0.5).tint = tint;
+            put(94, x + w - 40, y + 2, 2.2, 0.5).tint = tint;
+          } else {
+            put(94, x + 37, y + 5, 2.2, 0.5, Math.PI / 2).tint = tint;
+            put(94, x + 37, y + h - 40, 2.2, 0.5, Math.PI / 2).tint = tint;
+          }
         });
         world.addChild(furniture);
 
@@ -438,17 +558,7 @@
 
         // --- Puertas: overlay rojo cuando el sabotaje de puertas está activo ---
         const doorsLock = new PIXI.Graphics();
-        [
-          [240, 336, 44, 8],
-          [240, 586, 44, 8],
-          [240, 656, 44, 8],
-          [426, 380, 8, 44],
-          [426, 700, 8, 44],
-          [620, 286, 44, 8],
-          [1000, 286, 44, 8],
-          [1390, 386, 44, 8],
-          [1196, 630, 8, 44],
-        ].forEach(([x, y, w, h]) => {
+        DOOR_POS.forEach(([x, y, w, h]) => {
           doorsLock.roundRect(x - 2, y - 2, w + 4, h + 4, 3).fill({ color: 0xdc2626, alpha: 0.7 });
         });
         doorsLock.visible = false;
@@ -755,6 +865,12 @@
           });
           sabotagePulse.forEach(({ c, phase }) => {
             c.alpha = 0.75 + Math.sin(t * 3 + phase) * 0.25;
+          });
+
+          // Parpadeo sutil de las lámparas de pared.
+          lamps.forEach(({ glow, phase }) => {
+            glow.alpha =
+              0.17 + Math.sin(t * 11 + phase) * 0.03 + Math.sin(t * 47 + phase * 3) * 0.015;
           });
         });
       })();
