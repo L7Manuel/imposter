@@ -118,13 +118,106 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
    rectángulos + interacción con **E** (tareas → pistas; sabotajes → efectos) + bots que deambulan.
    Solo en `mockups/mapa-2d-pixi/`; hook de depuración `window.__pos()`.
 3. **M2 — Servidor de salas:** Worker `rooms/` con Durable Objects y WebSocket 15 Hz; pruebas de 6–15 jugadores.
+   Diseño técnico detallado en §6.B (propuesto 2026-12-05, a la espera de la aprobación del CEO).
 4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente;
    tareas falsas del impostor con tells (mecánica 2) y mini-juegos temáticos (mecánica 5).
 5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build) y **aprobación explícita del CEO** para desplegar.
 
 ---
 
-## 7. Decisiones pendientes
+## 6.B Diseño técnico M2 — Servidor de salas (propuesta 2026-12-05, pendiente de aprobación del CEO)
+
+### A. Decisiones estructurales
+
+| Decisión | Propuesta | Alternativa descartada | Por qué |
+| :--- | :--- | :--- | :--- |
+| Ubicación del servidor | **Worker separado `rooms/`** con su propio `wrangler.toml` (`imposter-rooms`), en el mismo repo | Meter el DO en el Worker de producción | Aísla la F2 del deploy de la app: `npm run deploy` no toca salas hasta que el CEO apruebe (M4). Escalado y límites independientes. |
+| Transporte | **WebSocket** con mensajes JSON | WebRTC / SSE / polling | Bidireccional, baja latencia, soportado nativo por Durable Objects (incl. hibernación). JSON es trivial de depurar; el volumen por snapshot es ridículamente pequeño. |
+| Tick de servidor | **15 Hz** (snapshot a todos) | 20–30 Hz / eventos puros | Estándar del género; 15 jugadores × ~40 B ≈ 9 KB/s por cliente. Se puede subir sin cambiar protocolo. |
+| Autoridad de movimiento | **Cliente autoritativo con clamp server-side**: el cliente manda posición; el servidor valida velocidad máx. y zona caminable | Simulación completa en servidor | La simulación server-side duplica coste y latencia por poco beneficio en un juego de fiesta. El clamp detecta teleport/hack básico. |
+| Estado de sala | **En memoria del DO**; sin persistencia en M2 | KV por movimiento | KV es lento y caro para 15 Hz. El DO es la unidad de estado; persistir resultados llegará en M3/M4. |
+| Tique de join | **Ticket firmado (HMAC)** emitido por la app principal | Sin auth en M2 → auth después | M2 funciona sin la app (cliente mock), pero el protocolo ya define `hello{ticket}` para que M3 conecte la validación PRO/rol sin romper nada. |
+
+### B. Estructura de archivos (todo dentro de `rooms/`, fuera de `src/` y `public/`)
+
+```
+rooms/
+├── wrangler.toml            # name: imposter-rooms, DO binding ROOM, compat date
+├── package.json             # ws-types propios; scripts: dev / deploy / test
+├── src/
+│   ├── index.ts             # fetch handler: POST /room (crea/obtiene sala), GET /ws?room=XXXX (upgrade)
+│   ├── room-do.ts           # Durable Object: estado de sala, tick 15 Hz, validaciones
+│   ├── protocol.ts          # Tipos de mensajes (C→S y S→C), versionado "v1"
+│   └── map.ts               # Zonas caminables + spawns: FUENTE ÚNICA, misma geometría que el mockup
+└── test/
+    └── load-test.mjs        # 15 clientes ws simultáneos, métricas de jitter/perdida
+```
+
+En desarrollo: `cd rooms && npm run dev` → `ws://localhost:8788/ws?room=XXXX`.
+Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (copia del M1 que sincroniza su Broty), también 100 % local.
+
+### C. Protocolo v1 (JSON, un frame = un mensaje)
+
+**Cliente → servidor**
+
+| Mensaje | Campos | Notas |
+| :--- | :--- | :--- |
+| `hello` | `proto`, `room`, `name`, `color`, `ticket?` | Ticket opcional en M2; obligatorio en M3. |
+| `move` | `seq`, `x`, `y` | Posición ya predicha por el cliente; el servidor clampa. |
+| `ping` | `t` | Medición de latencia. |
+
+**Servidor → cliente**
+
+| Mensaje | Campos | Frecuencia |
+| :--- | :--- | :--- |
+| `welcome` | `selfId`, `players[]`, `tickRate`, `mapHash` | Al conectar |
+| `snap` | `t`, `players: [{id,x,y}]` | 15 Hz |
+| `join` / `leave` | `player` / `id` | Discreto |
+| `pong` | `t` | Respuesta a ping |
+| `kick` | `reason` | Teleport detectado, sala llena, ticket inválido |
+
+### D. Máquina de estados de la sala (Durable Object)
+
+```
+vacio ──join──> lobby ──start (M3)──> playing ──end──> results ─┐
+  ^            │ kick/leave (host, M3)                            │
+  └────────────└────────────── todos salen ──> destroy (5 min) <─┘
+```
+
+- M2 solo implementa `vacio → lobby`: entrar, moverse, salir. La sala se destruye 5 min después de quedar vacía (`ctx.storage.deleteAll` + alarm).
+- El tick 15 Hz corre solo con ≥1 conexión; con 0 conexiones el DO queda libre (sin facturación de CPU).
+
+### E. Validaciones server-side (anti-trampas básicas)
+
+1. **Velocidad**: entre `move` consecutivos, `dist/Δt ≤ 260 px/s` (margen sobre los 190 reales + jitter); exceso → rechazo silencioso o `kick` si persiste.
+2. **Zona caminable**: `canStand(x,y)` contra `rooms/src/map.ts` (misma unión de rectángulos que el mockup); posición inválida → se clampa a la última válida.
+3. **Rate limit**: máx. 60 `move`/s por cliente (el cliente a 60 Hz predice; el servidor solo necesita ~20 Hz, sobra).
+4. **Capacidad**: 15 jugadores; el 16º recibe `kick{sala llena}`.
+5. **Identidad**: `name`/`color` saneados (longitud, charset); colores solo de la paleta de 15 de Broty.
+
+### F. Cliente: predicción e interpolación
+
+- **Self**: movimiento local a 60 fps (igual que M1); se envía `move` a ~20 Hz; el snapshot del servidor se usa solo para corregir deriva (`|server - self| > 24 px` → snap suave).
+- **Otros**: buffer de 2 snapshots (~130 ms de retardo de render) + interpolación lineal; sin extrapolación (si falta dato, se congela el último frame).
+- Esto es lo que evita que los Broty ajenos "den saltos" con latencia media de móvil.
+
+### G. Plan de pruebas de aceptación de M2
+
+1. **Funcional**: 2 pestañas del navegador se ven mutuamente moverse sin saltos; join/leave limpio; reconexión con mismo nombre recupera slot.
+2. **Carga**: `test/load-test.mjs` con 15 clientes durante 60 s → 0 kicks espurios, jitter p95 < 100 ms en local.
+3. **Anti-trampa**: cliente modificado que teleporta → `kick` por velocidad; posición fuera de mapa → clamp.
+4. **Gates**: `tsc`/`lint`/`tests` de la app en verde (M2 no toca `src/`), build sin `rooms/` en `.output/public`.
+5. **Coste**: estimación de límites del plan gratuito de Workers con 1 DO activo 24 h (documentada, no bloqueante).
+
+### H. Preguntas abiertas para el CEO
+
+1. ¿Apruebas el **Worker separado** (`imposter-rooms`) como camino? (recomendado)
+2. ¿Tick **15 Hz** o prefieres 20 Hz desde el inicio? (cambio de una constante)
+3. En M3, ¿la sala 2D **reemplaza la vista actual de la sala online** o conviven (toggle "vista mapa / vista lista")?
+4. ¿Nombre del personaje cerrado en **Broty**? (si vuelve a cambiar, es renombrar assets + docs)
+5. ¿Empezamos M2 con el mapa único de 8 habitaciones, o aprovechamos para definir el formato `map.json` y probar un segundo layout?
+
+---
 
 - Renderer definitivo: **PixiJS v8** (decidido; Canvas 2D como plan B).
 - Personaje definitivo: **Broty** —antes "Impi", ex-"Smeall"— (sprites reales, 15 colores generados localmente; droide, ficha y gomita quedan archivados como referencia).
