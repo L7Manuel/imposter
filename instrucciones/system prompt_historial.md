@@ -42,7 +42,7 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
 
 ## Fase activa: F2 — Mapa 2D (M2 servidor de salas)
 
-La **Fase de Pulido de Interfaz (UI/UX) y QA Visual en Móvil** está cerrada en lo relativo a recorte horizontal, viewport, cabecera y rendimiento de arranque (`v2.0.2`). La F2 arrancó el 2026-12-05: el milestone **M1 (prototipo local)** está completado y verificado; el siguiente paso es **M2 — servidor de salas**: diseñar y construir el Worker `rooms/` con Cloudflare Durable Objects (una instancia por sala) y WebSocket a 15 Hz, con el servidor como única autoridad (posiciones, tareas, sabotajes, votos) y el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor). Referencia de las tareas de pulido UI legacy (mantenidas por si vuelven a activarse):
+La **Fase de Pulido de Interfaz (UI/UX) y QA Visual en Móvil** está cerrada en lo relativo a recorte horizontal, viewport, cabecera y rendimiento de arranque (`v2.0.2`). La F2 arrancó el 2026-12-05: el milestone **M1 (prototipo local)** está completado y verificado; el siguiente paso es **M2 — servidor de salas**: diseñar y construir el Worker `rooms/` con Cloudflare Durable Objects (una instancia por sala) y WebSocket a 20 Hz, con el servidor como única autoridad (posiciones, tareas, sabotajes, votos) y el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor). Referencia de las tareas de pulido UI legacy (mantenidas por si vuelven a activarse):
 
 1. **Auditoría Inicial del Código Base:**
    - Inspecciona la estructura de componentes, estilos globales/CSS, manejo de vistas/pantallas y lógica de estado del juego.

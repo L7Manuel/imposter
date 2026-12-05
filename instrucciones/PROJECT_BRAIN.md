@@ -235,7 +235,7 @@ Desde el 2026-12-05 el repo incluye la **F2: vista 2D de la Sala Online** — na
 2. **Personaje: Broty** (antes "Impi"/"Smeall") — arte original del CEO creado con MiniMax (licencia propia); 15 colores generados localmente por recoloreo determinista (`mockups/mapa-2d-pixi/tools/recolor.mjs`), sin IP de terceros.
 3. **Mecánicas aprobadas** (ver `MAPA_2D.md` §5): las tareas dan pistas de la palabra secreta; el impostor finge tareas con "tells" observables; sin muertes; sabotajes que afectan la información (Luces/Comms/Puertas). Herencia del juego de palabras, no del de supervivencia.
 4. **Hitos:** M0 concepto ✅ · M1 prototipo local PixiJS ✅ · **M2 servidor de salas (Durable Objects + WebSocket) ← SIGUIENTE** · M3 integración con tareas/votación · M4 puerta de producción.
-5. **Arquitectura prevista (M2):** Worker separado `rooms/` con Cloudflare Durable Objects (una instancia por sala), WebSocket a 15 Hz con snapshots + eventos discretos, servidor como única autoridad de posiciones/tareas/sabotajes/votos (mismo modelo de seguridad que `room-server.ts`: la palabra y los índices de impostor/bufón jamás salen del servidor).
+5. **Arquitectura prevista (M2):** Worker separado `rooms/` con Cloudflare Durable Objects (una instancia por sala), WebSocket a 20 Hz con snapshots + eventos discretos, servidor como única autoridad de posiciones/tareas/sabotajes/votos (mismo modelo de seguridad que `room-server.ts`: la palabra y los índices de impostor/bufón jamás salen del servidor).
 
 ---
 

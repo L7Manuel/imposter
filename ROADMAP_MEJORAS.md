@@ -106,6 +106,6 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 - **Mockup local:** [`mockups/mapa-2d/index.html`](./mockups/mapa-2d/index.html) (abrir con doble clic o `npx serve mockups/mapa-2d`).
 - **Plan técnico, assets gratuitos y decisiones pendientes:** [`MAPA_2D.md`](./MAPA_2D.md).
-- **Arquitectura prevista:** Worker `rooms/` con Durable Objects por sala + WebSocket a 15 Hz; el servidor conserva la autoridad de roles, tareas, sabotajes y votos.
+- **Arquitectura prevista:** Worker `rooms/` con Durable Objects por sala + WebSocket a 20 Hz; el servidor conserva la autoridad de roles, tareas, sabotajes y votos.
 - **Renderer: PixiJS v8 elegido (2026-12-05)**; prototipo M1 local en `mockups/mapa-2d-pixi/` y personaje **gomita** elegido.
 - **Regla:** el mockup y toda la documentación del mapa 2D viven fuera de `src/` y `public/`; **no se despliegan** hasta aprobación explícita.
