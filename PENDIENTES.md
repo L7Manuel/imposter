@@ -2,20 +2,11 @@
 
 ---
 
-## 🧭 Estado al cierre de la sesión 2026-12-05 — M2 cerrado
+## 🧭 Estado al cierre de la sesión 2026-12-05 — Cierre del experimento 2D y preservación de Cipher
 
-**Producción:** sin cambios desde el deploy `bbf6e32a-72ca-4a14-8911-70883ccedfab` (v2.1.0).
-**F2 Mapa 2D:** M0 ✅ · M1 ✅ · **M2 ✅** (servidor de salas + cliente de red) · **M3 ← siguiente** (integración con tareas, sabotajes y votación).
-**Entorno de prueba (2026-12-05, aprobado por el CEO):** el juego sigue intacto; se publicó infraestructura aislada para probar el mapa:
-- Servidor: `https://imposter-rooms.manu-07games.workers.dev` (`/health`; WebSocket `wss://.../ws?room=CODIGO`).
-- Cliente: `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO` (2+ pestañas, mismo `room`, distinto `name`/`color`).
-- No hay enlaces desde la app; `mockups/` y `rooms/` siguen fuera de `src/` y `public/`. El pase a producción es M4.
-
-- **Servidor `rooms/`**: Durable Object por sala (migración SQLite, plan gratuito), WebSocket 20 Hz, clamp de velocidad 260 px/s, teleport de join ≤350 px, zona caminable server-side, 15 jugadores.
-- **Cliente `net.html`**: 2–15 Brotys, predicción local + interpolación, join/leave y reconexión limpia (sin duplicados), fallback de código inválido.
-- **Verificación**: 2–3 pestañas sincronizadas; load-test 15 clientes × 60 s (99,9 % snaps, 0 kicks); corte y reinicio del worker → reingreso automático; entorno remoto con movimiento 260→487 visible en la otra pestaña, ping 42 ms y 0 errores; `tsc` raíz y `rooms/` limpios, 22/22 tests, lint 0 errores (1 warning preexistente).
-- **Cómo probar**: local con `cd rooms && npm run dev` + `npx serve mockups/mapa-2d-pixi`, o directo en `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO` (sin instalar nada). Ver `MAPA_2D.md` §1.
-- **⚠️ Seguridad pendiente:** revocar el PAT clásico de GitHub con scope `repo` expuesto en la sesión del 2026-12-05 (termina en `CRmy`, expira 2027-02-07) en https://github.com/settings/tokens. Ya se eliminó de `.git/config` y el remoto quedó sin credenciales embebidas.
+**Producción:** versión `bbf6e32a-72ca-4a14-8911-70883ccedfab` (`v2.1.0`) completamente intacta, limpia y sin modificaciones.
+**Experimento 2D:** Concluido y retirado por decisión del CEO. Los prototipos de mapas y el servidor auxiliar de salas (`rooms/`) han sido descartados y limpiados del working tree para enfocar el desarrollo en la PWA principal.
+**Personaje Preservado:** Los assets originales del nuevo personaje **Cipher** (`Personaje.png` y `personajes assets.png`) han sido guardados de forma segura en `assets/ciphers/` para futuros desarrollos.
 
 ---
 
