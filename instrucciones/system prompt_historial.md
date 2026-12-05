@@ -11,7 +11,7 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
    - El juego ya fue empaquetado y firmado exitosamente como una aplicación nativa de Android mediante **Bubblewrap (Trusted Web Activity - TWA)** con el Package Name `dev.manu07games.imposter` (`minSdkVersion 24`).
    - Los archivos fuente de Android (`android.keystore`, `twa-manifest.json`, `.apk`, `.aab`) están completamente separados fuera de este repositorio web (en `C:\Users\Lermit\Desktop\Imposter-Android`). **NO debes crear ni mezclar archivos de Android/Gradle dentro de este repositorio web.**
    - La app Android ya está instalada y funcionando en dispositivos móviles reales. Gracias a la arquitectura TWA y al Service Worker (Workbox), cualquier cambio desplegado en la web se refleja automáticamente en la app Android instalada sin necesidad de recompilar la APK.
-3. **Estado del Repositorio:** `main` sincronizado con GitHub, versión web `v2.0.3` desplegada en Cloudflare Workers. La documentación operativa vive en `instrucciones/` (`PROJECT_BRAIN.md` y este archivo); la documentación pública está en `README.md`, `ROADMAP_MEJORAS.md` y `SEGURIDAD.md`.
+3. **Estado del Repositorio:** `main` sincronizado con GitHub, versión web `v2.0.3` desplegada en Cloudflare Workers. La documentación operativa vive en `instrucciones/` (`PROJECT_BRAIN.md` y este archivo); la documentación pública está en `README.md`, `ROADMAP_MEJORAS.md` y `SEGURIDAD.md`. La **F2 — Mapa 2D** está en desarrollo local (prototipo M1 completado en `mockups/mapa-2d-pixi/`, personaje original **Broty**); su plan maestro es `MAPA_2D.md` y **no se despliega** sin aprobación explícita del CEO.
 
 ---
 
@@ -34,12 +34,15 @@ Eres un Ingeniero Frontend Senior y Especialista en UI/UX para videojuegos web y
 5. **Modo Rendimiento**: interruptor en Ajustes (`localStorage["impostor-perf"]` → `data-perf="low"` antes del primer paint) que elimina los `backdrop-filter`; confetti limitado y `prefers-reduced-motion` respetado.
 6. **Legibilidad y Kit Premium (2026-11-29)**: interlineado global 1.6, contraste ámbar garantizado en tema claro (excepción .on-dark), volteo 3D y pulso dorado en el escáner, carta de Membresía Fundador compartible por WhatsApp, tickets perforados de invitado, contador real de fundadores en el paywall y splash de arranque con escáner.
 7. **Contenido y operación (2026-11-29)**: categoría Criollo VE (PRO, 50 palabras, 12ª), generador de lotes de cupones VIP en `/ceo → Testers` (validez en KV, 24h a 7 días) y backlog del audit en cero salvo 2 P2 de cosmética.
+8. **F2 — Mapa 2D (2026-12-05, repo-only)**: prototipo M1 con PixiJS v8 en `mockups/mapa-2d-pixi/` — 8 habitaciones, suelos/tiles CC0 Kenney, colisiones por zonas caminables, interacción E (tareas → pistas; sabotajes Luces/Comms/Puertas con efectos reales), bots que deambulan, tell del impostor (J6 finge tareas; detectarlo con E lo revela) y personaje original **Broty** (15 colores por recoloreo local). Siguiente hito: **M2 — servidor de salas con Durable Objects + WebSocket**. Regla de oro: nada de `mockups/` se copia a `public/` ni se despliega.
 
 ---
 
 # FASE ACTUAL Y PASOS A SEGUIR (ROADMAP DE EJECUCIÓN)
 
-La **Fase de Pulido de Interfaz (UI/UX) y QA Visual en Móvil** está cerrada en lo relativo a recorte horizontal, viewport, cabecera y rendimiento de arranque (`v2.0.2`). Lo pendiente es la validación visual en dispositivo real y cualquier ajuste que el CEO reporte sobre capturas. Debes guiar y ejecutar las tareas en el siguiente orden:
+## Fase activa: F2 — Mapa 2D (M2 servidor de salas)
+
+La **Fase de Pulido de Interfaz (UI/UX) y QA Visual en Móvil** está cerrada en lo relativo a recorte horizontal, viewport, cabecera y rendimiento de arranque (`v2.0.2`). La F2 arrancó el 2026-12-05: el milestone **M1 (prototipo local)** está completado y verificado; el siguiente paso es **M2 — servidor de salas**: diseñar y construir el Worker `rooms/` con Cloudflare Durable Objects (una instancia por sala) y WebSocket a 15 Hz, con el servidor como única autoridad (posiciones, tareas, sabotajes, votos) y el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor). Referencia de las tareas de pulido UI legacy (mantenidas por si vuelven a activarse):
 
 1. **Auditoría Inicial del Código Base:**
    - Inspecciona la estructura de componentes, estilos globales/CSS, manejo de vistas/pantallas y lógica de estado del juego.

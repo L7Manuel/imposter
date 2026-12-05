@@ -2,7 +2,8 @@
 
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
-> _Última actualización: 2026-11-29 (`v2.0.3`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Kit Premium de Interfaz completo (3 niveles) + categoría **Criollo VE** (12 categorías, 50 palabras venezolanas, PRO) + **Generador de Lotes de Cupones VIP** en /ceo + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética._
+> _Última actualización: 2026-12-05 (`v2.0.3` en producción sin cambios) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Kit Premium de Interfaz completo (3 niveles) + categoría **Criollo VE** (12 categorías, 50 palabras venezolanas, PRO) + **Generador de Lotes de Cupones VIP** en /ceo + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.  
+> **Novedad de repo (2026-12-05, NO desplegada):** arranca la **F2 — Mapa 2D** (nueva vista de la Sala Online estilo navegación por habitaciones, NO un clon de Among Us). Milestone **M1 completado** como prototipo local en `mockups/mapa-2d-pixi/` (PixiJS v8 + personaje original **Broty** + tiles CC0 Kenney + colisiones + interacción E + tell del impostor). Plan maestro y reglas de no-despliegue en `MAPA_2D.md`._
 
 ---
 
@@ -36,6 +37,11 @@ Toda la aplicación está modularizada en TypeScript estricto y componentes desa
 Imposter/
 ├── bot/
 │   └── index.js                         # 🤖 Bot de Discord "Atlas" (Servidor Node en Render)
+├── mockups/                             # 🧪 PROTOTIPOS LOCALES — NUNCA se despliegan (fuera de src/ y public/)
+│   ├── mapa-2d/                         #    • Mockup SVG interactivo del mapa 2D (referencia archivada)
+│   └── mapa-2d-pixi/                    #    • Prototipo M1 con PixiJS v8 (personaje Broty, tiles CC0 Kenney)
+├── MAPA_2D.md                           # 🗺️ Plan maestro F2: arquitectura, mecánicas, hitos M0–M4 y contrato de no despliegue
+├── PENDIENTES.md                        # 📋 Bitácora de trabajo con bloques completados
 ├── public/                              # 📱 Manifiesto PWA, iconos, offline.html, _headers
 │   └── fonts/                           # 🔤 4 woff2 autoalojados (Bungee + Space Grotesk, 0 Google Fonts)
 ├── src/
@@ -221,7 +227,19 @@ npm run deploy
 
 ---
 
-## 🤖 7. OPERACIÓN DEL BOT ATLAS (RENDER) — GUÍA DE DIAGNÓSTICO
+## 🗺️ 7. F2 — MAPA 2D (RAMA DE DESARROLLO LOCAL, NO DESPLEGADA)
+
+Desde el 2026-12-05 el repo incluye la **F2: vista 2D de la Sala Online** — navegación por habitaciones con PixiJS. Reglas inquebrantables de esta rama:
+
+1. **Contrato de no despliegue:** todo lo de `mockups/` y `MAPA_2D.md` es concepto interno. El build de Vite/TanStack Start solo empaqueta `src/` y `public/`; antes de cada deploy verificar que `.output/public` no contiene `mockups/`. Nada del mapa 2D se publica sin **aprobación explícita del CEO** (hito M4).
+2. **Personaje: Broty** (antes "Impi"/"Smeall") — arte original del CEO creado con MiniMax (licencia propia); 15 colores generados localmente por recoloreo determinista (`mockups/mapa-2d-pixi/tools/recolor.mjs`), sin IP de terceros.
+3. **Mecánicas aprobadas** (ver `MAPA_2D.md` §5): las tareas dan pistas de la palabra secreta; el impostor finge tareas con "tells" observables; sin muertes; sabotajes que afectan la información (Luces/Comms/Puertas). Herencia del juego de palabras, no del de supervivencia.
+4. **Hitos:** M0 concepto ✅ · M1 prototipo local PixiJS ✅ · **M2 servidor de salas (Durable Objects + WebSocket) ← SIGUIENTE** · M3 integración con tareas/votación · M4 puerta de producción.
+5. **Arquitectura prevista (M2):** Worker separado `rooms/` con Cloudflare Durable Objects (una instancia por sala), WebSocket a 15 Hz con snapshots + eventos discretos, servidor como única autoridad de posiciones/tareas/sabotajes/votos (mismo modelo de seguridad que `room-server.ts`: la palabra y los índices de impostor/bufón jamás salen del servidor).
+
+---
+
+## 🤖 8. OPERACIÓN DEL BOT ATLAS (RENDER) — GUÍA DE DIAGNÓSTICO
 
 Atlas (`bot/index.js`, discord.js v14, intents Guilds / GuildMessages / MessageContent / DirectMessages) corre como Web Service en Render. Expone un health-check propio: `GET https://atlas-bot-2xh4.onrender.com` devuelve JSON con `ready`, `guilds`, `initTime`, `lastMessageReceived` y `lastDiscordError`; `POST /api/telemetry` recibe la telemetría de la app.
 
