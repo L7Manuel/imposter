@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const src = path.join(root, "assets", "smeall-red.png");
+const src = path.join(root, "assets", "impi-red.png");
 const outDir = path.join(root, "assets", "colors");
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -118,8 +118,8 @@ for (const [name, cfg] of COLORS) {
     out.data[o + 2] = nb;
     out.data[o + 3] = alpha;
   }
-  fs.writeFileSync(path.join(outDir, `smeall-${name}.png`), PNG.sync.write(out));
-  console.log(`ok smeall-${name}.png`);
+  fs.writeFileSync(path.join(outDir, `impi-${name}.png`), PNG.sync.write(out));
+  console.log(`ok impi-${name}.png`);
 }
 
 // Montaje de verificación (fondo oscuro, 5 columnas).
@@ -134,7 +134,7 @@ for (let i = 0; i < mont.data.length; i += 4) {
   mont.data[i + 3] = 255;
 }
 COLORS.forEach(([name], idx) => {
-  const img = PNG.sync.read(fs.readFileSync(path.join(outDir, `smeall-${name}.png`)));
+  const img = PNG.sync.read(fs.readFileSync(path.join(outDir, `impi-${name}.png`)));
   const cx = (idx % cols) * cell,
     cy = Math.floor(idx / cols) * cell;
   const sc = Math.min(cell / img.width, cell / img.height) * 0.92;
