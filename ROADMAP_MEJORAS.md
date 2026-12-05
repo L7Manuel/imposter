@@ -1,10 +1,10 @@
-# 🚀 Roadmap de Mejoras y Estado del Producto — Imposter (v2.0.3)
+# 🚀 Roadmap de Mejoras y Estado del Producto — Imposter (v2.1.0)
 
-Este documento resume el estado actual de todas las funciones implementadas en **Imposter (`v2.0.3`)** y cómo se estructura la experiencia entre **🟢 Normal (Gratis)** y **👑 Party Pass PRO (Pago)**.
+Este documento resume el estado actual de todas las funciones implementadas en **Imposter (`v2.1.0`)** y cómo se estructura la experiencia entre **🟢 Normal (Gratis)** y **👑 Party Pass PRO (Pago)**.
 
 ---
 
-## 📊 1. Matriz Completa de Funciones Implementadas (`v2.0.3`)
+## 📊 1. Matriz Completa de Funciones Implementadas (`v2.1.0`)
 
 | Función / Característica                                                  |          Nivel           | Estado en Producción |
 | :------------------------------------------------------------------------ | :----------------------: | :------------------: |
@@ -22,7 +22,9 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 | **Generador de Lotes de Cupones VIP desde /ceo (48h a 7 días)**           |     🛡️ **Admin CEO**     |    ✅ **Activo**     |
 | **Rol Especial: El Bufón**                                                |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Eventos Relámpago de Ronda y Ruleta de Retos**                          |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
-| **Creador de Listas Personalizadas**                                      |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
+| **Categorías Oficiales por Actualización (sin creador de listas)**         |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
+| **Aviso de Nueva Versión PWA + Modal de Novedades**                       |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
+| **Franja de Patrocinio Sutil (oculta para PRO)**                          |  🛡️ **Infraestructura**  |    ✅ **Activo**     |
 | **Desbloqueo Provisional Instantáneo al Reportar Pago**                   |  🟢 **Conversión VIP**   |    ✅ **Activo**     |
 | **Auto-Entrega de Pase Fundador (`#001`–`#100`) + 5 Pases Invitado**      |   👑 **Fundador VIP**    |    ✅ **Activo**     |
 | **Ventana de la Corona en 2 Pestañas (`Planes VIP` \| `Canjear Código`)** |     🟢 **UX Móvil**      |    ✅ **Activo**     |
@@ -90,3 +92,20 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 21. **Endpoints administrativos blindados**: token CEO obligatorio en el reset de cupones, el estado de testers, el webhook y los pases de fundador; rate-limit del login CEO por IP real (8 intentos / 15 minutos).
 22. **Salas online seguras (P1-6/P1-7)**: el estado de la sala se filtra por rol (palabra, señuelo, impostores y bufón nunca salen del servidor durante la ronda) y el `hasPro` se valida con un token PRO real emitido por el servidor.
 23. **Legibilidad móvil**: desborde horizontal del modal Multijugador corregido, contraste ámbar garantizado en tema claro, interlineado global 1.6 y descripciones sin recortes.
+
+### ✅ Bloque H: v2.1.0 — Protocolo de Tareas, Avisos y Catálogo Curado (2026-12-05)
+
+32. **Protocolo de Tareas en salas online**: tareas por jugador y medidor grupal (3 tareas con Party Pass PRO), tareas falsas y sabotajes para el impostor (luces, comunicaciones, puertas) y botón de Reunión de Emergencia.
+33. **Aviso de Nueva Versión + Novedades**: el service worker emite `impostor:update-ready` al activarse una versión nueva; el toast ofrece **Recargar / Ahora no** y, tras recargar, el modal de Novedades muestra el changelog una vez por versión (`src/data/changelog.ts`).
+34. **Franja de patrocinio sutil**: espacio de marca sobre **REPARTIR CARTAS** en el paso de Tema, oculto para usuarios PRO; se administra desde `src/data/ads.ts`.
+35. **Catálogo curado**: se retiró el creador de listas personalizadas (y su beneficio PRO). Las categorías oficiales llegan con cada actualización; al primer arranque se limpia `localStorage.impostor-cats`.
+
+---
+
+## 🗺️ Próximo gran hito — Mapa 2D (F2, solo concepto)
+
+- **Mockup local:** [`mockups/mapa-2d/index.html`](./mockups/mapa-2d/index.html) (abrir con doble clic o `npx serve mockups/mapa-2d`).
+- **Plan técnico, assets gratuitos y decisiones pendientes:** [`MAPA_2D.md`](./MAPA_2D.md).
+- **Arquitectura prevista:** Worker `rooms/` con Durable Objects por sala + WebSocket a 15 Hz; el servidor conserva la autoridad de roles, tareas, sabotajes y votos.
+- **Renderer:** pendiente (PixiJS MIT vs Canvas 2D nativo) tras el prototipo M1.
+- **Regla:** el mockup y toda la documentación del mapa 2D viven fuera de `src/` y `public/`; **no se despliegan** hasta aprobación explícita.

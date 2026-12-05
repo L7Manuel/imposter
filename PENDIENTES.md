@@ -207,3 +207,26 @@ Verificado el 2026-11-28:
 - [x] P2-18: Fisher-Yates en lugar de `sort(() => Math.random() - 0.5)`. (resuelto con el Bloque 8)
 - [x] P2-19: quitar `playPop` de cada tecla en `PhaseSetup`. (resuelto con el Bloque 8)
 - [x] P2-20: persistir/acotar telemetría y limpiar el listener `online`. (resuelto con el Bloque 8)
+
+---
+
+## ✅ Bloque 9 — Publicidad sutil, Novedades y retiro de listas personalizadas (HECHO 2026-12-05)
+
+- [x] **Franja de patrocinio** en el paso de Tema, arriba de "REPARTIR CARTAS" (`src/data/ads.ts` + `src/components/AdSlot.tsx`); oculta para usuarios PRO. Cargar anuncios = editar `HOUSE_ADS` (id, título, texto, `active`).
+- [x] **Aviso de actualización PWA**: `register-sw.ts` emite `impostor:update-ready` al cambiar el controller; `UpdateToast` (Recargar / Ahora no) -> al recargar `WhatsNewModal` muestra una vez por versión (`impostor-last-seen-version`) el changelog (`src/data/changelog.ts`).
+- [x] **Retiro de Categorías Personalizadas**: eliminados estados/gestor en Ajustes, botón "Crear lista" del MAZO, fusión en `allCats` y beneficio del paywall. Al montar se limpia `localStorage.impostor-cats`; `sanitizeImportedCategories` y su test se retiraron por quedar sin uso. Las categorías oficiales llegan con cada actualización.
+- [x] Versión `2.1.0` en `package.json` y changelog "Protocolo de Tareas".
+- [x] Gates en verde: `tsc` limpio, lint 0 errores (1 warning preexistente `index.tsx:676`), 22/22 tests, build con 0 secretos en cliente; UI verificada en dev (Ajustes sin gestión de listas, MAZO sin "Crear lista", partida iniciada con Comida).
+
+**Commit:** `4abe191`. **Deploy:** versión `bbf6e32a-72ca-4a14-8911-70883ccedfab` (workers.dev, HTTP 200). La limpieza de `impostor-cats` corre al primer arranque de la versión nueva.
+
+---
+
+## 🗺️ Bloque 10 — Mockup y plan del mapa 2D (concepto, NO desplegado)
+
+- [x] **Mockup interactivo local**: `mockups/mapa-2d/index.html` (vista superior, 8 habitaciones, tareas, sabotajes, mesa de reunión, toggles de capas y movimiento con flechas). Verificado en navegador con `file://`, sin errores de consola.
+- [x] **Plan técnico completo**: `MAPA_2D.md` (arquitectura F2 con Worker `rooms/` + Durable Objects + WebSocket 15 Hz, fuentes CC0 de assets, candidatos de renderer, hitos M0–M4 y decisiones pendientes).
+- [x] **Regla de no despliegue**: el mockup y los documentos viven fuera de `src/` y `public/`; se verificó que `.output/public` no contiene `mockups/` tras el deploy.
+- [x] Documentación actualizada: README y ROADMAP a v2.1.0 (sin listas personalizadas, con avisos de versión y franja de patrocinio).
+
+> El mapa 2D no se integra a la app ni se despliega hasta que el CEO apruebe el renderer y el hito M4.

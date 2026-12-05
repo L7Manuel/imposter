@@ -1,10 +1,10 @@
-# 🎮 Imposter v2.0.3 — Party Game Cyber-Arcade (Presencial & Online)
+# 🎮 Imposter v2.1.0 — Party Game Cyber-Arcade (Presencial & Online)
 
 Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio y engaño. Juega en la misma sala pasando el teléfono (_Pass & Play_) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
 
 ---
 
-## ✨ Características Principales (`v2.0.3`)
+## ✨ Características Principales (`v2.1.0`)
 
 - **🧭 Configuración Fluida en 3 Pasos (_3-Step Cyber-Arcade Wizard_)**:
   - **Paso 1 — Jugadores**: Gestiona de 3 a 15 jugadores con avatares numerados, botón **Mezclar** para orden aleatorio y selector visual de quién inicia la ronda.
@@ -23,7 +23,9 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
   - **3 Gratuitas (Base)**: _Comida, Lugares, Animales_ (150 palabras).
   - **8 Exclusivas (PRO)**: _Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas, Países y Maravillas, Fiesta +18_ (+410 palabras).
   - **🔞 Sección Fiesta +18 (PRO)**: 60 palabras picantes para adultos protegidas con PIN parental personalizable de 4 dígitos.
-  - **✨ Categorías Personalizadas (PRO)**: Crea tus propias listas temáticas directamente desde Configuración.
+  - **🧩 Categorías Oficiales por Actualización**: el catálogo temático llega curado con cada release; se retiró el creador de listas personalizadas para mantener la calidad y la seguridad del contenido.
+  - **📣 Aviso de Nueva Versión + Novedades**: toast PWA con **Recargar / Ahora no** y modal de changelog que se muestra una vez por versión (`src/data/changelog.ts`).
+  - **📢 Franja de Patrocinio Sutil**: espacio de marca sobre **REPARTIR CARTAS**, oculto para usuarios PRO; los anuncios se editan en `src/data/ads.ts`.
 - **🃏 Rol Especial: El Bufón (PRO)**: Un jugador conoce la palabra secreta pero gana en solitario si logra actuar sospechoso y hacer que el grupo lo vote.
 - **⚡ Eventos Relámpago de Ronda y Ruleta de Retos (PRO)**: Modificadores sorpresa para el debate y ruleta de penitencias al finalizar la partida.
 - **👑 Sistema Party Pass PRO, Prueba Gratuita de 1 Ronda & Auto-Entrega de Fundadores**:
@@ -68,7 +70,9 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
 | **Packs PRO Exclusivos (410+ palabras)** | 🔒 Bloqueado                               | ✅ _Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
 | **Categoría Picante Fiesta +18**         | 🔒 Bloqueado                               | ✅ **60 palabras para adultos** (con PIN)                       |
 | **Modos y Roles Especiales**             | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**      |
-| **Listas Personalizadas**                | 🔒 Bloqueado                               | ✅ Creación ilimitada de listas propias                         |
+| **Categorías Oficiales por Actualización** | ✅ Catálogo curado               | ✅ Incluidas                                                    |
+| **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                      | ✅ Incluidos                                                    |
+| **Espacio de Patrocinio**                  | Visible (franja sutil)            | Oculto                                                          |
 | **Salas Online & Código QR**             | ✅ Incluidas                               | ✅ Incluidas                                                    |
 
 ---
@@ -82,7 +86,7 @@ Un juego de fiesta estilo _Spyfall_ y _Among Us_ de deducción social, misterio 
 3. **🔑 Generador y Rotación Dinámica de Llave Maestra en Vivo (Revocación Instantánea)**.
 4. **💾 Bóveda Persistente en Cloudflare KV (`IMPOSTER_KV`) con Sincronización Edge**.
 5. **🕵️ Cero Exposición de Prefijos o Formatos Internos en la Ventana Pública de Canje**.
-6. **🧹 Sanitización Estricta de Packs JSON (`sanitizeImportedCategories`)**.
+6. **🧹 Cero Importación de Categorías Externas (se retiró el parser JSON de listas personalizadas).**
 7. **🌐 Cabeceras HTTP Anti-Clonación (`public/_headers`)**.
 8. **🔞 Anti-Fuerza Bruta en PIN Parental (+18)**.
 9. **🚦 Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pasarela de Pagos**.
