@@ -2,8 +2,9 @@ name = "imposter-rooms"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
 
-# M2: solo desarrollo local ("wrangler dev" en rooms/).
-# El deploy a Cloudflare queda bloqueado hasta la aprobacion explicita del CEO (M4).
+# M2: desarrollo local con "wrangler dev" (puerto 8788) y un entorno de PRUEBA
+# desplegado con aprobación del CEO (2026-12-05): imposter-rooms.manu-07games.workers.dev.
+# La integración en el juego y el pase a producción siguen bloqueados hasta M4.
 
 [dev]
 port = 8788
@@ -14,4 +15,4 @@ class_name = "RoomDO"
 
 [[migrations]]
 tag = "v1"
-new_classes = ["RoomDO"]
+new_sqlite_classes = ["RoomDO"]

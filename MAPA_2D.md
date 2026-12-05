@@ -1,6 +1,6 @@
 # 🗺️ Mapa 2D — Plan técnico y mockup de concepto (F2)
 
-> **Regla de oro:** todo lo descrito aquí es **concepto interno**. Ni el mockup ni este documento se despliegan a producción. El mockup vive en `mockups/`, fuera de `src/` y `public/`; el build de Vite/TanStack Start solo empaqueta esas dos carpetas, por lo que Cloudflare nunca lo recibe.
+> **Regla de oro:** el mapa 2D **no forma parte de producción** hasta el hito M4. El mockup y este documento viven en `mockups/`, fuera de `src/` y `public/`, que es lo único que empaqueta el build de Vite/TanStack Start. Excepción controlada: desde el 2026-12-05 hay un **entorno de prueba aislado** (servidor `imposter-rooms` + cliente `imposter-map-test`) aprobado por el CEO; no se enlaza desde el juego ni sustituye la Sala Online.
 
 ---
 
@@ -14,9 +14,9 @@
   - Personajes originales con selector en vivo: droide ciber, gomita y ficha/ticket (sin cápsula + visor oval + mochila).
 - ✅ **Prototipo M1 con PixiJS** (decisión tomada): [`mockups/mapa-2d-pixi/index.html`](./mockups/mapa-2d-pixi/index.html). Mapa con Graphics y suelos de tiles CC0 (Kenney Tiny Dungeon), sprites reales de **Broty** (antes "Impi", ex-"Smeall"), colisiones por zonas caminables, interacción con **E** (tareas → pistas; sabotajes → Luces/Comms/Puertas con efectos reales), bots que deambulan. Carga PixiJS v8 desde CDN (licencia MIT).
 - ✅ **Personaje definitivo: Broty** (antes "Impi"; bautizado 2026-12-05; arte original creado por el CEO con MiniMax, licencia propia). Los 6 jugadores del prototipo usan sprites reales con transparencia (`mockups/mapa-2d-pixi/assets/colors/`). La colección completa de 15 colores se genera localmente desde el PNG rojo con [`tools/recolor.mjs`](./mockups/mapa-2d-pixi/tools/recolor.mjs) (recoloreo por matiz que preserva carita crema, hoja, ojos y contorno; fondo azul eliminado por keying). La gomita vectorial queda como referencia archivada en el mockup SVG.
-- ✅ **M2 completado (2026-12-05): servidor de salas + cliente de red local.** Worker `rooms/` con Durable Objects (`RoomDO`), WebSocket JSON a **20 Hz**, join/leave/snap/ping/pong, saneamiento de nombre/color, 15 jugadores máx. y anti-trampas server-side (clamp de velocidad 260 px/s, teleport de join ≤350 px, zona caminable). Cliente [`mockups/mapa-2d-pixi/net.html`](./mockups/mapa-2d-pixi/net.html): 2–15 Brotys sincronizados con predicción local + interpolación (100 ms), reconexión automática sin duplicados y código de sala validado. Verificado en local con 2–3 pestañas y load-test de 15 clientes. **No desplegado.**
+- ✅ **M2 completado (2026-12-05): servidor de salas + cliente de red.** Worker `rooms/` con Durable Objects (`RoomDO`), WebSocket JSON a **20 Hz**, join/leave/snap/ping/pong, saneamiento de nombre/color, 15 jugadores máx. y anti-trampas server-side (clamp de velocidad 260 px/s, teleport de join ≤350 px, zona caminable). Cliente [`mockups/mapa-2d-pixi/net.html`](./mockups/mapa-2d-pixi/net.html): 2–15 Brotys sincronizados con predicción local + interpolación (100 ms), reconexión automática sin duplicados y código de sala validado. Verificado en local y en el entorno de prueba (2–3 pestañas, load-test de 15 clientes y movimiento remoto con 42 ms de ping). **Producción intacta:** solo existe el entorno de prueba aislado de §1.1.
 - ✅ Plan de assets gratuitos y arquitectura (este documento).
-- ❌ Nada del mapa 2D está integrado en la app ni publicado.
+- ❌ Nada del mapa 2D está integrado en la app ni enlazado desde el juego. El entorno de prueba es independiente y no aparece en la PWA.
 
 ### Cómo abrir el mockup
 
@@ -25,11 +25,21 @@
 - El prototipo PixiJS necesita internet la primera vez (descarga PixiJS del CDN).
 - **Cliente de red M2 (`net.html`)**: primero `cd rooms && npm run dev` (Worker en `ws://localhost:8788`), luego sirve la carpeta (`npx serve mockups/mapa-2d-pixi`) y abre `http://localhost:3000/net.html?room=CODIGO` en **2+ pestañas** (mismo `room`, distinto `name`/`color`). Se recomienda HTTP en lugar de `file://` porque el WebSocket y los assets necesitan un origen HTTP.
 
+### Entorno de prueba desplegado (2026-12-05)
+
+Autorizado explícitamente por el CEO para validar M2 en dispositivos reales. Es **infraestructura de prueba separada**, no producción:
+
+- **Servidor:** `https://imposter-rooms.manu-07games.workers.dev` (`/health` para diagnóstico; WebSocket en `/ws?room=CODIGO`).
+- **Cliente:** `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO` — abrir en 2+ pestañas o dispositivos con el mismo `room` y distinto `name`/`color`.
+- **Despliegue:** `cd rooms && npm run deploy` (servidor) y `cd rooms && npm run deploy:client` (cliente estático con wrangler 4 y `rooms/client-test.wrangler.jsonc`).
+- **Aislamiento:** no hay enlaces desde la app, no toca `src/` ni `public/` y `npm run deploy` de la app no lo publica. El build de producción sigue sin incluir `mockups/` ni `rooms/`.
+- **Plan gratuito:** el Durable Object usa migración **SQLite** (`new_sqlite_classes`); la migración clásica `new_classes` exige plan pago.
+
 ### Contrato de no despliegue
 
 1. No importar nada de `mockups/` desde `src/`.
 2. No copiar el mockup a `public/` (public sí se publica).
-3. Antes de cada deploy verificar que `.output/public` no contiene `mockups/` (el build actual no lo incluye).
+3. Antes de cada deploy verificar que `.output/public` no contiene `mockups/` ni `rooms/` (el build actual no los incluye). El entorno de prueba se despliega aparte desde `rooms/` y nunca entra al bundle de la app.
 4. La información del mapa 2D (este archivo, `ROADMAP_MEJORAS.md`, `PENDIENTES.md`) es documentación de repositorio; no entra al bundle.
 
 ---
@@ -119,10 +129,10 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
    (Kenney Tiny Dungeon, ver `assets/tiles/KENNEY-TINY-DUNGEON-LICENSE.txt`) + colisiones por unión de
    rectángulos + interacción con **E** (tareas → pistas; sabotajes → efectos) + bots que deambulan.
    Solo en `mockups/mapa-2d-pixi/`; hook de depuración `window.__pos()`.
-3. **M2 — Servidor de salas (hecho 2026-12-05):** Worker `rooms/` con Durable Objects y WebSocket 20 Hz; probado con 6–15 jugadores y cliente visual `net.html` en 2–3 pestañas. Sin desplegar.
+3. **M2 — Servidor de salas + cliente de red (hecho 2026-12-05):** Worker `rooms/` con Durable Objects y WebSocket 20 Hz; probado con 6–15 jugadores y cliente visual `net.html` en 2–3 pestañas. Desplegado **solo como entorno de prueba aislado** (§1.1), no enlazado desde el juego.
 4. **M3 — Integración:** tareas, sabotajes, reuniones y votación sobre el mapa; HUD conectado a la sala existente;
    tareas falsas del impostor con tells (mecánica 2) y mini-juegos temáticos (mecánica 5).
-5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build) y **aprobación explícita del CEO** para desplegar.
+5. **M4 — Puerta de producción:** revisión de seguridad (cero secretos), gates verdes (`tsc`, lint, tests, build), integración del mapa en la vista de Sala Online y **aprobación explícita del CEO** para publicar. Incluye decidir si el cliente de prueba se retira o queda como demo.
 
 ---
 
@@ -132,7 +142,7 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
 
 | Decisión | Propuesta | Alternativa descartada | Por qué |
 | :--- | :--- | :--- | :--- |
-| Ubicación del servidor | **Worker separado `rooms/`** con su propio `wrangler.toml` (`imposter-rooms`), en el mismo repo | Meter el DO en el Worker de producción | Aísla la F2 del deploy de la app: `npm run deploy` no toca salas hasta que el CEO apruebe (M4). Escalado y límites independientes. |
+| Ubicación del servidor | **Worker separado `rooms/`** con su propio `wrangler.toml` (`imposter-rooms`), en el mismo repo | Meter el DO en el Worker de producción | Aísla la F2 del deploy de la app: `npm run deploy` no toca salas y el despliegue de salas es independiente (hoy solo entorno de prueba). Escalado y límites independientes. |
 | Transporte | **WebSocket** con mensajes JSON | WebRTC / SSE / polling | Bidireccional, baja latencia, soportado nativo por Durable Objects (incl. hibernación). JSON es trivial de depurar; el volumen por snapshot es ridículamente pequeño. |
 | Tick de servidor | **20 Hz** (snapshot a todos) — aprobado CEO | 15 Hz / eventos puros | Estándar del género con margen; 15 jugadores × ~40 B ≈ 12 KB/s por cliente. Se sube/baja con una constante. |
 | Autoridad de movimiento | **Cliente autoritativo con clamp server-side**: el cliente manda posición; el servidor valida velocidad máx. y zona caminable | Simulación completa en servidor | La simulación server-side duplica coste y latencia por poco beneficio en un juego de fiesta. El clamp detecta teleport/hack básico. |
@@ -143,8 +153,10 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
 
 ```
 rooms/
-├── wrangler.toml            # name: imposter-rooms, DO binding ROOM, compat date
-├── package.json             # ws-types propios; scripts: dev / deploy / test
+├── wrangler.toml            # name: imposter-rooms, DO binding ROOM, migración SQLite
+├── package.json             # scripts: dev / deploy / deploy:client / test:load
+├── client-test.wrangler.jsonc  # cliente estático de prueba (imposter-map-test)
+├── README.md                # endpoints, desarrollo local y despliegue de prueba
 ├── src/
 │   ├── index.ts             # fetch handler: POST /room (crea/obtiene sala), GET /ws?room=XXXX (upgrade)
 │   ├── room-do.ts           # Durable Object: estado de sala, tick 20 Hz, validaciones
@@ -155,7 +167,7 @@ rooms/
 ```
 
 En desarrollo: `cd rooms && npm run dev` → `ws://localhost:8788/ws?room=XXXX`.
-Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (implementado en M2; sincroniza de 2 a 15 Brotys), también 100 % local.
+Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (implementado en M2; sincroniza de 2 a 15 Brotys). En local es 100 % local; el entorno de prueba desplegado se describe en §1.1.
 
 ### C. Protocolo v1 (JSON, un frame = un mensaje)
 
@@ -218,7 +230,8 @@ vacio ──join──> lobby ──start (M3)──> playing ──end──> r
 - Anti-trampa ✅: teleport de +1000 px/100 ms avanza solo 26 px; el teleport de join se acota a 350 px.
 - Reconexión ✅: se cortó el worker y se reinició; el cliente limpió remotos/selfId, mostró "desconectado" y reingresó solo, con un único Broty remoto (sin duplicados).
 - Gates ✅: `tsc` de la app y de `rooms/` limpios, 22/22 tests, lint 0 errores (1 warning preexistente en `index.tsx:676`), build con 0 secretos y sin `mockups/` ni `rooms/` en `.output/public`.
-- Coste: en M2 solo corre en local con `wrangler dev`; la estimación del plan de pago se hará antes del deploy de F2 (M4).
+- Entorno de prueba ✅: 2 pestañas contra `wss://imposter-rooms.manu-07games.workers.dev` sincronizadas; `Uno` se movió 260 → 487 px y la otra pestaña vio la posición exacta (ping 42 ms, 0 errores de consola). `/health` responde `ok`.
+- Coste: el entorno de prueba corre en el **plan gratuito** con Durable Objects SQLite; la estimación para producción se hará antes de M4.
 
 ### H. Decisiones del CEO (2026-12-05)
 

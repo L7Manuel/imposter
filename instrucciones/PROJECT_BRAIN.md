@@ -3,7 +3,7 @@
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
 > _Última actualización: 2026-12-05 (`v2.1.0` en producción, sin cambios desde el deploy `bbf6e32a`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Kit Premium de Interfaz completo (3 niveles) + categoría **Criollo VE** (12 categorías, 50 palabras venezolanas, PRO) + **Generador de Lotes de Cupones VIP** en /ceo + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.  
-> **Novedad de repo (2026-12-05, NO desplegada):** la **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones, NO un clon de Among Us) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Broty**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y reglas de no-despliegue en `MAPA_2D.md`._
+> **Novedad F2 (2026-12-05, fuera de producción):** la **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones, NO un clon de Among Us) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Broty**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. **Entorno de prueba aislado** (aprobado por el CEO): servidor `https://imposter-rooms.manu-07games.workers.dev` y cliente `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO`; no se enlaza desde el juego. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y contrato de producción (M4) en `MAPA_2D.md`._
 
 ---
 
@@ -37,13 +37,14 @@ Toda la aplicación está modularizada en TypeScript estricto y componentes desa
 Imposter/
 ├── bot/
 │   └── index.js                         # 🤖 Bot de Discord "Atlas" (Servidor Node en Render)
-├── mockups/                             # 🧪 PROTOTIPOS LOCALES — NUNCA se despliegan (fuera de src/ y public/)
+├── mockups/                             # 🧪 PROTOTIPOS LOCALES — no entran al bundle de la app
 │   ├── mapa-2d/                         #    • Mockup SVG interactivo del mapa 2D (referencia archivada)
-│   └── mapa-2d-pixi/                    #    • Prototipo M1 con PixiJS v8 + cliente de red M2 (net.html)
-├── rooms/                               # 🛰️ Worker local M2 — Durable Objects + WebSocket 20 Hz (NO desplegado)
+│   └── mapa-2d-pixi/                    #    • Prototipo M1 PixiJS v8 + cliente de red M2 (net.html)
+├── rooms/                               # 🛰️ Worker M2 — Durable Objects + WebSocket 20 Hz (entorno de prueba aislado)
 │   ├── src/                             #    • index.ts (rutas /health, /room, /ws), room-do.ts, protocol.ts, map.ts
+│   ├── client-test.wrangler.jsonc       #    • Config del cliente estático de prueba (imposter-map-test)
 │   └── test/load-test.mjs               #    • Prueba de carga de 6–15 clientes WebSocket
-├── MAPA_2D.md                           # 🗺️ Plan maestro F2: arquitectura, mecánicas, hitos M0–M4 y contrato de no despliegue
+├── MAPA_2D.md                           # 🗺️ Plan maestro F2: arquitectura, mecánicas, hitos M0–M4 y contrato de producción
 ├── PENDIENTES.md                        # 📋 Bitácora de trabajo con bloques completados
 ├── public/                              # 📱 Manifiesto PWA, iconos, offline.html, _headers
 │   └── fonts/                           # 🔤 4 woff2 autoalojados (Bungee + Space Grotesk, 0 Google Fonts)
@@ -230,17 +231,27 @@ npm run deploy
 
 ---
 
-## 🗺️ 7. F2 — MAPA 2D (RAMA DE DESARROLLO LOCAL, NO DESPLEGADA)
+## 🗺️ 7. F2 — MAPA 2D (DESARROLLO LOCAL + ENTORNO DE PRUEBA AISLADO)
 
-Desde el 2026-12-05 el repo incluye la **F2: vista 2D de la Sala Online** — navegación por habitaciones con PixiJS. Reglas inquebrantables de esta rama:
+Desde el 2026-12-05 el repo incluye la **F2: vista 2D de la Sala Online** — navegación por habitaciones con PixiJS. Reglas de esta rama:
 
-1. **Contrato de no despliegue:** todo lo de `mockups/`, `rooms/` y `MAPA_2D.md` es concepto interno. El build de Vite/TanStack Start solo empaqueta `src/` y `public/`; antes de cada deploy verificar que `.output/public` no contiene `mockups/` ni `rooms/`. Nada del mapa 2D se publica sin **aprobación explícita del CEO** (hito M4).
+1. **Contrato de producción:** todo lo de `mockups/`, `rooms/` y `MAPA_2D.md` vive fuera del bundle. El build de Vite/TanStack Start solo empaqueta `src/` y `public/`; antes de cada deploy verificar que `.output/public` no contiene `mockups/` ni `rooms/`. Nada del mapa 2D se publica **dentro del juego** sin **aprobación explícita del CEO** (hito M4). Excepción autorizada: el **entorno de prueba aislado** del 2026-12-05 (servidor `imposter-rooms` + cliente `imposter-map-test`), que no se enlaza desde la app.
 2. **Personaje: Broty** (antes "Impi"/"Smeall") — arte original del CEO creado con MiniMax (licencia propia); 15 colores generados localmente por recoloreo determinista (`mockups/mapa-2d-pixi/tools/recolor.mjs`), sin IP de terceros.
 3. **Mecánicas aprobadas** (ver `MAPA_2D.md` §5): las tareas dan pistas de la palabra secreta; el impostor finge tareas con "tells" observables; sin muertes; sabotajes que afectan la información (Luces/Comms/Puertas). Herencia del juego de palabras, no del de supervivencia.
-4. **Hitos:** M0 concepto ✅ · M1 prototipo local PixiJS ✅ · **M2 servidor de salas + cliente de red ✅** · **M3 integración con tareas/votación ← SIGUIENTE** · M4 puerta de producción.
-5. **Arquitectura M2 construida:** Worker separado `rooms/` (`imposter-rooms`) con Cloudflare Durable Objects (una instancia por sala), WebSocket JSON a 20 Hz con snapshots + eventos discretos, cliente autoritativo con clamp de velocidad (260 px/s) y validación de zona caminable server-side. `mockups/mapa-2d-pixi/net.html` es el cliente de prueba (2–15 Brotys). En M3 el servidor también decidirá tareas/sabotajes/votos con el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor).
+4. **Hitos:** M0 concepto ✅ · M1 prototipo local PixiJS ✅ · **M2 servidor de salas + cliente de red ✅** (con entorno de prueba aislado) · **M3 integración con tareas/votación ← SIGUIENTE** · M4 puerta de producción.
+5. **Arquitectura M2 construida:** Worker separado `rooms/` (`imposter-rooms`) con Cloudflare Durable Objects (una instancia por sala), WebSocket JSON a 20 Hz con snapshots + eventos discretos, cliente autoritativo con clamp de velocidad (260 px/s) y validación de zona caminable server-side. `mockups/mapa-2d-pixi/net.html` es el cliente de prueba (2–15 Brotys). El entorno de prueba usa la migración **SQLite** de Durable Objects (`new_sqlite_classes`, disponible en el plan gratuito). En M3 el servidor también decidirá tareas/sabotajes/votos con el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor).
 
-### Cómo probar M2 en local (sin desplegar)
+### Cómo probar M2 (local o entorno de prueba)
+
+**Sin instalar nada (entorno de prueba):**
+
+```text
+https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO
+```
+
+Abrir en **2+ pestañas o dispositivos** con el mismo `room` y distinto `name`/`color`. Flechas/WASD para moverse.
+
+**Local:**
 
 ```powershell
 # Terminal 1 — servidor de salas
@@ -254,7 +265,8 @@ npx serve mockups/mapa-2d-pixi
 ```
 
 - El `RoomDO` vive en memoria y se evicta solo al quedar vacío; M2 no persiste nada.
-- `rooms/` tiene su propio `tsconfig` y `wrangler.toml`; el eslint raíz lo ignora. No se despliega (`npm run deploy` de la app no lo toca).
+- `rooms/` tiene su propio `tsconfig` y `wrangler.toml`; el eslint raíz lo ignora. El deploy de la app (`npm run deploy`) no lo toca: el entorno de prueba se despliega aparte con `npm run deploy` (servidor) y `npm run deploy:client` (cliente estático, wrangler 4).
+- El cliente de prueba se sirve con `html_handling: "none"` (`rooms/client-test.wrangler.jsonc`); si Cloudflare redirige `/net.html` → `/net`, las rutas relativas de assets dan 404.
 - Verificación de cierre M2 (2026-12-05) y resultados en `MAPA_2D.md` §6.G.
 
 ---

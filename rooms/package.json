@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:client": "npx wrangler@4 deploy --config client-test.wrangler.jsonc",
     "test:load": "node test/load-test.mjs"
   },
   "devDependencies": {
