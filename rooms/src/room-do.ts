@@ -70,10 +70,7 @@ export class RoomDO extends DurableObject {
     });
   }
 
-  private onMessage(
-    conn: { ws: WebSocket; alive: boolean },
-    raw: string,
-  ): void {
+  private onMessage(conn: { ws: WebSocket; alive: boolean }, raw: string): void {
     const msg = parseClientMsg(raw);
     if (!msg) return;
 

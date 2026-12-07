@@ -9,18 +9,42 @@ const ROOM = "TEST" + Math.floor(Math.random() * 9000 + 1000);
 const N = Number(process.argv[2] ?? 15);
 const DURATION_S = Number(process.argv[3] ?? 60);
 const BROTY_COLORS = [
-  "red", "orange", "yellow", "lime", "green", "mint", "cyan", "blue",
-  "indigo", "violet", "purple", "pink", "rose", "gray", "black",
+  "red",
+  "orange",
+  "yellow",
+  "lime",
+  "green",
+  "mint",
+  "cyan",
+  "blue",
+  "indigo",
+  "violet",
+  "purple",
+  "pink",
+  "rose",
+  "gray",
+  "black",
 ];
 
 // Zonas caminables (copia de src/map.ts): deriva aleatoria validada localmente.
 const RECTS = [
-  [90, 140, 340, 200], [90, 420, 340, 170], [90, 660, 340, 170],
-  [520, 140, 300, 150], [900, 140, 300, 150], [1290, 140, 220, 250],
-  [1290, 450, 220, 160], [900, 660, 610, 170],
-  [430, 200, 90, 56], [820, 200, 80, 56], [1200, 200, 90, 56],
-  [430, 480, 860, 56], [430, 256, 56, 440], [820, 256, 56, 404],
-  [1200, 256, 56, 404], [430, 690, 470, 56], [1194, 610, 96, 56],
+  [90, 140, 340, 200],
+  [90, 420, 340, 170],
+  [90, 660, 340, 170],
+  [520, 140, 300, 150],
+  [900, 140, 300, 150],
+  [1290, 140, 220, 250],
+  [1290, 450, 220, 160],
+  [900, 660, 610, 170],
+  [430, 200, 90, 56],
+  [820, 200, 80, 56],
+  [1200, 200, 90, 56],
+  [430, 480, 860, 56],
+  [430, 256, 56, 440],
+  [820, 256, 56, 404],
+  [1200, 256, 56, 404],
+  [430, 690, 470, 56],
+  [1194, 610, 96, 56],
 ];
 
 function randomPoint() {
@@ -140,6 +164,8 @@ console.log(`snaps totales: ${total} (esperados ~${expected * N})`);
 console.log(`snaps/cliente (media): ${(total / N).toFixed(0)} de ~${expected}`);
 console.log(`jitter p95 entre snaps: ${p95} ms (esperado ~50)`);
 console.log(`latencia ping p95: ${latP95} ms`);
-console.log(`kicks: ${kicks.length}${kicks.length ? " -> " + kicks.map((k) => `#${k.id}:${k.kicks}`).join(", ") : ""}`);
+console.log(
+  `kicks: ${kicks.length}${kicks.length ? " -> " + kicks.map((k) => `#${k.id}:${k.kicks}`).join(", ") : ""}`,
+);
 console.log(`errores ws: ${errors.length}`);
 console.log(`muro: ${(wallMs / 1000).toFixed(1)}s`);

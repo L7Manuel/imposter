@@ -10,10 +10,10 @@ y zona caminable server-side.
 
 ## Endpoints (entorno de prueba)
 
-| Recurso | URL |
-| :--- | :--- |
-| Health | `https://imposter-rooms.manu-07games.workers.dev/health` |
-| WebSocket | `wss://imposter-rooms.manu-07games.workers.dev/ws?room=CODIGO` |
+| Recurso           | URL                                                                       |
+| :---------------- | :------------------------------------------------------------------------ |
+| Health            | `https://imposter-rooms.manu-07games.workers.dev/health`                  |
+| WebSocket         | `wss://imposter-rooms.manu-07games.workers.dev/ws?room=CODIGO`            |
 | Cliente de prueba | `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO` |
 
 Abre el cliente en **2+ pestañas** con el mismo `room` y distinto `name`/`color`.

@@ -8,6 +8,6 @@
     "directory": "../mockups/mapa-2d-pixi",
     // "none" sirve net.html tal cual. Con el valor por defecto Cloudflare
     // redirige /net.html -> /net y las rutas relativas de assets dan 404.
-    "html_handling": "none"
-  }
+    "html_handling": "none",
+  },
 }
