@@ -1,31 +1,100 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  UserPlus,
-  Sparkles,
-  RefreshCw,
-  Copy,
   Check,
-  Send,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  CheckCircle2,
+  Copy,
+  Download,
+  RefreshCw,
   RotateCcw,
+  Search,
+  Send,
+  Sparkles,
   Trash2,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import {
   FounderRecord,
   issueFounderServerFn,
   manageFounderStatusServerFn,
 } from "@/lib/coupon-server";
+import {
+  CeoBadge,
+  CeoButton,
+  CeoConfirmDialog,
+  CeoEmptyState,
+  CeoFeedbackBanner,
+  CeoFilterChip,
+  CeoIconButton,
+  CeoSection,
+  CeoSearchInput,
+  type CeoFeedbackState,
+} from "./ui";
+import { downloadCsv, formatDateShort, timeAgo } from "./ceo-utils";
 
 export interface CeoFoundersTabProps {
   token: string | null;
   founders: FounderRecord[];
   setFounders: React.Dispatch<React.SetStateAction<FounderRecord[]>>;
   isLoadingFounders: boolean;
-  fetchFounders: () => Promise<void>;
+  fetchFounders: (silent?: boolean) => Promise<void>;
   copiedKey: string | null;
   copyToClipboard: (text: string, key: string) => void;
+  onChanged?: () => void;
+}
+
+type FounderFilter = "all" | "active" | "pending";
+type PendingFounderAction = "activate" | "reset" | "delete";
+
+const ACTION_COPY: Record<
+  PendingFounderAction,
+  { title: string; description: string; confirm: string; requireText?: string }
+> = {
+  activate: {
+    title: "Confirmar Pase Fundador",
+    description:
+      "Se marcará como canjeado manualmente. Úsalo solo si verificaste el pago por fuera del panel.",
+    confirm: "Confirmar fundador",
+  },
+  reset: {
+    title: "Liberar Pase Fundador",
+    description: "El código volverá a quedar disponible para que el cliente lo canjee de nuevo.",
+    confirm: "Liberar código",
+  },
+  delete: {
+    title: "Eliminar Fundador",
+    description:
+      "Se borrará el registro y sus 5 pases de invitación. Esta acción no se puede deshacer.",
+    confirm: "Eliminar definitivamente",
+    requireText: "ELIMINAR",
+  },
+};
+
+function buildFounderWhatsAppUrl(code: string, name: string): string {
+  const directUrl = `https://imposter.manu-07games.workers.dev/?code=${code}`;
+  const text = `¡Hola ${name || ""}! Aquí tienes tu Pase Fundador Vitalicio oficial para Imposter.
+
+Código Exclusivo: ${code}
+Actívalo en 1 toque aquí: ${directUrl}
+
+Al abrir el enlace y pulsar "Activar", tendrás acceso ilimitado permanente en tu teléfono y 5 Pases Fiesta de 24h para regalar a tus amigos.
+
+Únete a nuestro canal VIP en Discord:
+https://discord.gg/9W92kXn4kS`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+function buildGuestPassWhatsAppUrl(passCode: string, founderName: string): string {
+  const directUrl = `https://imposter.manu-07games.workers.dev/?code=${passCode}`;
+  const text = `¡Hola! ${founderName || "Un Miembro Fundador"} te acaba de regalar un Pase Fiesta Oficial de 24 Horas para Imposter.
+
+Código de Fiesta: ${passCode}
+Actívalo en 1 toque aquí: ${directUrl}
+
+¡Todo desbloqueado para la fiesta de hoy!`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 export function CeoFoundersTab({
@@ -36,20 +105,53 @@ export function CeoFoundersTab({
   fetchFounders,
   copiedKey,
   copyToClipboard,
+  onChanged,
 }: CeoFoundersTabProps) {
   const [newFounderName, setNewFounderName] = useState("");
   const [issuedFounder, setIssuedFounder] = useState<FounderRecord | null>(null);
   const [expandedFounder, setExpandedFounder] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<FounderFilter>("all");
+  const [feedback, setFeedback] = useState<CeoFeedbackState>(null);
+  const [isIssuing, setIsIssuing] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<{
+    action: PendingFounderAction;
+    founder: FounderRecord;
+  } | null>(null);
 
   const totalFounders = founders.length;
-  const activeFounders = founders.filter((f) => f.redeemedAt !== null).length;
+  const activeFounders = founders.filter((founder) => founder.redeemedAt !== null).length;
+  const pendingFounders = totalFounders - activeFounders;
   const totalGuestPassesUsed = founders.reduce(
-    (acc, f) => acc + f.guestPasses.filter((p) => p.redeemedAt !== null).length,
+    (total, founder) =>
+      total + founder.guestPasses.filter((pass) => pass.redeemedAt !== null).length,
     0,
   );
 
+  const filteredFounders = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return founders.filter((founder) => {
+      const matchesFilter =
+        filter === "all" ||
+        (filter === "active" && founder.redeemedAt !== null) ||
+        (filter === "pending" && founder.redeemedAt === null);
+      const matchesSearch =
+        !term ||
+        founder.name.toLowerCase().includes(term) ||
+        founder.code.toLowerCase().includes(term) ||
+        String(founder.number).includes(term);
+      return matchesFilter && matchesSearch;
+    });
+  }, [founders, filter, search]);
+
   const handleIssueFounder = async () => {
-    if (!token) return;
+    if (!token) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    setIsIssuing(true);
+    setFeedback(null);
     try {
       const trimmedName = newFounderName.trim();
       const res = await issueFounderServerFn({
@@ -59,317 +161,394 @@ export function CeoFoundersTab({
         setIssuedFounder(res.founder);
         setNewFounderName("");
         setFounders((prev) => [...prev, res.founder!]);
+        setFeedback({
+          type: "success",
+          text: `Pase Fundador #${res.founder.number} emitido. Código listo para enviar.`,
+        });
+        onChanged?.();
+      } else {
+        setFeedback({ type: "error", text: res.error || "No se pudo emitir el Pase Fundador." });
       }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al emitir el Pase Fundador." });
+    } finally {
+      setIsIssuing(false);
     }
   };
 
-  const handleManageFounder = async (
-    founderNumber: number,
-    action: "activate" | "reset" | "delete",
-  ) => {
-    if (!token) return;
+  const runFounderAction = async (
+    founder: FounderRecord,
+    action: PendingFounderAction,
+  ): Promise<void> => {
+    if (!token) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    setActionLoading(`${action}-${founder.number}`);
+    setFeedback(null);
     try {
       const res = await manageFounderStatusServerFn({
-        data: { ceoToken: token, founderNumber, action },
+        data: { ceoToken: token, founderNumber: founder.number, action },
       });
       if (res.success && res.founders) {
         setFounders(res.founders);
-        if (action === "delete" && issuedFounder?.number === founderNumber) {
+        if (action === "delete" && issuedFounder?.number === founder.number) {
           setIssuedFounder(null);
         }
+        setFeedback({
+          type: "success",
+          text:
+            action === "delete"
+              ? `Fundador #${founder.number} eliminado.`
+              : action === "activate"
+                ? `Fundador #${founder.number} confirmado.`
+                : `Fundador #${founder.number} liberado para canje.`,
+        });
+        onChanged?.();
+      } else {
+        setFeedback({ type: "error", text: res.error || "No se pudo actualizar el fundador." });
       }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al actualizar el fundador." });
+    } finally {
+      setActionLoading(null);
+      setPendingAction(null);
     }
   };
 
-  const buildFounderWhatsAppUrl = (code: string, name: string) => {
-    const directUrl = `https://imposter.manu-07games.workers.dev/?code=${code}`;
-    const text = `¡Hola ${name || ""}! Aquí tienes tu Pase Fundador Vitalicio oficial para Imposter.
-
-Código Exclusivo: ${code}
-Actívalo en 1 toque aquí: ${directUrl}
-
-Al abrir el enlace y pulsar "Activar", tendrás acceso ilimitado permanente en tu teléfono y 5 Pases Fiesta de 24h para regalar a tus amigos.
-
-Únete a nuestro canal VIP en Discord:
-https://discord.gg/9W92kXn4kS`;
-    return `https://wa.me/?text=${encodeURIComponent(text)}`;
-  };
-
-  const buildGuestPassWhatsAppUrl = (passCode: string, founderName: string) => {
-    const directUrl = `https://imposter.manu-07games.workers.dev/?code=${passCode}`;
-    const text = `¡Hola! ${founderName || "Un Miembro Fundador"} te acaba de regalar un Pase Fiesta Oficial de 24 Horas para Imposter.
-
-Código de Fiesta: ${passCode}
-Actívalo en 1 toque aquí: ${directUrl}
-
-¡Todo desbloqueado para la fiesta de hoy!`;
-    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const handleExport = () => {
+    downloadCsv(
+      `fundadores-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Numero", "Nombre", "Codigo", "Estado", "Emitido", "Canjeado", "Pases usados"],
+      filteredFounders.map((founder) => [
+        founder.number,
+        founder.name,
+        founder.code,
+        founder.redeemedAt ? "Activo" : "Pendiente",
+        new Date(founder.issuedAt).toISOString(),
+        founder.redeemedAt ? new Date(founder.redeemedAt).toISOString() : "",
+        founder.guestPasses.filter((pass) => pass.redeemedAt !== null).length,
+      ]),
+    );
   };
 
   return (
-    <section className="flex flex-col gap-6">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl glass-panel p-4 border border-white/10 flex flex-col justify-between">
+    <section className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl glass-panel border border-white/10 p-4">
           <span className="text-xs text-muted-foreground">Pases Fundador Emitidos</span>
-          <span className="font-display text-3xl text-amber-400 mt-2">{totalFounders}</span>
+          <span className="mt-2 block font-display text-3xl text-amber-400">{totalFounders}</span>
         </div>
-        <div className="rounded-2xl glass-panel p-4 border border-white/10 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground">Fundadores Activos (Canjeados)</span>
-          <span className="font-display text-3xl text-emerald-400 mt-2">{activeFounders}</span>
+        <div className="rounded-2xl glass-panel border border-white/10 p-4">
+          <span className="text-xs text-muted-foreground">Fundadores Activos</span>
+          <span className="mt-2 block font-display text-3xl text-emerald-400">
+            {activeFounders}
+          </span>
+          <span className="text-[11px] text-muted-foreground">{pendingFounders} sin canjear</span>
         </div>
-        <div className="rounded-2xl glass-panel p-4 border border-white/10 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground">Pases de Invitación Canjeados</span>
-          <span className="font-display text-3xl text-blue-400 mt-2">
+        <div className="rounded-2xl glass-panel border border-white/10 p-4">
+          <span className="text-xs text-muted-foreground">Pases de Invitación Usados</span>
+          <span className="mt-2 block font-display text-3xl text-blue-400">
             {totalGuestPassesUsed} / {totalFounders * 5}
           </span>
         </div>
       </div>
 
-      {/* Generador de Pase Fundador */}
-      <div className="rounded-2xl glass-panel p-5 border border-amber-500/30 shadow-xl bg-gradient-to-b from-amber-500/5 to-transparent">
-        <div className="flex items-center gap-2 mb-3">
-          <UserPlus size={18} className="text-amber-400" />
-          <h2 className="font-display text-lg text-amber-400 tracking-wide">
-            EMITIR NUEVO PASE FUNDADOR ($9.80)
-          </h2>
-        </div>
-        <p className="text-xs text-muted-foreground mb-4">
-          Genera un código criptográfico vitalicio y sus 5 pases de anfitrión para enviarlo
-          directamente por WhatsApp.
-        </p>
+      <CeoFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
+      <CeoSection
+        icon={<UserPlus size={16} />}
+        tone="amber"
+        title="EMITIR NUEVO PASE FUNDADOR"
+        subtitle="Genera un código vitalicio y sus 5 pases de invitación para enviarlo por WhatsApp."
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row">
           <input
             type="text"
             placeholder="Nombre del Fundador (ej: Carlos Gómez)"
             value={newFounderName}
-            onChange={(e) => setNewFounderName(e.target.value)}
-            className="flex-1 rounded-xl bg-white/5 border border-white/15 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-amber-400 focus:outline-none"
+            onChange={(event) => setNewFounderName(event.target.value)}
+            className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-amber-400 focus:outline-none"
           />
-          <button
+          <CeoButton
+            variant="primary"
+            icon={<Sparkles size={16} />}
+            loading={isIssuing}
             onClick={handleIssueFounder}
-            className="rounded-xl bg-amber-500 hover:bg-amber-400 px-5 py-2.5 font-semibold text-black transition cursor-pointer text-sm shadow-md active:scale-95 flex items-center justify-center gap-1.5"
+            className="sm:w-auto"
           >
-            <Sparkles size={16} /> Emitir Pase Fundador
-          </button>
+            Emitir Pase Fundador
+          </CeoButton>
         </div>
 
-        {/* Recuadro de código recién emitido */}
-        {issuedFounder && (
-          <div className="mt-4 rounded-xl bg-amber-500/10 border border-amber-500/40 p-4 animate-in fade-in">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        {issuedFounder ? (
+          <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-amber-300">
-                ¡Pase #{issuedFounder.number} emitido para {issuedFounder.name}!
+                Pase #{issuedFounder.number} emitido para {issuedFounder.name}
               </span>
               <div className="flex items-center gap-2">
-                <button
+                <CeoButton
+                  variant="secondary"
+                  size="sm"
+                  icon={
+                    copiedKey === `issued-${issuedFounder.number}` ? (
+                      <Check size={12} className="text-emerald-400" />
+                    ) : (
+                      <Copy size={12} />
+                    )
+                  }
                   onClick={() =>
                     copyToClipboard(issuedFounder.code, `issued-${issuedFounder.number}`)
                   }
-                  className="rounded-lg bg-white/10 hover:bg-white/15 px-2.5 py-1 text-xs text-foreground flex items-center gap-1 transition"
                 >
-                  {copiedKey === `issued-${issuedFounder.number}` ? (
-                    <Check size={12} className="text-emerald-400" />
-                  ) : (
-                    <Copy size={12} />
-                  )}
                   Copiar
-                </button>
+                </CeoButton>
                 <a
                   href={buildFounderWhatsAppUrl(issuedFounder.code, issuedFounder.name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-xs text-white flex items-center gap-1 transition"
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-500"
                 >
                   <Send size={12} /> WhatsApp
                 </a>
               </div>
             </div>
-            <p className="font-mono text-xl font-bold tracking-wider text-amber-400 text-center py-2 bg-black/40 rounded-lg border border-amber-500/20">
+            <p className="rounded-lg border border-amber-500/20 bg-black/40 py-2 text-center font-mono text-xl font-bold tracking-wider text-amber-400">
               {issuedFounder.code}
             </p>
           </div>
-        )}
-      </div>
+        ) : null}
+      </CeoSection>
 
-      {/* Lista de Fundadores */}
-      <div className="rounded-2xl glass-panel p-5 border border-white/10">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-display text-base text-foreground">
-            REGISTRO DE FUNDADORES Y SUS 5 PASES
-          </h3>
-          <button
-            onClick={() => fetchFounders()}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition"
-          >
-            <RefreshCw size={13} className={isLoadingFounders ? "animate-spin" : ""} /> Actualizar
-          </button>
+      <CeoSection
+        icon={<Users size={16} />}
+        tone="amber"
+        title="REGISTRO DE FUNDADORES"
+        subtitle="Busca, filtra y gestiona cada pase y sus invitaciones."
+        action={
+          <div className="flex items-center gap-2">
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<Download size={13} />}
+              onClick={handleExport}
+              disabled={filteredFounders.length === 0}
+            >
+              CSV
+            </CeoButton>
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={13} className={isLoadingFounders ? "animate-spin" : ""} />}
+              onClick={() => fetchFounders()}
+            >
+              Actualizar
+            </CeoButton>
+          </div>
+        }
+      >
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <CeoSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar por nombre, código o número…"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            <CeoFilterChip
+              active={filter === "all"}
+              onClick={() => setFilter("all")}
+              count={totalFounders}
+            >
+              Todos
+            </CeoFilterChip>
+            <CeoFilterChip
+              active={filter === "active"}
+              onClick={() => setFilter("active")}
+              count={activeFounders}
+            >
+              Activos
+            </CeoFilterChip>
+            <CeoFilterChip
+              active={filter === "pending"}
+              onClick={() => setFilter("pending")}
+              count={pendingFounders}
+            >
+              Pendientes
+            </CeoFilterChip>
+          </div>
         </div>
 
         {isLoadingFounders ? (
           <div className="space-y-3 py-2" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="skeleton-gold h-16 w-full" />
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="skeleton-gold h-16 w-full" />
             ))}
           </div>
-        ) : founders.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-6">
-            Aún no has emitido ningún Pase Fundador. Usa el botón de arriba para generar el primero.
-          </p>
+        ) : filteredFounders.length === 0 ? (
+          <CeoEmptyState
+            icon={<Search size={22} />}
+            title={founders.length === 0 ? "Aún no hay fundadores" : "Sin resultados"}
+            text={
+              founders.length === 0
+                ? "Emite el primer Pase Fundador con el formulario de arriba."
+                : "Prueba con otro nombre, código o filtro."
+            }
+          />
         ) : (
           <div className="flex flex-col gap-3">
-            {founders.map((f) => {
-              const usedCount = f.guestPasses.filter((p) => p.redeemedAt !== null).length;
-              const isExpanded = expandedFounder === f.number;
+            {filteredFounders.map((founder) => {
+              const usedCount = founder.guestPasses.filter(
+                (pass) => pass.redeemedAt !== null,
+              ).length;
+              const isExpanded = expandedFounder === founder.number;
 
               return (
                 <div
-                  key={f.number}
+                  key={founder.number}
                   className="rounded-xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-white/20"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 font-display text-lg border border-amber-500/20">
-                        #{f.number}
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 font-display text-lg text-amber-400">
+                        #{founder.number}
                       </div>
                       <div>
-                        <h4 className="font-display text-base text-foreground">{f.name}</h4>
-                        <p className="font-mono text-xs text-amber-400">{f.code}</p>
+                        <h4 className="font-display text-base text-foreground">{founder.name}</h4>
+                        <p className="font-mono text-xs text-amber-400">{founder.code}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Emitido{" "}
+                          {formatDateShort(new Date(founder.issuedAt).toISOString().slice(0, 10))} ·{" "}
+                          {timeAgo(founder.issuedAt)}
+                        </p>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                          f.redeemedAt !== null
-                            ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                            : "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                        }`}
-                      >
-                        {f.redeemedAt !== null ? "Canjeado (Activo)" : "Esperando canje"}
-                      </span>
+                      <CeoBadge tone={founder.redeemedAt ? "emerald" : "amber"}>
+                        {founder.redeemedAt ? "Canjeado (Activo)" : "Esperando canje"}
+                      </CeoBadge>
 
-                      {f.redeemedAt === null ? (
-                        <button
-                          type="button"
-                          onClick={() => handleManageFounder(f.number, "activate")}
-                          title="Confirmar y marcar como activo manualmente"
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold text-emerald-300 transition cursor-pointer"
+                      {founder.redeemedAt === null ? (
+                        <CeoButton
+                          variant="success"
+                          size="sm"
+                          icon={<CheckCircle2 size={12} />}
+                          loading={actionLoading === `activate-${founder.number}`}
+                          onClick={() => setPendingAction({ action: "activate", founder })}
                         >
-                          <CheckCircle2 size={12} /> Confirmar
-                        </button>
+                          Confirmar
+                        </CeoButton>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleManageFounder(f.number, "reset")}
-                          title="Liberar código para que pueda volver a canjearse"
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition cursor-pointer"
+                        <CeoButton
+                          variant="secondary"
+                          size="sm"
+                          icon={<RotateCcw size={12} />}
+                          loading={actionLoading === `reset-${founder.number}`}
+                          onClick={() => setPendingAction({ action: "reset", founder })}
                         >
-                          <RotateCcw size={12} /> Liberar
-                        </button>
+                          Liberar
+                        </CeoButton>
                       )}
 
-                      <span className="text-xs text-muted-foreground bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">
-                        {usedCount}/5 Pases Usados
+                      <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground">
+                        {usedCount}/5 pases
                       </span>
 
-                      <button
-                        onClick={() => copyToClipboard(f.code, `fndr-${f.number}`)}
-                        title="Copiar Código"
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                      <CeoIconButton
+                        label="Copiar código"
+                        onClick={() => copyToClipboard(founder.code, `fndr-${founder.number}`)}
                       >
-                        {copiedKey === `fndr-${f.number}` ? (
+                        {copiedKey === `fndr-${founder.number}` ? (
                           <Check size={14} className="text-emerald-400" />
                         ) : (
                           <Copy size={14} />
                         )}
-                      </button>
+                      </CeoIconButton>
 
                       <a
-                        href={buildFounderWhatsAppUrl(f.code, f.name)}
+                        href={buildFounderWhatsAppUrl(founder.code, founder.name)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Enviar por WhatsApp con enlace directo"
-                        className="p-1.5 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 transition border border-emerald-500/30"
+                        title="Enviar por WhatsApp"
+                        aria-label="Enviar por WhatsApp"
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-400 transition hover:bg-emerald-600/30"
                       >
                         <Send size={14} />
                       </a>
 
-                      <button
-                        type="button"
-                        onClick={() => handleManageFounder(f.number, "delete")}
-                        title="Eliminar este registro de fundador"
-                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition cursor-pointer"
+                      <CeoIconButton
+                        label="Eliminar fundador"
+                        tone="rose"
+                        onClick={() => setPendingAction({ action: "delete", founder })}
                       >
                         <Trash2 size={14} />
-                      </button>
+                      </CeoIconButton>
 
-                      <button
-                        onClick={() => setExpandedFounder(isExpanded ? null : f.number)}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                      <CeoIconButton
+                        label={isExpanded ? "Ocultar pases" : "Ver pases"}
+                        onClick={() => setExpandedFounder(isExpanded ? null : founder.number)}
                       >
                         {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
+                      </CeoIconButton>
                     </div>
                   </div>
 
-                  {/* Expandable 5 Guest Passes Drawer */}
-                  {isExpanded && (
-                    <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2 animate-in fade-in">
+                  {isExpanded ? (
+                    <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-3">
                       <span className="text-[11px] font-semibold text-muted-foreground">
-                        5 Pases de Invitación de 24h de {f.name}:
+                        5 pases de invitación de 24h de {founder.name}:
                       </span>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
-                        {f.guestPasses.map((p) => (
+                      <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {founder.guestPasses.map((pass) => (
                           <div
-                            key={p.passIndex}
-                            className="flex items-center justify-between rounded-lg bg-black/30 border border-white/10 p-2.5 text-xs"
+                            key={pass.passIndex}
+                            className="flex items-center justify-between rounded-lg border border-white/10 bg-black/30 p-2.5 text-xs"
                           >
                             <div>
                               <div className="flex items-center gap-1.5">
                                 <span className="font-display text-muted-foreground">
-                                  Pase #{p.passIndex}:
+                                  Pase #{pass.passIndex}:
                                 </span>
                                 <span className="font-mono font-semibold text-foreground">
-                                  {p.code}
+                                  {pass.code}
                                 </span>
                               </div>
                               <span
-                                className={`text-[10px] font-medium block mt-0.5 ${
-                                  p.redeemedAt !== null ? "text-emerald-400" : "text-amber-400/80"
+                                className={`mt-0.5 block text-[10px] font-medium ${
+                                  pass.redeemedAt !== null
+                                    ? "text-emerald-400"
+                                    : "text-amber-400/80"
                                 }`}
                               >
-                                {p.redeemedAt !== null
-                                  ? `Canjeado (${p.redeemedBy || "Invitado"})`
+                                {pass.redeemedAt !== null
+                                  ? `Canjeado (${pass.redeemedBy || "Invitado"})`
                                   : "Disponible"}
                               </span>
                             </div>
-
                             <div className="flex items-center gap-1">
-                              <button
+                              <CeoIconButton
+                                label="Copiar pase"
                                 onClick={() =>
-                                  copyToClipboard(p.code, `pass-${f.number}-${p.passIndex}`)
+                                  copyToClipboard(
+                                    pass.code,
+                                    `pass-${founder.number}-${pass.passIndex}`,
+                                  )
                                 }
-                                className="p-1 rounded bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition"
                               >
-                                {copiedKey === `pass-${f.number}-${p.passIndex}` ? (
+                                {copiedKey === `pass-${founder.number}-${pass.passIndex}` ? (
                                   <Check size={12} className="text-emerald-400" />
                                 ) : (
                                   <Copy size={12} />
                                 )}
-                              </button>
-
+                              </CeoIconButton>
                               <a
-                                href={buildGuestPassWhatsAppUrl(p.code, f.name)}
+                                href={buildGuestPassWhatsAppUrl(pass.code, founder.name)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1 rounded bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 transition border border-emerald-500/20"
+                                title="Enviar pase por WhatsApp"
+                                aria-label="Enviar pase por WhatsApp"
+                                className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-400 transition hover:bg-emerald-600/30"
                               >
                                 <Send size={12} />
                               </a>
@@ -378,13 +557,42 @@ Actívalo en 1 toque aquí: ${directUrl}
                         ))}
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </CeoSection>
+
+      <CeoConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction ? ACTION_COPY[pendingAction.action].title : ""}
+        description={
+          pendingAction ? (
+            <span>
+              {ACTION_COPY[pendingAction.action].description}
+              <br />
+              <strong className="text-foreground">
+                Fundador #{pendingAction.founder.number} · {pendingAction.founder.name}
+              </strong>
+            </span>
+          ) : null
+        }
+        confirmLabel={pendingAction ? ACTION_COPY[pendingAction.action].confirm : "Confirmar"}
+        requireText={
+          pendingAction?.action === "delete" ? ACTION_COPY.delete.requireText : undefined
+        }
+        loading={Boolean(
+          pendingAction &&
+          actionLoading === `${pendingAction.action}-${pendingAction.founder.number}`,
+        )}
+        onConfirm={() => {
+          if (!pendingAction) return;
+          void runFounderAction(pendingAction.founder, pendingAction.action);
+        }}
+        onClose={() => setPendingAction(null)}
+      />
     </section>
   );
 }

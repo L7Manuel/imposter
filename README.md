@@ -1,6 +1,6 @@
 # 🎮 Imposter v2.1.0 — Party Game Cyber-Arcade (Presencial & Online)
 
-Un juego de fiesta de deducción social, misterio y engaño (*Spyfall*). Juega en la misma sala pasando el teléfono (*Pass & Play*) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
+Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega en la misma sala pasando el teléfono (_Pass & Play_) o a distancia creando una **Sala Online Multijugador** en tiempo real. Escanea tu rol con el sensor biométrico y descubre a los traidores ocultos antes de que sea demasiado tarde.
 
 ---
 
@@ -62,18 +62,18 @@ Un juego de fiesta de deducción social, misterio y engaño (*Spyfall*). Juega e
 
 ## 👑 Comparativa: Versión Normal (Gratis) vs. Party Pass PRO
 
-| Característica                           | 🟢 Normal (Gratis)                         | 👑 Party Pass PRO (Pago)                                        |
-| :--------------------------------------- | :----------------------------------------- | :-------------------------------------------------------------- |
-| **Límite de Jugadores**                  | 3 a 6 jugadores                            | **Hasta 15 jugadores** (Salas grandes)                          |
-| **Prueba Gratuita VIP**                  | **1 Ronda Completa Gratis** con todo PRO   | Acceso ilimitado durante la vigencia del pase                   |
-| **Categorías Base (150 palabras)**       | ✅ Incluidas (_Comida, Lugares, Animales_) | ✅ Incluidas                                                    |
-| **Packs PRO Exclusivos (410+ palabras)** | 🔒 Bloqueado                               | ✅ _Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
-| **Categoría Picante Fiesta +18**         | 🔒 Bloqueado                               | ✅ **60 palabras para adultos** (con PIN)                       |
-| **Modos y Roles Especiales**             | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**      |
-| **Categorías Oficiales por Actualización** | ✅ Catálogo curado               | ✅ Incluidas                                                    |
-| **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                      | ✅ Incluidos                                                    |
-| **Espacio de Patrocinio**                  | Visible (franja sutil)            | Oculto                                                          |
-| **Salas Online & Código QR**             | ✅ Incluidas                               | ✅ Incluidas                                                    |
+| Característica                             | 🟢 Normal (Gratis)                         | 👑 Party Pass PRO (Pago)                                        |
+| :----------------------------------------- | :----------------------------------------- | :-------------------------------------------------------------- |
+| **Límite de Jugadores**                    | 3 a 6 jugadores                            | **Hasta 15 jugadores** (Salas grandes)                          |
+| **Prueba Gratuita VIP**                    | **1 Ronda Completa Gratis** con todo PRO   | Acceso ilimitado durante la vigencia del pase                   |
+| **Categorías Base (150 palabras)**         | ✅ Incluidas (_Comida, Lugares, Animales_) | ✅ Incluidas                                                    |
+| **Packs PRO Exclusivos (410+ palabras)**   | 🔒 Bloqueado                               | ✅ _Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
+| **Categoría Picante Fiesta +18**           | 🔒 Bloqueado                               | ✅ **60 palabras para adultos** (con PIN)                       |
+| **Modos y Roles Especiales**               | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**      |
+| **Categorías Oficiales por Actualización** | ✅ Catálogo curado                         | ✅ Incluidas                                                    |
+| **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                               | ✅ Incluidos                                                    |
+| **Espacio de Patrocinio**                  | Visible (franja sutil)                     | Oculto                                                          |
+| **Salas Online & Código QR**               | ✅ Incluidas                               | ✅ Incluidas                                                    |
 
 ---
 

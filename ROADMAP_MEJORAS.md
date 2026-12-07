@@ -22,7 +22,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 | **Generador de Lotes de Cupones VIP desde /ceo (48h a 7 días)**           |     🛡️ **Admin CEO**     |    ✅ **Activo**     |
 | **Rol Especial: El Bufón**                                                |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Eventos Relámpago de Ronda y Ruleta de Retos**                          |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
-| **Categorías Oficiales por Actualización (sin creador de listas)**         |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
+| **Categorías Oficiales por Actualización (sin creador de listas)**        |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **Aviso de Nueva Versión PWA + Modal de Novedades**                       |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **Franja de Patrocinio Sutil (oculta para PRO)**                          |  🛡️ **Infraestructura**  |    ✅ **Activo**     |
 | **Desbloqueo Provisional Instantáneo al Reportar Pago**                   |  🟢 **Conversión VIP**   |    ✅ **Activo**     |
@@ -95,10 +95,20 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ### ✅ Bloque H: v2.1.0 — Protocolo de Tareas, Avisos y Catálogo Curado (2026-12-05)
 
-32. **Protocolo de Tareas en salas online** *(retirado del código el 2026-12-07, no llegó a producción)*: tareas por jugador y medidor grupal (3 tareas con Party Pass PRO), tareas falsas y sabotajes para el impostor (luces, comunicaciones, puertas) y botón de Reunión de Emergencia.
+32. **Protocolo de Tareas en salas online** _(retirado del código el 2026-12-07, no llegó a producción)_: tareas por jugador y medidor grupal (3 tareas con Party Pass PRO), tareas falsas y sabotajes para el impostor (luces, comunicaciones, puertas) y botón de Reunión de Emergencia.
 33. **Aviso de Nueva Versión + Novedades**: el service worker emite `impostor:update-ready` al activarse una versión nueva; el toast ofrece **Recargar / Ahora no** y, tras recargar, el modal de Novedades muestra el changelog una vez por versión (`src/data/changelog.ts`).
 34. **Franja de patrocinio sutil**: espacio de marca sobre **REPARTIR CARTAS** en el paso de Tema, oculto para usuarios PRO; se administra desde `src/data/ads.ts`.
 35. **Catálogo curado**: se retiró el creador de listas personalizadas (y su beneficio PRO). Las categorías oficiales llegan con cada actualización; al primer arranque se limpia `localStorage.impostor-cats`.
+
+### ✅ Bloque I: Rediseño Integral del Centro de Mando Ejecutivo `/ceo` (2026-12-07)
+
+36. **Arquitectura y Layout Ejecutivo**: Rail lateral responsive en escritorio + pestañas horizontales scrollables en móvil; diseño unificado oscuro/glass (`amber`/`emerald`/`rose`/`blue`).
+37. **Pantalla Resumen**: KPIs en tiempo real de ingresos, pagos pendientes, fundadores activos, tasa de finalización de partidas y conversión de paywall; tarjeta "Requiere tu atención" y tendencia diaria de actividad.
+38. **Cobros y Pagos Avanzados**: Filtros por estado, búsqueda instantánea, totales calculados en USD con respaldo para registros antiguos, validación estricta de configuración y exportación a CSV.
+39. **Gestión de Fundadores**: Emisión guiada de pases vitalicios, acordeón interactivo para consultar los 5 pases de embajador por cada fundador con enlaces directos de WhatsApp y confirmación para acciones destructivas.
+40. **Cupones Dinámicos y de Fábrica**: Generador de lotes personalizados (`VIP-XXXX-NN`), recarga de las 10 ranuras de fábrica, liberación de cupones consumidos y exportación CSV.
+41. **Telemetría y Auditoría Unificada**: Registro persistente en Cloudflare KV de todas las acciones sensibles del CEO (cobros, fundadores, cupones, llave maestra y métricas), con visor temporal y filtros por categoría.
+42. **Seguridad y Bóveda Criptográfica**: Generador y rotación en caliente de la Llave Maestra con SHA-256, desconexión instantánea de sesiones antiguas, respaldo automático en Discord y doble confirmación protegida.
 
 ---
 

@@ -6,14 +6,9 @@ import {
   Ticket,
   BarChart3,
   ArrowLeft,
-  Lock,
-  ShieldCheck,
   KeyRound,
   RefreshCw,
-  Copy,
-  Check,
-  RotateCcw,
-  Sparkles,
+  LayoutDashboard,
 } from "lucide-react";
 import { STORAGE_KEYS } from "@/lib/security";
 import {
@@ -24,8 +19,8 @@ import {
   FounderRecord,
   getPendingPaymentsServerFn,
   getPaymentConfigServerFn,
-  getCouponServerStatusServerFn,
   generateCeoCandidateKeyServerFn,
+  getCeoAdminOverviewServerFn,
 } from "@/lib/coupon-server";
 import { getGlobalMetricsServerFn, GlobalMetrics } from "@/lib/telemetry-server";
 import {
@@ -34,7 +29,18 @@ import {
   PendingPayment,
   sanitizePaymentConfig,
 } from "@/lib/payment-config";
-import { CeoFoundersTab, CeoPaymentsTab, CeoTestersTab, CeoMetricsTab } from "@/components/ceo";
+import type { CeoAuditEntry } from "@/lib/ceo-audit.server";
+import {
+  CeoFoundersTab,
+  CeoPaymentsTab,
+  CeoTestersTab,
+  CeoMetricsTab,
+  CeoOverviewTab,
+  CeoSecurityTab,
+} from "@/components/ceo";
+import { CeoButton } from "@/components/ceo/ui";
+import type { CeoCustomCoupon, CeoTabId } from "@/components/ceo/types";
+import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/ceo")({
   loader: async () => {
@@ -56,8 +62,6 @@ export function CeoPage() {
   const [token, setToken] = useState<string | null>(() => {
     if (loaderData?.token) return loaderData.token;
     if (typeof window !== "undefined") {
-      // Presencia local únicamente: la validez la confirma el servidor
-      // (loader + cada RPC re-valida el token contra la bóveda).
       return localStorage.getItem(STORAGE_KEYS.CEO_TOKEN);
     }
     return null;
@@ -69,13 +73,11 @@ export function CeoPage() {
     }
     return false;
   });
-  const [activeTab, setActiveTab] = useState<
-    "fundadores" | "cobros" | "testers" | "metricas" | "seguridad"
-  >("fundadores");
+  const [activeTab, setActiveTab] = useState<CeoTabId>("resumen");
+
   const [loginInput, setLoginInput] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  // Estado del Generador y Bóveda de Llave Maestra CEO (AAA)
   const [keyVersion, setKeyVersion] = useState<number>(loaderData?.keyVersion ?? 1);
   const [maskedKeyPreview, setMaskedKeyPreview] = useState<string>(
     loaderData?.maskedPreview ?? "CEO-••••-2026 (Fábrica)",
@@ -87,17 +89,15 @@ export function CeoPage() {
   const [hasCopiedCandidate, setHasCopiedCandidate] = useState<boolean>(false);
   const [isRotatingKey, setIsRotatingKey] = useState<boolean>(false);
   const [keyVaultFeedback, setKeyVaultFeedback] = useState<{
-    type: "success" | "error";
+    type: "success" | "error" | "info";
     text: string;
   } | null>(null);
 
-  // Founders state (inicializado desde loader para Cero-Parpadeo)
   const [founders, setFounders] = useState<FounderRecord[]>(
     () => loaderData?.initialFounders ?? [],
   );
   const [isLoadingFounders, setIsLoadingFounders] = useState(false);
 
-  // Payments state (inicializado desde loader para Cero-Parpadeo)
   const [payments, setPayments] = useState<PendingPayment[]>(
     () => loaderData?.initialPayments ?? [],
   );
@@ -106,14 +106,14 @@ export function CeoPage() {
     () => loaderData?.initialPaymentConfig ?? DEFAULT_PAYMENT_CONFIG,
   );
 
-  // Testers state (los códigos VIP se descifran server-side y llegan por el loader)
   const [decryptedCodes, setDecryptedCodes] = useState<string[]>(() => loaderData?.codes ?? []);
   const [couponNames, setCouponNames] = useState<Record<number, string>>({});
   const [usedCoupons, setUsedCoupons] = useState<string[]>(
     () => loaderData?.initialUsedCoupons ?? [],
   );
+  const [customCoupons, setCustomCoupons] = useState<CeoCustomCoupon[]>([]);
+  const [isLoadingCoupons, setIsLoadingCoupons] = useState(false);
 
-  // Metrics state
   const [metrics, setMetrics] = useState<GlobalMetrics>({
     totalRoundsStarted: 0,
     totalRoundsCompleted: 0,
@@ -124,11 +124,54 @@ export function CeoPage() {
     recentEvents: [],
     lastUpdated: Date.now(),
     auditLog: [],
+    history: [],
   });
   const [isLoadingMetrics, setIsLoadingMetrics] = useState(false);
+  const [auditLog, setAuditLog] = useState<CeoAuditEntry[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Auth & Storage Sync en Cliente
+  const refreshOverviewData = useCallback(
+    async (curToken = token, silent = false) => {
+      if (!curToken) return;
+      if (!silent) {
+        setIsLoadingFounders(true);
+        setIsLoadingPayments(true);
+        setIsLoadingMetrics(true);
+        setIsLoadingCoupons(true);
+      }
+      try {
+        const [overviewRes, metricsRes] = await Promise.all([
+          getCeoAdminOverviewServerFn({ data: { ceoToken: curToken } }),
+          getGlobalMetricsServerFn({ data: { ceoToken: curToken } }),
+        ]);
+        if (overviewRes.success) {
+          setFounders(overviewRes.founders);
+          setPayments(overviewRes.payments);
+          setPaymentConfig(overviewRes.paymentConfig);
+          setCustomCoupons(overviewRes.customCoupons);
+          setUsedCoupons(overviewRes.usedCoupons);
+          setAuditLog(overviewRes.auditLog);
+          setKeyVersion(overviewRes.keyMeta.keyVersion);
+          setRotatedAt(overviewRes.keyMeta.rotatedAt);
+          setMaskedKeyPreview(overviewRes.keyMeta.maskedPreview);
+        }
+        if (metricsRes && typeof metricsRes === "object" && "totalRoundsStarted" in metricsRes) {
+          setMetrics(metricsRes as GlobalMetrics);
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!silent) {
+          setIsLoadingFounders(false);
+          setIsLoadingPayments(false);
+          setIsLoadingMetrics(false);
+          setIsLoadingCoupons(false);
+        }
+      }
+    },
+    [token],
+  );
+
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -142,64 +185,34 @@ export function CeoPage() {
     if (stored) {
       setToken(stored);
       setIsAuthorized(true);
-      // Sincronizar Cookie para que los futuros SSR carguen directamente sin parpadeos
       document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=${stored}; path=/; max-age=31536000; SameSite=Lax`;
       if (loaderData?.codes?.length) setDecryptedCodes(loaderData.codes);
     } else if (loaderData?.isAuthorized && loaderData?.token) {
-      // Si el servidor lo autorizó por cookie pero localStorage estaba vacío
       localStorage.setItem(STORAGE_KEYS.CEO_TOKEN, loaderData.token);
       if (loaderData.codes?.length) setDecryptedCodes(loaderData.codes);
     } else if (stored === null && loaderData && !loaderData.isAuthorized) {
-      // Sin token local ni cookie válida: sesión inexistente, nada que revocar.
       setToken(null);
       setIsAuthorized(false);
     }
 
-    if (stored && loaderData && !loaderData.isAuthorized) {
-      // El loader no avaló la sesión (token revocado en otro dispositivo o basura).
-      // Veredicto explícito del servidor con el token del dispositivo antes de revocar,
-      // para no desloguear por un falso negativo del SSR sin cookie.
-      checkCeoAuthServerFn({ data: { clientToken: stored } })
-        .then((srv) => {
-          if (srv.isAuthorized && srv.token) {
-            setToken(srv.token);
-            setIsAuthorized(true);
-            if (srv.codes?.length) setDecryptedCodes(srv.codes);
-          } else {
-            localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
-            document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
-            setToken(null);
-            setIsAuthorized(false);
-          }
-        })
-        .catch(() => {
-          /* sin conexión: cada RPC re-valida de todos modos */
-        });
+    if (stored) {
+      void refreshOverviewData(stored, true);
     }
 
     try {
-      const storedPayConfig = localStorage.getItem(STORAGE_KEYS.PAYMENT_CONFIG);
-      if (storedPayConfig && !loaderData?.isAuthorized) {
-        setPaymentConfig(sanitizePaymentConfig(JSON.parse(storedPayConfig)));
-      }
       const storedNames = localStorage.getItem(STORAGE_KEYS.COUPON_NAMES);
       if (storedNames) setCouponNames(JSON.parse(storedNames));
-      if (!loaderData?.initialUsedCoupons?.length) {
-        const storedUsed = localStorage.getItem(STORAGE_KEYS.USED_COUPONS);
-        if (storedUsed) setUsedCoupons(JSON.parse(storedUsed));
-      }
     } catch {
       /* ignore */
     }
-  }, [loaderData]);
+  }, [loaderData, refreshOverviewData]);
 
-  // Fetch data on active tab
   const fetchFounders = useCallback(
-    async (curToken = token, silent = false) => {
-      if (!curToken) return;
+    async (silent = false) => {
+      if (!token) return;
       if (!silent) setIsLoadingFounders(true);
       try {
-        const res = await getFoundersDataServerFn({ data: { ceoToken: curToken } });
+        const res = await getFoundersDataServerFn({ data: { ceoToken: token } });
         if (res.success && res.founders) {
           setFounders(res.founders);
         }
@@ -213,11 +226,12 @@ export function CeoPage() {
   );
 
   const fetchPayments = useCallback(
-    async (curToken = token, fetchConfig = true, silent = false) => {
-      if (!curToken) return;
+    async (curToken?: string | null, fetchConfig = true, silent = false) => {
+      const tokenToUse = curToken || token;
+      if (!tokenToUse) return;
       if (!silent) setIsLoadingPayments(true);
       try {
-        const res = await getPendingPaymentsServerFn({ data: { ceoToken: curToken } });
+        const res = await getPendingPaymentsServerFn({ data: { ceoToken: tokenToUse } });
         if (res.success && res.payments) {
           setPayments(res.payments);
         }
@@ -267,59 +281,43 @@ export function CeoPage() {
     [token],
   );
 
-  const fetchTesterStatuses = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await getCouponServerStatusServerFn({ data: { ceoToken: token } });
-      if (res && Array.isArray(res.usedCoupons)) {
-        const hashes = res.usedCoupons.map((c: { hash: string }) => c.hash);
-        setUsedCoupons(hashes);
-        if (typeof window !== "undefined") {
-          localStorage.setItem(STORAGE_KEYS.USED_COUPONS, JSON.stringify(hashes));
+  const refreshCustomCoupons = useCallback(
+    async (silent = false) => {
+      if (!token) return;
+      if (!silent) setIsLoadingCoupons(true);
+      try {
+        const overview = await getCeoAdminOverviewServerFn({ data: { ceoToken: token } });
+        if (overview.success) {
+          setCustomCoupons(overview.customCoupons);
+          setUsedCoupons(overview.usedCoupons);
+          setAuditLog(overview.auditLog);
         }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!silent) setIsLoadingCoupons(false);
       }
-    } catch {
-      /* ignore */
-    }
-  }, [token]);
+    },
+    [token],
+  );
 
   useEffect(() => {
     if (!isAuthorized || !token) return;
-    if (activeTab === "fundadores") fetchFounders(token, true);
-    if (activeTab === "cobros") fetchPayments(token, true, true);
-    if (activeTab === "metricas") fetchMetrics(true);
-    if (activeTab === "testers") fetchTesterStatuses();
-  }, [
-    activeTab,
-    isAuthorized,
-    token,
-    fetchFounders,
-    fetchPayments,
-    fetchMetrics,
-    fetchTesterStatuses,
-  ]);
+    void refreshOverviewData(token, true);
+  }, [isAuthorized, token, refreshOverviewData]);
 
-  // Auto-refresh activo para métricas (cada 10s) y cobros (cada 15s)
+  // Polling periódico (cada 15s si la pestaña está activa)
   useEffect(() => {
     if (!isAuthorized || !token) return;
-    if (activeTab === "metricas") {
-      const timer = setInterval(() => {
-        fetchMetrics(true);
-      }, 10000);
-      return () => clearInterval(timer);
-    }
-    if (activeTab === "cobros") {
-      const timer = setInterval(() => {
-        // En el polling periódico, únicamente refrescamos las transferencias pendientes (payments), sin sobrescribir el formulario de configuración
-        fetchPayments(token, false, true);
-      }, 15000);
-      return () => clearInterval(timer);
-    }
-    return undefined;
-  }, [isAuthorized, token, activeTab, fetchMetrics, fetchPayments]);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void refreshOverviewData(token, true);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [isAuthorized, token, refreshOverviewData]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
     setLoginError("");
     try {
       const srv = await verifyCeoLoginServerFn({ data: { rawKey: loginInput } });
@@ -339,7 +337,7 @@ export function CeoPage() {
         if (srv.maskedPreview) setMaskedKeyPreview(srv.maskedPreview);
         if (srv.rotatedAt !== undefined) setRotatedAt(srv.rotatedAt);
         if (srv.codes?.length) setDecryptedCodes(srv.codes);
-        fetchFounders(srv.token);
+        void refreshOverviewData(srv.token);
         return;
       } else if (srv.error) {
         setLoginError(srv.error);
@@ -381,8 +379,9 @@ export function CeoPage() {
         setCandidateMasterKey(res.nextCandidate ?? "");
         setKeyVaultFeedback({
           type: "success",
-          text: `¡Nueva Llave Maestra (${res.normalizedKey}) activada! Otros dispositivos fueron desconectados y se envió copia de respaldo a tu Discord.`,
+          text: `¡Nueva Llave Maestra (${res.normalizedKey}) activada! Otros dispositivos fueron desconectados y se envió respaldo a Discord.`,
         });
+        void refreshOverviewData(res.token, true);
       } else {
         setKeyVaultFeedback({
           type: "error",
@@ -426,6 +425,7 @@ export function CeoPage() {
           type: "success",
           text: "Llave Maestra restaurada al valor original de fábrica.",
         });
+        void refreshOverviewData(res.token, true);
       }
     } catch {
       setKeyVaultFeedback({
@@ -449,17 +449,6 @@ export function CeoPage() {
       localStorage.removeItem("impostor-adult-unlocked");
       localStorage.setItem("impostor-events", "false");
       localStorage.setItem("impostor-jester", "false");
-      try {
-        const savedNames = localStorage.getItem("impostor-names");
-        if (savedNames) {
-          const parsedNames = JSON.parse(savedNames);
-          if (Array.isArray(parsedNames) && parsedNames.length > 6) {
-            localStorage.setItem("impostor-names", JSON.stringify(parsedNames.slice(0, 6)));
-          }
-        }
-      } catch {
-        /* ignore */
-      }
       document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
     }
     setToken(null);
@@ -475,19 +464,18 @@ export function CeoPage() {
     }
   };
 
-  // Pantalla de Login Restringido
   if (!isAuthorized) {
     return (
-      <main className="flex min-h-screen w-full items-center justify-center p-4 bg-background select-none">
-        <div className="w-full max-w-sm rounded-3xl glass-panel p-6 border border-white/10 shadow-2xl text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/20 text-primary border border-primary/30 mb-4">
-            <Lock size={28} />
+      <main className="flex min-h-screen w-full items-center justify-center bg-background p-4 select-none">
+        <div className="w-full max-w-sm rounded-3xl glass-panel border border-white/10 p-6 text-center shadow-2xl">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/20 text-primary">
+            <KeyRound size={28} />
           </div>
-          <h1 className="font-display text-2xl text-primary tracking-wide">
+          <h1 className="font-display text-2xl tracking-wide text-primary">
             TERMINAL EJECUTIVA CEO
           </h1>
-          <p className="text-xs text-muted-foreground mt-1 mb-5">
-            Ingresa tu clave maestra para acceder a la consola de mandos de Imposter.
+          <p className="mt-1 mb-5 text-xs text-muted-foreground">
+            Ingresa tu clave maestra para acceder al Centro de Mando de Imposter.
           </p>
 
           <form onSubmit={handleLogin} className="flex flex-col gap-3">
@@ -495,22 +483,22 @@ export function CeoPage() {
               type="password"
               placeholder="Clave Maestra CEO..."
               value={loginInput}
-              onChange={(e) => setLoginInput(e.target.value)}
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3.5 py-3 text-sm text-center text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+              onChange={(event) => setLoginInput(event.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-3.5 py-3 text-center text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
             />
-            {loginError && <p className="text-xs text-destructive">{loginError}</p>}
+            {loginError ? <p className="text-xs text-destructive">{loginError}</p> : null}
             <button
               type="submit"
-              className="w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground glow-primary transition hover:brightness-110 active:scale-95 cursor-pointer text-sm"
+              className="glow-primary w-full cursor-pointer rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110 active:scale-95"
             >
               Acceder a Terminal
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-white/10">
+          <div className="mt-6 border-t border-white/10 pt-4">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition"
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition hover:text-foreground"
             >
               <ArrowLeft size={13} /> Volver al Juego
             </Link>
@@ -520,17 +508,24 @@ export function CeoPage() {
     );
   }
 
-  const totalFounders = founders.length;
-  const pendingPaymentsCount = payments.filter((p) => p.status === "pending").length;
+  const pendingPaymentsCount = payments.filter((payment) => payment.status === "pending").length;
+
+  const NAV_ITEMS: Array<{ id: CeoTabId; label: string; icon: React.ReactNode; badge?: number }> = [
+    { id: "resumen", label: "Resumen", icon: <LayoutDashboard size={15} /> },
+    { id: "cobros", label: "Cobros", icon: <CreditCard size={15} />, badge: pendingPaymentsCount },
+    { id: "fundadores", label: "Fundadores", icon: <Crown size={15} />, badge: founders.length },
+    { id: "cupones", label: "Cupones", icon: <Ticket size={15} /> },
+    { id: "metricas", label: "Métricas", icon: <BarChart3 size={15} /> },
+    { id: "seguridad", label: "Seguridad", icon: <KeyRound size={15} /> },
+  ];
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-4xl p-4 sm:p-6 select-none">
-      {/* Top Bar */}
+    <main className="mx-auto min-h-screen w-full max-w-7xl p-4 sm:p-6 select-none">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-muted-foreground hover:text-foreground transition cursor-pointer"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
             title="Volver al juego"
           >
             <ArrowLeft size={16} />
@@ -538,12 +533,12 @@ export function CeoPage() {
           <div>
             <div className="flex items-center gap-2">
               <Crown size={20} className="text-amber-400" />
-              <h1 className="font-display text-2xl text-amber-400 tracking-wider">
-                PANEL EJECUTIVO CEO
+              <h1 className="font-display text-2xl tracking-wider text-amber-400">
+                CENTRO DE MANDO EJECUTIVO
               </h1>
             </div>
             <p className="text-xs text-muted-foreground">
-              Centro de operaciones, cobros y monetización
+              Operaciones, finanzas, bóveda y telemetría de Imposter
             </p>
           </div>
         </div>
@@ -551,319 +546,155 @@ export function CeoPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-white/10 transition"
+            className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
           >
             Ir a Jugar
           </Link>
-          <button
-            onClick={handleLogout}
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition cursor-pointer"
-          >
+          <CeoButton variant="danger" size="sm" onClick={handleLogout}>
             Salir Modo CEO
-          </button>
+          </CeoButton>
         </div>
       </header>
 
-      {/* Tabs Navigation */}
-      <nav className="mb-6 grid grid-cols-2 sm:grid-cols-5 gap-2">
-        <button
-          onClick={() => setActiveTab("fundadores")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-semibold transition cursor-pointer ${
-            activeTab === "fundadores"
-              ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg"
-              : "bg-white/5 border border-white/10 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Crown size={15} />
-          <span>Fundadores ({totalFounders})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("cobros")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-semibold transition cursor-pointer ${
-            activeTab === "cobros"
-              ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg"
-              : "bg-white/5 border border-white/10 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <CreditCard size={15} />
-          <span>Cobros</span>
-          {pendingPaymentsCount > 0 && (
-            <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-bold text-black">
-              {pendingPaymentsCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab("testers")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-semibold transition cursor-pointer ${
-            activeTab === "testers"
-              ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg"
-              : "bg-white/5 border border-white/10 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Ticket size={15} />
-          <span>Testers (10)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("metricas")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-semibold transition cursor-pointer ${
-            activeTab === "metricas"
-              ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg"
-              : "bg-white/5 border border-white/10 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <BarChart3 size={15} />
-          <span>Métricas</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("seguridad")}
-          className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-semibold transition cursor-pointer ${
-            activeTab === "seguridad"
-              ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 shadow-lg"
-              : "bg-white/5 border border-white/10 text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <KeyRound size={15} />
-          <span>Llave CEO</span>
-        </button>
-      </nav>
-
-      {/* TABS CONTENT */}
-      {activeTab === "fundadores" && (
-        <CeoFoundersTab
-          token={token}
-          founders={founders}
-          setFounders={setFounders}
-          isLoadingFounders={isLoadingFounders}
-          fetchFounders={fetchFounders}
-          copiedKey={copiedKey}
-          copyToClipboard={copyToClipboard}
-        />
-      )}
-
-      {activeTab === "cobros" && (
-        <CeoPaymentsTab
-          token={token}
-          payments={payments}
-          setPayments={setPayments}
-          isLoadingPayments={isLoadingPayments}
-          fetchPayments={fetchPayments}
-          paymentConfig={paymentConfig}
-          setPaymentConfig={setPaymentConfig}
-        />
-      )}
-
-      {activeTab === "testers" && (
-        <CeoTestersTab
-          token={token}
-          decryptedCodes={decryptedCodes}
-          usedCoupons={usedCoupons}
-          couponNames={couponNames}
-          setCouponNames={setCouponNames}
-          fetchTesterStatuses={fetchTesterStatuses}
-          copiedKey={copiedKey}
-          copyToClipboard={copyToClipboard}
-        />
-      )}
-
-      {activeTab === "metricas" && (
-        <CeoMetricsTab
-          token={token}
-          metrics={metrics}
-          isLoadingMetrics={isLoadingMetrics}
-          fetchMetrics={fetchMetrics}
-        />
-      )}
-
-      {activeTab === "seguridad" && (
-        <section className="flex flex-col gap-6 animate-in fade-in duration-200">
-          {/* Estado Actual de la Bóveda Criptográfica */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-2xl glass-panel p-4 border border-emerald-500/30 bg-emerald-500/[0.04]">
-              <span className="text-xs text-muted-foreground block">Estado de Bóveda CEO</span>
-              <div className="mt-2 flex items-center gap-2">
-                <ShieldCheck size={20} className="text-emerald-400" />
-                <span className="font-display text-xl text-emerald-400 tracking-wide">
-                  BLINDAJE ACTIVO
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        <aside className="flex flex-row gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={cn(
+                  "flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold transition cursor-pointer lg:w-full",
+                  isActive
+                    ? "border border-amber-400/40 bg-amber-500/25 text-amber-300 shadow-lg"
+                    : "border border-white/10 bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  {item.icon}
+                  <span>{item.label}</span>
                 </span>
-              </div>
-              <span className="text-[11px] text-muted-foreground mt-1 block">
-                Versión de seguridad: <strong className="text-foreground">v{keyVersion}.0</strong>
-              </span>
-            </div>
-
-            <div className="rounded-2xl glass-panel p-4 border border-white/10">
-              <span className="text-xs text-muted-foreground block">Llave Maestra en Vigor</span>
-              <span className="font-mono text-lg font-bold text-amber-300 mt-2 block">
-                {maskedKeyPreview}
-              </span>
-              <span className="text-[11px] text-muted-foreground mt-1 block">
-                {rotatedAt
-                  ? `Rotada: ${new Date(rotatedAt).toLocaleTimeString()}`
-                  : "Configuración inicial"}
-              </span>
-            </div>
-
-            <div className="rounded-2xl glass-panel p-4 border border-white/10">
-              <span className="text-xs text-muted-foreground block">Bóveda de 10 Cupones VIP</span>
-              <span className="font-display text-xl text-primary mt-2 block">
-                {decryptedCodes.length} / 10 Descifrados
-              </span>
-              <span className="text-[11px] text-muted-foreground mt-1 block">
-                Aislada contra rotación de clave
-              </span>
-            </div>
-          </div>
-
-          {/* Generador Táctico AAA de Llave Maestra CEO */}
-          <div className="rounded-3xl glass-panel p-6 border-2 border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-background to-emerald-500/5 shadow-2xl space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-300 shadow-lg">
-                  <KeyRound size={24} />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                    Rotación Criptográfica SHA-256 en Caliente
+                {typeof item.badge === "number" && item.badge > 0 ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                      isActive ? "bg-amber-400 text-slate-950" : "bg-amber-500/20 text-amber-300",
+                    )}
+                  >
+                    {item.badge}
                   </span>
-                  <h2 className="font-display text-2xl text-foreground tracking-wide">
-                    GENERADOR DE LLAVE MAESTRA CEO
-                  </h2>
-                </div>
-              </div>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[11px] font-bold text-emerald-300">
-                Respaldo automático en Discord
-              </span>
-            </div>
-
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Genera una nueva Llave Maestra firmada o escribe una personalizada. Al activarla,{" "}
-              <strong className="text-foreground">
-                tu sesión actual se actualiza sin interrupción
-              </strong>
-              , cualquier otro teléfono con la llave anterior queda desconectado al instante, y el
-              bot Atlas envía una copia de seguridad a tu canal privado de Discord.
-            </p>
-
-            {/* Visor Táctico de la Nueva Llave */}
-            <div className="rounded-2xl bg-black/50 border border-amber-400/30 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                  Nueva Llave Maestra Candidata
-                </label>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    // La firma de llaves candidatas ocurre server-side (P0-2).
-                    setHasCopiedCandidate(false);
-                    setKeyVaultFeedback(null);
-                    try {
-                      const res = await generateCeoCandidateKeyServerFn({
-                        data: { ceoToken: token ?? undefined },
-                      });
-                      if (res.success && res.key) {
-                        setCandidateMasterKey(res.key);
-                      } else {
-                        setKeyVaultFeedback({
-                          type: "error",
-                          text: res.error || "No se pudo generar una llave candidata.",
-                        });
-                      }
-                    } catch {
-                      setKeyVaultFeedback({
-                        type: "error",
-                        text: "Error de red al generar la llave candidata.",
-                      });
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-3 py-1 text-xs font-bold text-amber-300 transition cursor-pointer"
-                >
-                  <RefreshCw size={12} /> Generar Otra Llave
-                </button>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="text"
-                  value={candidateMasterKey}
-                  onChange={(e) => {
-                    setCandidateMasterKey(e.target.value.toUpperCase());
-                    setHasCopiedCandidate(false);
-                  }}
-                  placeholder="CEO-XXXX-YYYY"
-                  maxLength={32}
-                  className="flex-1 rounded-xl bg-white/5 border border-white/15 px-4 py-3 text-center font-mono text-xl font-extrabold tracking-widest text-amber-300 focus:border-amber-400 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    copyToClipboard(candidateMasterKey, "candidate-ceo-key");
-                    setHasCopiedCandidate(true);
-                  }}
-                  className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold transition cursor-pointer ${
-                    copiedKey === "candidate-ceo-key" || hasCopiedCandidate
-                      ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-300"
-                      : "bg-white/10 hover:bg-white/15 border border-white/15 text-foreground"
-                  }`}
-                >
-                  {copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? (
-                    <>
-                      <Check size={15} /> ¡Llave Copiada!
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={15} /> 1. Copiar Llave
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {keyVaultFeedback && (
-              <div
-                className={`rounded-2xl p-3.5 text-xs font-medium border ${
-                  keyVaultFeedback.type === "success"
-                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
-                    : "bg-rose-500/15 border-rose-500/30 text-rose-300"
-                }`}
-              >
-                {keyVaultFeedback.text}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                disabled={isRotatingKey || candidateMasterKey.trim().length < 6}
-                onClick={handleActivateNewMasterKey}
-                className="w-full sm:w-auto flex-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-400 hover:bg-amber-300 py-3.5 px-6 text-sm font-extrabold text-slate-950 shadow-[0_0_25px_rgba(251,191,36,0.35)] transition active:scale-95 disabled:opacity-40 cursor-pointer"
-              >
-                <Sparkles size={16} />
-                <span>
-                  {isRotatingKey
-                    ? "Rotando y Blindando..."
-                    : "2. Activar Nueva Llave y Revocar Anterior"}
-                </span>
+                ) : null}
               </button>
+            );
+          })}
+        </aside>
 
-              <button
-                type="button"
-                disabled={isRotatingKey}
-                onClick={handleResetFactoryMasterKey}
-                className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 py-3.5 px-4 text-xs font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer"
-                title="Volver a la clave original de fábrica"
-              >
-                <RotateCcw size={14} />
-                <span>Restaurar Llave de Fábrica</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
+        <div className="min-w-0 flex-1">
+          {activeTab === "resumen" && (
+            <CeoOverviewTab
+              metrics={metrics}
+              payments={payments}
+              founders={founders}
+              customCoupons={customCoupons}
+              usedCoupons={usedCoupons}
+              auditLog={auditLog}
+              keyMeta={{ keyVersion, rotatedAt, maskedPreview: maskedKeyPreview }}
+              isLoading={isLoadingFounders || isLoadingPayments || isLoadingMetrics}
+              onRefresh={() => void refreshOverviewData(token, false)}
+              onNavigate={(tab: CeoTabId) => setActiveTab(tab)}
+            />
+          )}
+
+          {activeTab === "fundadores" && (
+            <CeoFoundersTab
+              token={token}
+              founders={founders}
+              setFounders={setFounders}
+              isLoadingFounders={isLoadingFounders}
+              fetchFounders={fetchFounders}
+              copiedKey={copiedKey}
+              copyToClipboard={copyToClipboard}
+              onChanged={() => void refreshOverviewData(token, true)}
+            />
+          )}
+
+          {activeTab === "cobros" && (
+            <CeoPaymentsTab
+              token={token}
+              payments={payments}
+              setPayments={setPayments}
+              isLoadingPayments={isLoadingPayments}
+              fetchPayments={fetchPayments}
+              paymentConfig={paymentConfig}
+              setPaymentConfig={setPaymentConfig}
+              onChanged={() => void refreshOverviewData(token, true)}
+            />
+          )}
+
+          {activeTab === "cupones" && (
+            <CeoTestersTab
+              token={token}
+              decryptedCodes={decryptedCodes}
+              usedCoupons={usedCoupons}
+              couponNames={couponNames}
+              setCouponNames={setCouponNames}
+              fetchTesterStatuses={async () => {
+                await fetchPayments(token, false, true);
+              }}
+              copiedKey={copiedKey}
+              copyToClipboard={copyToClipboard}
+              customCoupons={customCoupons}
+              isLoadingCoupons={isLoadingCoupons}
+              refreshCoupons={refreshCustomCoupons}
+              onChanged={() => void refreshOverviewData(token, true)}
+            />
+          )}
+
+          {activeTab === "metricas" && (
+            <CeoMetricsTab
+              token={token}
+              metrics={metrics}
+              isLoadingMetrics={isLoadingMetrics}
+              fetchMetrics={fetchMetrics}
+            />
+          )}
+
+          {activeTab === "seguridad" && (
+            <CeoSecurityTab
+              token={token}
+              keyVersion={keyVersion}
+              maskedKeyPreview={maskedKeyPreview}
+              rotatedAt={rotatedAt}
+              decryptedCodes={decryptedCodes}
+              candidateMasterKey={candidateMasterKey}
+              setCandidateMasterKey={setCandidateMasterKey}
+              hasCopiedCandidate={hasCopiedCandidate}
+              setHasCopiedCandidate={setHasCopiedCandidate}
+              isRotatingKey={isRotatingKey}
+              keyVaultFeedback={keyVaultFeedback}
+              setKeyVaultFeedback={setKeyVaultFeedback}
+              copiedKey={copiedKey}
+              copyToClipboard={copyToClipboard}
+              auditLog={auditLog}
+              onGenerateCandidate={async () => {
+                try {
+                  const res = await generateCeoCandidateKeyServerFn({
+                    data: { ceoToken: token ?? undefined },
+                  });
+                  if (res.success && res.key) setCandidateMasterKey(res.key);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              onActivate={handleActivateNewMasterKey}
+              onResetFactory={handleResetFactoryMasterKey}
+              onLogout={handleLogout}
+            />
+          )}
+        </div>
+      </div>
     </main>
   );
 }

@@ -46,16 +46,16 @@ Autorizado explícitamente por el CEO para validar M2 en dispositivos reales. Es
 
 ## 2. Arquitectura prevista (F2)
 
-| Pieza | Propuesta |
-| :--- | :--- |
-| Servidor de partida | Worker separado `rooms/` con **Durable Objects** (una instancia por sala). |
-| Transporte | WebSocket a **20 Hz** con snapshots + eventos discretos (tarea completada, sabotaje, reunión, voto). |
-| Autoridad | El servidor decide posiciones válidas, tareas, sabotajes y votos; el cliente solo predice su propio movimiento. |
-| Seguridad | Reutilizar el modelo actual: el rol y la palabra nunca salen completos para todos; índices de impostores y bufón permanecen server-side hasta el resultado. |
-| Cliente | **PixiJS v8** (decidido 2026-12-05); HUD reutiliza la estética actual (Bungee/Space Grotesk, paleta cyber-arcade). |
-| Tareas existentes | Las tareas de sala ya implementadas (medidor, 3 tareas con PRO) se mapean a estaciones físicas del mapa. |
-| Sabotajes | Luces, comunicaciones y puertas (ya definidos) se activan desde estaciones del impostor. |
-| Reunión | Mesa en Sala de Reuniones + botón REUNIÓN del HUD. |
+| Pieza               | Propuesta                                                                                                                                                   |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servidor de partida | Worker separado `rooms/` con **Durable Objects** (una instancia por sala).                                                                                  |
+| Transporte          | WebSocket a **20 Hz** con snapshots + eventos discretos (tarea completada, sabotaje, reunión, voto).                                                        |
+| Autoridad           | El servidor decide posiciones válidas, tareas, sabotajes y votos; el cliente solo predice su propio movimiento.                                             |
+| Seguridad           | Reutilizar el modelo actual: el rol y la palabra nunca salen completos para todos; índices de impostores y bufón permanecen server-side hasta el resultado. |
+| Cliente             | **PixiJS v8** (decidido 2026-12-05); HUD reutiliza la estética actual (Bungee/Space Grotesk, paleta cyber-arcade).                                          |
+| Tareas existentes   | Las tareas de sala ya implementadas (medidor, 3 tareas con PRO) se mapean a estaciones físicas del mapa.                                                    |
+| Sabotajes           | Luces, comunicaciones y puertas (ya definidos) se activan desde estaciones del impostor.                                                                    |
+| Reunión             | Mesa en Sala de Reuniones + botón REUNIÓN del HUD.                                                                                                          |
 
 > El mapa 2D **no reemplaza** el modo presencial (pass & play); es una vista nueva de la Sala Online.
 
@@ -63,16 +63,16 @@ Autorizado explícitamente por el CEO para validar M2 en dispositivos reales. Es
 
 ## 3. Assets gratuitos (licencias y fuentes)
 
-| Recurso | Fuente | Licencia | Uso previsto |
-| :--- | :--- | :--- | :--- |
-| Tiles top-down (MVP) | [Kenney.nl](https://kenney.nl) — Tiny Town / Tiny Dungeon / Roguelike RPG | **CC0** | Suelo, paredes, props. |
-| Tiles alternativos | [OpenGameArt.org](https://opengameart.org) filtrando **CC0** | CC0 | Variantes de mobiliario y decoración. |
-| Packs gratuitos con crédito | [itch.io](https://itch.io) — p. ej. LimeZu *Modern Interiors* (versión free) | Gratis con atribución | Sustituto si se quiere estilo interior moderno. |
-| Personajes | **Broty** —antes "Impi" (original del CEO, creado con MiniMax — licencia propia): sprites PNG con transparencia en `mockups/mapa-2d-pixi/assets/colors/` (colección de 15 colores generada por `tools/recolor.mjs` desde el PNG rojo). Gomita, droide y ficha quedan como referencia archivada en el mockup SVG. | Propiedad del proyecto | Sin parecido con IP de terceros; un solo arte base da los 15 colores sin re-generar con IA. |
-| Editor de píxel | [Pixelorama](https://orama-interactive.itch.io/pixelorama), LibreSprite o Piskel | Gratis / open source | Retoque de tiles y frames. |
-| Editor de mapas | [Tiled](https://mapeditor.org) | Gratis (GPL) | Exportar JSON de capas para el renderer. |
-| Audio | Kenney Audio (CC0), Freesound filtrando CC0 | CC0 | Pasos, tareas, sabotaje, reunión. |
-| UI | Lucide (ya en la app) | ISC | Iconografía del HUD. |
+| Recurso                     | Fuente                                                                                                                                                                                                                                                                                                           | Licencia               | Uso previsto                                                                                |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- | :------------------------------------------------------------------------------------------ |
+| Tiles top-down (MVP)        | [Kenney.nl](https://kenney.nl) — Tiny Town / Tiny Dungeon / Roguelike RPG                                                                                                                                                                                                                                        | **CC0**                | Suelo, paredes, props.                                                                      |
+| Tiles alternativos          | [OpenGameArt.org](https://opengameart.org) filtrando **CC0**                                                                                                                                                                                                                                                     | CC0                    | Variantes de mobiliario y decoración.                                                       |
+| Packs gratuitos con crédito | [itch.io](https://itch.io) — p. ej. LimeZu _Modern Interiors_ (versión free)                                                                                                                                                                                                                                     | Gratis con atribución  | Sustituto si se quiere estilo interior moderno.                                             |
+| Personajes                  | **Broty** —antes "Impi" (original del CEO, creado con MiniMax — licencia propia): sprites PNG con transparencia en `mockups/mapa-2d-pixi/assets/colors/` (colección de 15 colores generada por `tools/recolor.mjs` desde el PNG rojo). Gomita, droide y ficha quedan como referencia archivada en el mockup SVG. | Propiedad del proyecto | Sin parecido con IP de terceros; un solo arte base da los 15 colores sin re-generar con IA. |
+| Editor de píxel             | [Pixelorama](https://orama-interactive.itch.io/pixelorama), LibreSprite o Piskel                                                                                                                                                                                                                                 | Gratis / open source   | Retoque de tiles y frames.                                                                  |
+| Editor de mapas             | [Tiled](https://mapeditor.org)                                                                                                                                                                                                                                                                                   | Gratis (GPL)           | Exportar JSON de capas para el renderer.                                                    |
+| Audio                       | Kenney Audio (CC0), Freesound filtrando CC0                                                                                                                                                                                                                                                                      | CC0                    | Pasos, tareas, sabotaje, reunión.                                                           |
+| UI                          | Lucide (ya en la app)                                                                                                                                                                                                                                                                                            | ISC                    | Iconografía del HUD.                                                                        |
 
 ### Higiene de licencias
 
@@ -89,11 +89,11 @@ Autorizado explícitamente por el CEO para validar M2 en dispositivos reales. Es
 
 Candidatos considerados:
 
-| Opción | Pros | Contras |
-| :--- | :--- | :--- |
-| **PixiJS (MIT)** | WebGL rápido, sprites/atlas, tint, animación; comunidad grande. | Dependencia nueva (~100 KB gzip según build). |
-| **Canvas 2D nativo** | Cero dependencias, control total, liviano. | Culling, atlas y animación manuales. |
-| **Phaser (MIT)** | Motor completo (física, escenas, input). | Pesado para un mapa de salas simple. |
+| Opción               | Pros                                                            | Contras                                       |
+| :------------------- | :-------------------------------------------------------------- | :-------------------------------------------- |
+| **PixiJS (MIT)**     | WebGL rápido, sprites/atlas, tint, animación; comunidad grande. | Dependencia nueva (~100 KB gzip según build). |
+| **Canvas 2D nativo** | Cero dependencias, control total, liviano.                      | Culling, atlas y animación manuales.          |
+| **Phaser (MIT)**     | Motor completo (física, escenas, input).                        | Pesado para un mapa de salas simple.          |
 
 Recomendación preliminar: **PixiJS** si el mapa crece (15 jugadores + tareas + efectos) y **Canvas 2D** si se busca el bundle mínimo. Decidir tras el prototipo M1.
 
@@ -109,7 +109,7 @@ asimetría de información sobre **la palabra secreta**. Reglas acordadas:
    recibe pistas reales y debe fingir que sí.
 2. **El impostor tiene tareas falsas con "tells".** Hacer una tarea inexistente o con tiempos sospechosos
    deja un indicio observable por los demás. Se gana con comportamiento, no con botón de matar.
-3. **Sin muertes.** El impostor gana infiltrándose en las discusiones. Los sabotajes afectan la *información*:
+3. **Sin muertes.** El impostor gana infiltrándose en las discusiones. Los sabotajes afectan la _información_:
    - **Luces**: nadie ve las pistas nuevas (oscuridad con visibilidad reducida).
    - **Comunicaciones**: las pistas llegan distorsionadas.
    - **Puertas**: bloquea el movimiento del grupo (y congela el caos de los bots).
@@ -140,14 +140,14 @@ Estado en el prototipo M1: los puntos 1 y 3 son jugables (tareas → pista en to
 
 ### A. Decisiones estructurales
 
-| Decisión | Propuesta | Alternativa descartada | Por qué |
-| :--- | :--- | :--- | :--- |
-| Ubicación del servidor | **Worker separado `rooms/`** con su propio `wrangler.toml` (`imposter-rooms`), en el mismo repo | Meter el DO en el Worker de producción | Aísla la F2 del deploy de la app: `npm run deploy` no toca salas y el despliegue de salas es independiente (hoy solo entorno de prueba). Escalado y límites independientes. |
-| Transporte | **WebSocket** con mensajes JSON | WebRTC / SSE / polling | Bidireccional, baja latencia, soportado nativo por Durable Objects (incl. hibernación). JSON es trivial de depurar; el volumen por snapshot es ridículamente pequeño. |
-| Tick de servidor | **20 Hz** (snapshot a todos) — aprobado CEO | 15 Hz / eventos puros | Estándar del género con margen; 15 jugadores × ~40 B ≈ 12 KB/s por cliente. Se sube/baja con una constante. |
-| Autoridad de movimiento | **Cliente autoritativo con clamp server-side**: el cliente manda posición; el servidor valida velocidad máx. y zona caminable | Simulación completa en servidor | La simulación server-side duplica coste y latencia por poco beneficio en un juego de fiesta. El clamp detecta teleport/hack básico. |
-| Estado de sala | **En memoria del DO**; sin persistencia en M2 | KV por movimiento | KV es lento y caro para 15 Hz. El DO es la unidad de estado; persistir resultados llegará en M3/M4. |
-| Tique de join | **Ticket firmado (HMAC)** emitido por la app principal | Sin auth en M2 → auth después | M2 funciona sin la app (cliente mock), pero el protocolo ya define `hello{ticket}` para que M3 conecte la validación PRO/rol sin romper nada. |
+| Decisión                | Propuesta                                                                                                                     | Alternativa descartada                 | Por qué                                                                                                                                                                     |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ubicación del servidor  | **Worker separado `rooms/`** con su propio `wrangler.toml` (`imposter-rooms`), en el mismo repo                               | Meter el DO en el Worker de producción | Aísla la F2 del deploy de la app: `npm run deploy` no toca salas y el despliegue de salas es independiente (hoy solo entorno de prueba). Escalado y límites independientes. |
+| Transporte              | **WebSocket** con mensajes JSON                                                                                               | WebRTC / SSE / polling                 | Bidireccional, baja latencia, soportado nativo por Durable Objects (incl. hibernación). JSON es trivial de depurar; el volumen por snapshot es ridículamente pequeño.       |
+| Tick de servidor        | **20 Hz** (snapshot a todos) — aprobado CEO                                                                                   | 15 Hz / eventos puros                  | Estándar del género con margen; 15 jugadores × ~40 B ≈ 12 KB/s por cliente. Se sube/baja con una constante.                                                                 |
+| Autoridad de movimiento | **Cliente autoritativo con clamp server-side**: el cliente manda posición; el servidor valida velocidad máx. y zona caminable | Simulación completa en servidor        | La simulación server-side duplica coste y latencia por poco beneficio en un juego de fiesta. El clamp detecta teleport/hack básico.                                         |
+| Estado de sala          | **En memoria del DO**; sin persistencia en M2                                                                                 | KV por movimiento                      | KV es lento y caro para 15 Hz. El DO es la unidad de estado; persistir resultados llegará en M3/M4.                                                                         |
+| Tique de join           | **Ticket firmado (HMAC)** emitido por la app principal                                                                        | Sin auth en M2 → auth después          | M2 funciona sin la app (cliente mock), pero el protocolo ya define `hello{ticket}` para que M3 conecte la validación PRO/rol sin romper nada.                               |
 
 ### B. Estructura de archivos (todo dentro de `rooms/`, fuera de `src/` y `public/`)
 
@@ -173,21 +173,21 @@ Cliente de prueba: `mockups/mapa-2d-pixi/net.html` (implementado en M2; sincroni
 
 **Cliente → servidor**
 
-| Mensaje | Campos | Notas |
-| :--- | :--- | :--- |
-| `hello` | `proto`, `room`, `name`, `color`, `ticket?` | Ticket opcional en M2; obligatorio en M3. |
-| `move` | `seq`, `x`, `y` | Posición ya predicha por el cliente; el servidor clampa. |
-| `ping` | `t` | Medición de latencia. |
+| Mensaje | Campos                                      | Notas                                                    |
+| :------ | :------------------------------------------ | :------------------------------------------------------- |
+| `hello` | `proto`, `room`, `name`, `color`, `ticket?` | Ticket opcional en M2; obligatorio en M3.                |
+| `move`  | `seq`, `x`, `y`                             | Posición ya predicha por el cliente; el servidor clampa. |
+| `ping`  | `t`                                         | Medición de latencia.                                    |
 
 **Servidor → cliente**
 
-| Mensaje | Campos | Frecuencia |
-| :--- | :--- | :--- |
-| `welcome` | `selfId`, `players[]`, `tickRate` | Al conectar |
-| `snap` | `tick`, `players: [{id,x,y}]` | 20 Hz |
-| `join` / `leave` | `player` / `id` | Discreto |
-| `pong` | `t` | Respuesta a ping |
-| `kick` | `reason` | Teleport detectado, sala llena, ticket inválido |
+| Mensaje          | Campos                            | Frecuencia                                      |
+| :--------------- | :-------------------------------- | :---------------------------------------------- |
+| `welcome`        | `selfId`, `players[]`, `tickRate` | Al conectar                                     |
+| `snap`           | `tick`, `players: [{id,x,y}]`     | 20 Hz                                           |
+| `join` / `leave` | `player` / `id`                   | Discreto                                        |
+| `pong`           | `t`                               | Respuesta a ping                                |
+| `kick`           | `reason`                          | Teleport detectado, sala llena, ticket inválido |
 
 ### D. Máquina de estados de la sala (Durable Object)
 
@@ -225,6 +225,7 @@ vacio ──join──> lobby ──start (M3)──> playing ──end──> r
 5. **Coste**: estimación de límites del plan gratuito de Workers con 1 DO activo 24 h (documentada, no bloqueante).
 
 **Resultados (2026-12-05):**
+
 - Funcional ✅: 3 pestañas con join/leave limpio y movimiento sincronizado (la pestaña observadora ve la posición final exacta).
 - Carga ✅: 15 clientes × 60 s → 17 985/18 000 snaps (99,9 %), jitter p95 63 ms, ping p95 4 ms, 0 kicks, 0 errores.
 - Anti-trampa ✅: teleport de +1000 px/100 ms avanza solo 26 px; el teleport de join se acota a 350 px.

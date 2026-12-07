@@ -84,6 +84,8 @@ export interface PendingPayment {
   method: "Pago Móvil" | "Binance Pay";
   plan: PartyPassPlan | "lifetime";
   amountFormatted: string;
+  /** Monto normalizado en USD para KPIs y exportaciones. */
+  amountUsd?: number;
   createdAt: number;
   status: "pending" | "approved" | "rejected";
   approvedAt?: number | undefined;
@@ -178,4 +180,27 @@ export function sanitizePaymentConfig(raw: unknown): PaymentConfig {
         : DEFAULT_PAYMENT_CONFIG.internationalLink,
     enabled: typeof data.enabled === "boolean" ? data.enabled : true,
   };
+}
+
+/** Precio de referencia del plan, en USD. */
+export function getPlanPriceUsd(plan: PartyPassPlan | "lifetime"): number {
+  if (plan === "lifetime") return PARTY_PASS_PLANS.founder.priceUsd;
+  return PARTY_PASS_PLANS[plan]?.priceUsd ?? 0;
+}
+
+/** Monto en USD de un cobro, con respaldo para registros antiguos sin `amountUsd`. */
+export function getPaymentAmountUsd(payment: PendingPayment): number {
+  if (typeof payment.amountUsd === "number" && Number.isFinite(payment.amountUsd)) {
+    return payment.amountUsd;
+  }
+  const planPrice = getPlanPriceUsd(payment.plan);
+  if (planPrice > 0) return planPrice;
+  const parsed = Number.parseFloat((payment.amountFormatted || "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** Título legible del plan de un cobro. */
+export function getPlanTitle(plan: PartyPassPlan | "lifetime"): string {
+  if (plan === "lifetime") return PARTY_PASS_PLANS.founder.title;
+  return PARTY_PASS_PLANS[plan]?.title ?? plan;
 }

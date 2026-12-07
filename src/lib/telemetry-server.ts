@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
+import { recordCeoAudit } from "@/lib/ceo-audit.server";
 
 export interface TelemetryEventPayload {
   eventId?: string;
@@ -27,6 +28,15 @@ export interface TelemetryAuditEntry {
   };
 }
 
+export interface TelemetryDaySnapshot {
+  /** Fecha ISO corta: YYYY-MM-DD. */
+  date: string;
+  roundsStarted: number;
+  roundsCompleted: number;
+  paywallViews: number;
+  pwaInstalls: number;
+}
+
 export interface GlobalMetrics {
   totalRoundsStarted: number;
   totalRoundsCompleted: number;
@@ -47,6 +57,8 @@ export interface GlobalMetrics {
   }>;
   lastUpdated: number;
   auditLog: TelemetryAuditEntry[];
+  /** Snapshots diarios acumulados para tendencia (máx. 30 días). */
+  history: TelemetryDaySnapshot[];
 }
 
 declare global {
@@ -106,6 +118,16 @@ async function ensureTelemetryHydrated(): Promise<void> {
       store.recentEvents = parsed.recentEvents.slice(0, MAX_RECENT_EVENTS);
     if (Array.isArray(parsed.auditLog))
       store.auditLog = parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES);
+    if (Array.isArray(parsed.history)) {
+      store.history = parsed.history
+        .filter(
+          (day): day is TelemetryDaySnapshot =>
+            Boolean(day) &&
+            typeof day === "object" &&
+            typeof (day as TelemetryDaySnapshot).date === "string",
+        )
+        .slice(-30);
+    }
     if (typeof parsed.lastUpdated === "number") store.lastUpdated = parsed.lastUpdated;
   } catch {
     /* ignore hydration errors */
@@ -152,12 +174,41 @@ function getGlobalMetricsStore(): GlobalMetrics {
       recentEvents: [],
       lastUpdated: Date.now(),
       auditLog: [],
+      history: [],
     };
   }
   if (!Array.isArray(globalThis.__imposterGlobalMetrics.auditLog)) {
     globalThis.__imposterGlobalMetrics.auditLog = [];
   }
+  if (!Array.isArray(globalThis.__imposterGlobalMetrics.history)) {
+    globalThis.__imposterGlobalMetrics.history = [];
+  }
   return globalThis.__imposterGlobalMetrics;
+}
+
+/** Guarda/actualiza el snapshot del día. Devuelve true si hubo cambios que persistir. */
+function recordDailySnapshot(store: GlobalMetrics): boolean {
+  const date = new Date().toISOString().slice(0, 10);
+  const snapshot: TelemetryDaySnapshot = {
+    date,
+    roundsStarted: store.totalRoundsStarted,
+    roundsCompleted: store.totalRoundsCompleted,
+    paywallViews: store.totalPaywallViews,
+    pwaInstalls: store.totalPwaInstalls,
+  };
+  const last = store.history[store.history.length - 1];
+  if (last && last.date === date) {
+    const changed =
+      last.roundsStarted !== snapshot.roundsStarted ||
+      last.roundsCompleted !== snapshot.roundsCompleted ||
+      last.paywallViews !== snapshot.paywallViews ||
+      last.pwaInstalls !== snapshot.pwaInstalls;
+    store.history[store.history.length - 1] = snapshot;
+    return changed;
+  }
+  store.history.push(snapshot);
+  if (store.history.length > 30) store.history.splice(0, store.history.length - 30);
+  return true;
 }
 
 function isDuplicateEvent(eventId?: string): boolean {
@@ -418,6 +469,7 @@ export const getGlobalMetricsServerFn = createServerFn({ method: "POST" })
       store.categoryCounts = {};
       store.deviceCounts = { android: 0, ios: 0, desktop: 0 };
       store.recentEvents = [];
+      store.history = [];
       store.lastUpdated = Date.now();
       store.auditLog.unshift({
         at: Date.now(),
@@ -427,7 +479,14 @@ export const getGlobalMetricsServerFn = createServerFn({ method: "POST" })
         before,
       });
       store.auditLog = store.auditLog.slice(0, MAX_AUDIT_ENTRIES);
+      recordDailySnapshot(store);
       await persistTelemetrySnapshot();
+      await recordCeoAudit({
+        action: "metrics.reset",
+        target: "Métricas globales",
+        detail: `Contadores reiniciados (antes: ${before.roundsStarted} partidas, ${before.paywallViews} paywalls)`,
+        meta: { ...before },
+      });
 
       try {
         await fetch("https://atlas-bot-2xh4.onrender.com/api/telemetry", {
@@ -487,6 +546,10 @@ export const getGlobalMetricsServerFn = createServerFn({ method: "POST" })
       }
     } catch {
       /* fallback to local store if Atlas times out */
+    }
+
+    if (recordDailySnapshot(store)) {
+      await persistTelemetrySnapshot();
     }
 
     return store;

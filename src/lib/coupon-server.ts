@@ -33,7 +33,9 @@ import {
   PendingPayment,
   PartyPassPlan,
   PARTY_PASS_PLANS,
+  getPaymentAmountUsd,
 } from "@/lib/payment-config";
+import { ensureCeoAuditHydrated, getCeoAuditLog, recordCeoAudit } from "@/lib/ceo-audit.server";
 
 export interface FounderRecord {
   number: number;
@@ -282,6 +284,12 @@ export const generateTesterCouponsServerFn = createServerFn({ method: "POST" })
       codes.push(code);
     }
     await persistVaultSnapshot();
+    await recordCeoAudit({
+      action: "coupon.generate",
+      target: `${codes.length} cupón(es) VIP`,
+      detail: `Lote de ${durationHours}h generado desde el panel`,
+      meta: { quantity: codes.length, durationHours },
+    });
     return { success: true, codes, durationHours };
   });
 
@@ -314,9 +322,15 @@ export const deleteCustomCouponServerFn = createServerFn({ method: "POST" })
     }
     const registry = getServerCustomCoupons();
     const before = registry.length;
+    const removed = registry.find((c) => c.hash === data.hash);
     globalThis.__imposterCustomCoupons = registry.filter((c) => c.hash !== data.hash);
     if (globalThis.__imposterCustomCoupons.length !== before) {
       await persistVaultSnapshot();
+      await recordCeoAudit({
+        action: "coupon.delete",
+        target: removed?.code ?? `Cupón ${data.hash.slice(0, 8)}…`,
+        detail: `Cupón de ${removed?.durationHours ?? "?"}h retirado del registro`,
+      });
       return { success: true };
     }
     return { success: false, error: "Cupón no encontrado" };
@@ -706,6 +720,12 @@ export const rotateCeoMasterKeyServerFn = createServerFn({ method: "POST" })
       meta.rotatedAt = Date.now();
       meta.maskedPreview = "CEO-••••-2026 (Fábrica)";
       await persistVaultSnapshot();
+      await recordCeoAudit({
+        action: "key.reset_factory",
+        target: `Llave maestra v${meta.keyVersion}`,
+        detail: "Restaurada la llave de fábrica y revocadas las sesiones anteriores",
+        meta: { keyVersion: meta.keyVersion },
+      });
 
       await sendDiscordWebhookEmbed({
         webhookUrl: "",
@@ -751,6 +771,12 @@ export const rotateCeoMasterKeyServerFn = createServerFn({ method: "POST" })
         ? `${rawNewKey.slice(0, 6)}••••${rawNewKey.slice(-2)}`
         : `${rawNewKey.slice(0, 3)}•••`;
     await persistVaultSnapshot();
+    await recordCeoAudit({
+      action: "key.rotate",
+      target: `Llave maestra v${meta.keyVersion}`,
+      detail: `Nueva llave activa (${meta.maskedPreview})`,
+      meta: { keyVersion: meta.keyVersion },
+    });
 
     await sendDiscordWebhookEmbed({
       webhookUrl: "",
@@ -806,6 +832,14 @@ export const consumeSingleUseCouponServerFn = createServerFn({ method: "POST" })
         store.clear();
       }
       await persistVaultSnapshot();
+      await recordCeoAudit({
+        action: "coupon.reset",
+        target: data.couponIdHash ? `Cupón ${data.couponIdHash.slice(0, 8)}…` : "Todos los cupones",
+        detail: data.couponIdHash
+          ? "Cupón liberado para volver a canjearse"
+          : "Se liberaron todos los cupones canjeados",
+        meta: { totalUsed: store.size },
+      });
       return { allowed: true, totalUsed: store.size };
     }
 
@@ -939,6 +973,12 @@ export const savePaymentConfigServerFn = createServerFn({ method: "POST" })
     }
 
     await persistVaultSnapshot();
+    await recordCeoAudit({
+      action: "payments.config",
+      target: "Configuración de cobros",
+      detail: `${sanitized.pagoMovil.banco} · Tasa Bs. ${sanitized.pagoMovil.tasaBs}/USD`,
+      meta: { tasaBs: sanitized.pagoMovil.tasaBs, enabled: sanitized.enabled },
+    });
 
     // Notificar a Discord si hay webhook
     await sendDiscordWebhookEmbed({
@@ -1027,6 +1067,10 @@ export const submitPaymentProofServerFn = createServerFn({ method: "POST" })
       ? data.discordContact.replace(/[<>]/g, "").trim().slice(0, 40)
       : undefined;
     const id = `PAY-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+    const planPrice =
+      data.plan === "lifetime"
+        ? PARTY_PASS_PLANS.founder.priceUsd
+        : (PARTY_PASS_PLANS[data.plan as PartyPassPlan]?.priceUsd ?? 0);
 
     const payment: PendingPayment = {
       id,
@@ -1035,6 +1079,7 @@ export const submitPaymentProofServerFn = createServerFn({ method: "POST" })
       method: data.method,
       plan: data.plan,
       amountFormatted: data.amountFormatted,
+      amountUsd: planPrice,
       createdAt: Date.now(),
       status: "pending",
       discordContact: cleanDiscord,
@@ -1311,6 +1356,18 @@ export const reviewPaymentServerFn = createServerFn({ method: "POST" })
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 40);
 
+    await recordCeoAudit({
+      action: data.action === "approve" ? "payment.approve" : "payment.reject",
+      target: `Pago #${payment.reference}`,
+      detail: `${payment.customerName} · ${payment.amountFormatted} · ${planTitle}`,
+      meta: {
+        paymentId: payment.id,
+        plan: payment.plan,
+        amountUsd: getPaymentAmountUsd(payment),
+        ...(payment.founderNumber ? { founderNumber: payment.founderNumber } : {}),
+      },
+    });
+
     return { success: true, payments: updatedList };
   });
 
@@ -1327,6 +1384,66 @@ export const getFoundersDataServerFn = createServerFn({ method: "POST" })
     const store = getServerFoundersMap();
     const list = Array.from(store.values()).sort((a, b) => a.number - b.number);
     return { success: true, founders: list };
+  });
+
+/**
+ * Vista agregada para el dashboard del CEO: evita que la pantalla de Resumen
+ * tenga que pedir cada sección por separado. Las métricas de telemetría viajan
+ * en su propio RPC para no acoplar este módulo con el servidor de telemetría.
+ */
+export const getCeoAdminOverviewServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken: string }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return {
+        success: false as const,
+        error: "No autorizado",
+        founders: [] as FounderRecord[],
+        payments: [] as PendingPayment[],
+        customCoupons: [] as Array<CustomCoupon & { activatedAt: number | null }>,
+        usedCoupons: [] as string[],
+        auditLog: [] as ReturnType<typeof getCeoAuditLog>,
+        paymentConfig: DEFAULT_PAYMENT_CONFIG,
+        keyMeta: getCeoKeyMeta(),
+      };
+    }
+
+    await ensureCeoAuditHydrated();
+    const payments = Array.from(getServerPaymentsMap().values())
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 120);
+    const usedMap = getServerCouponMap();
+    const customCoupons = getServerCustomCoupons().map((c) => ({
+      ...c,
+      activatedAt: usedMap.get(c.hash)?.activatedAt ?? null,
+    }));
+
+    return {
+      success: true as const,
+      founders: Array.from(getServerFoundersMap().values()).sort((a, b) => a.number - b.number),
+      payments,
+      customCoupons,
+      usedCoupons: Array.from(usedMap.keys()),
+      auditLog: getCeoAuditLog(60),
+      paymentConfig: globalThis.__imposterPaymentConfig || DEFAULT_PAYMENT_CONFIG,
+      keyMeta: getCeoKeyMeta(),
+    };
+  });
+
+/** Auditoría unificada de acciones sensibles del Panel CEO. */
+export const getCeoAuditLogServerFn = createServerFn({ method: "POST" })
+  .validator((input: { ceoToken: string; limit?: number }) => input)
+  .handler(async ({ data }) => {
+    await ensureVaultHydrated();
+    if (!isServerCeoTokenValid(data.ceoToken)) {
+      return { success: false as const, error: "No autorizado", entries: [] };
+    }
+    await ensureCeoAuditHydrated();
+    return {
+      success: true as const,
+      entries: getCeoAuditLog(data.limit ?? 60),
+    };
   });
 
 /**
@@ -1360,6 +1477,12 @@ export const issueFounderServerFn = createServerFn({ method: "POST" })
 
     store.set(nextNumber, founder);
     await persistVaultSnapshot();
+    await recordCeoAudit({
+      action: "founder.issue",
+      target: `Fundador #${nextNumber}`,
+      detail: `${founder.name} · ${code}`,
+      meta: { founderNumber: nextNumber },
+    });
 
     return { success: true, founder };
   });
@@ -1392,6 +1515,22 @@ export const manageFounderStatusServerFn = createServerFn({ method: "POST" })
     }
 
     await persistVaultSnapshot();
+    await recordCeoAudit({
+      action:
+        data.action === "delete"
+          ? "founder.delete"
+          : data.action === "activate"
+            ? "founder.activate"
+            : "founder.reset",
+      target: `Fundador #${data.founderNumber}`,
+      detail:
+        data.action === "delete"
+          ? `${founder.name} eliminado del registro`
+          : data.action === "activate"
+            ? `${founder.name} confirmado manualmente`
+            : `${founder.name} liberado para volver a canjear`,
+      meta: { founderNumber: data.founderNumber },
+    });
     const list = Array.from(store.values()).sort((a, b) => a.number - b.number);
     return { success: true, founders: list };
   });

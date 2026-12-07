@@ -1,25 +1,83 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  RefreshCw,
-  CheckCircle2,
-  DollarSign,
+  AlertTriangle,
   Bell,
+  CheckCircle2,
   Coins,
   CreditCard,
+  DollarSign,
+  Download,
+  RefreshCw,
+  Save,
   TrendingUp,
+  Undo2,
+  Wallet,
+  XCircle,
 } from "lucide-react";
 import { reviewPaymentServerFn, savePaymentConfigServerFn } from "@/lib/coupon-server";
-import { PaymentConfig, PendingPayment, DEFAULT_PAYMENT_CONFIG } from "@/lib/payment-config";
+import { PaymentConfig, PendingPayment } from "@/lib/payment-config";
 import { STORAGE_KEYS } from "@/lib/security";
+import {
+  CeoButton,
+  CeoConfirmDialog,
+  CeoEmptyState,
+  CeoFeedbackBanner,
+  CeoFilterChip,
+  CeoKpi,
+  CeoSearchInput,
+  CeoSection,
+  type CeoFeedbackState,
+} from "./ui";
+import {
+  downloadCsv,
+  formatBs,
+  formatDateTime,
+  formatUsd,
+  getPaymentAmountUsd,
+  paymentStatusLabel,
+  planLabel,
+  sumPaymentsUsd,
+} from "./ceo-utils";
 
 export interface CeoPaymentsTabProps {
   token: string | null;
   payments: PendingPayment[];
   setPayments: React.Dispatch<React.SetStateAction<PendingPayment[]>>;
   isLoadingPayments: boolean;
-  fetchPayments: () => Promise<void>;
+  fetchPayments: (
+    curToken?: string | null,
+    fetchConfig?: boolean,
+    silent?: boolean,
+  ) => Promise<void>;
   paymentConfig: PaymentConfig;
   setPaymentConfig: React.Dispatch<React.SetStateAction<PaymentConfig>>;
+  onChanged?: () => void;
+}
+
+type PaymentFilter = "all" | "pending" | "approved" | "rejected";
+
+const FILTER_LABELS: Record<PaymentFilter, string> = {
+  all: "Todos",
+  pending: "Pendientes",
+  approved: "Aprobados",
+  rejected: "Rechazados",
+};
+
+function validateConfig(config: PaymentConfig): string[] {
+  const errors: string[] = [];
+  if (!config.pagoMovil.banco.trim()) errors.push("Indica el banco receptor de Pago Móvil.");
+  if (!config.pagoMovil.telefono.trim()) errors.push("Falta el teléfono de Pago Móvil.");
+  if (!config.pagoMovil.cedula.trim()) errors.push("Falta la cédula o RIF del titular.");
+  if (!config.pagoMovil.titular.trim()) errors.push("Falta el nombre del titular.");
+  if (!Number.isFinite(config.pagoMovil.tasaBs) || config.pagoMovil.tasaBs <= 0) {
+    errors.push("La tasa de cambio debe ser mayor que cero.");
+  }
+  if (!config.binancePay.payId.trim()) errors.push("Falta el ID numérico de Binance Pay.");
+  if (!config.binancePay.nickname.trim()) errors.push("Falta el nickname de Binance.");
+  if (config.internationalLink && !/^https?:\/\//i.test(config.internationalLink.trim())) {
+    errors.push("El enlace de checkout debe empezar por http:// o https://.");
+  }
+  return errors;
 }
 
 export function CeoPaymentsTab({
@@ -30,121 +88,342 @@ export function CeoPaymentsTab({
   fetchPayments,
   paymentConfig,
   setPaymentConfig,
+  onChanged,
 }: CeoPaymentsTabProps) {
-  const [savePaymentSuccess, setSavePaymentSuccess] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<PaymentFilter>("pending");
+  const [feedback, setFeedback] = useState<CeoFeedbackState>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [pendingReview, setPendingReview] = useState<{
+    payment: PendingPayment;
+    action: "approve" | "reject";
+  } | null>(null);
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [configErrors, setConfigErrors] = useState<string[]>([]);
+  const [isDirty, setIsDirty] = useState(false);
+  const baselineRef = useRef(JSON.stringify(paymentConfig));
 
-  const handleReview = async (paymentId: string, action: "approve" | "reject") => {
-    if (!token) return;
+  useEffect(() => {
+    if (!isDirty) baselineRef.current = JSON.stringify(paymentConfig);
+  }, [paymentConfig, isDirty]);
+
+  const updateConfig = (next: PaymentConfig) => {
+    setPaymentConfig(next);
+    setIsDirty(true);
+    setConfigErrors([]);
+  };
+
+  const counts = useMemo(
+    () => ({
+      all: payments.length,
+      pending: payments.filter((payment) => payment.status === "pending").length,
+      approved: payments.filter((payment) => payment.status === "approved").length,
+      rejected: payments.filter((payment) => payment.status === "rejected").length,
+    }),
+    [payments],
+  );
+
+  const approvedUsd = useMemo(
+    () => sumPaymentsUsd(payments.filter((payment) => payment.status === "approved")),
+    [payments],
+  );
+  const pendingUsd = useMemo(
+    () => sumPaymentsUsd(payments.filter((payment) => payment.status === "pending")),
+    [payments],
+  );
+
+  const filteredPayments = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return payments.filter((payment) => {
+      const matchesFilter = filter === "all" || payment.status === filter;
+      const matchesSearch =
+        !term ||
+        payment.customerName.toLowerCase().includes(term) ||
+        payment.reference.toLowerCase().includes(term) ||
+        payment.id.toLowerCase().includes(term) ||
+        planLabel(payment).toLowerCase().includes(term);
+      return matchesFilter && matchesSearch;
+    });
+  }, [payments, filter, search]);
+
+  const handleReview = async () => {
+    if (!token || !pendingReview) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    const { payment, action } = pendingReview;
+    setActionLoading(`${action}-${payment.id}`);
+    setFeedback(null);
     try {
       const res = await reviewPaymentServerFn({
-        data: { ceoToken: token, paymentId, action },
+        data: { ceoToken: token, paymentId: payment.id, action },
       });
-      if (res.success && res.payments) setPayments(res.payments);
+      if (res.success && res.payments) {
+        setPayments(res.payments);
+        setFeedback({
+          type: "success",
+          text:
+            action === "approve"
+              ? `Pago de ${payment.customerName} aprobado y acceso PRO emitido.`
+              : `Pago de ${payment.customerName} marcado como rechazado.`,
+        });
+        onChanged?.();
+      } else {
+        setFeedback({ type: "error", text: res.error || "No se pudo revisar el pago." });
+      }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al revisar el pago." });
+    } finally {
+      setActionLoading(null);
+      setPendingReview(null);
     }
   };
 
   const handleSaveConfig = async () => {
-    if (!token) return;
+    if (!token) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    const errors = validateConfig(paymentConfig);
+    if (errors.length > 0) {
+      setConfigErrors(errors);
+      setFeedback({ type: "error", text: "Revisa los datos de cobro antes de guardar." });
+      return;
+    }
+    setIsSavingConfig(true);
+    setFeedback(null);
+    setConfigErrors([]);
     try {
-      if (typeof window !== "undefined") {
-        localStorage.setItem(STORAGE_KEYS.PAYMENT_CONFIG, JSON.stringify(paymentConfig));
-      }
-
       const res = await savePaymentConfigServerFn({
-        data: {
-          ceoToken: token,
-          config: paymentConfig,
-        },
+        data: { ceoToken: token, config: paymentConfig },
       });
-
       if (res.success) {
-        setSavePaymentSuccess(true);
-        setTimeout(() => setSavePaymentSuccess(false), 3500);
+        // Solo persistimos en localStorage cuando el servidor confirmó.
+        if (typeof window !== "undefined") {
+          localStorage.setItem(STORAGE_KEYS.PAYMENT_CONFIG, JSON.stringify(paymentConfig));
+        }
+        baselineRef.current = JSON.stringify(paymentConfig);
+        setIsDirty(false);
+        setFeedback({
+          type: "success",
+          text: "Datos de cobro guardados y sincronizados con el paywall.",
+        });
+        onChanged?.();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "El servidor rechazó la configuración.",
+        });
       }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al guardar la configuración." });
+    } finally {
+      setIsSavingConfig(false);
     }
   };
 
+  const handleDiscard = () => {
+    try {
+      setPaymentConfig(JSON.parse(baselineRef.current) as PaymentConfig);
+    } catch {
+      /* baseline corrupta: no hacemos nada */
+    }
+    setIsDirty(false);
+    setConfigErrors([]);
+    setFeedback({
+      type: "info",
+      text: "Cambios descartados; se restauró la última versión guardada.",
+    });
+  };
+
+  const handleExport = () => {
+    downloadCsv(
+      `cobros-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        "ID",
+        "Cliente",
+        "Referencia",
+        "Metodo",
+        "Plan",
+        "Estado",
+        "Monto USD",
+        "Creado",
+        "Aprobado",
+      ],
+      filteredPayments.map((payment) => [
+        payment.id,
+        payment.customerName,
+        payment.reference,
+        payment.method,
+        planLabel(payment),
+        paymentStatusLabel(payment.status),
+        getPaymentAmountUsd(payment).toFixed(2),
+        new Date(payment.createdAt).toISOString(),
+        payment.approvedAt ? new Date(payment.approvedAt).toISOString() : "",
+      ]),
+    );
+  };
+
+  const tasa = paymentConfig.pagoMovil.tasaBs || 0;
+  const reviewIsDanger = pendingReview?.action === "reject";
+
   return (
-    <section className="flex flex-col gap-6">
-      <div className="rounded-2xl glass-panel p-5 border border-white/10">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="font-display text-lg text-foreground">
-              BANDEJA DE COBROS Y TRANSFERENCIAS
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Revisa y aprueba pagos de Pago Móvil, Binance Pay o Tarjeta
-            </p>
+    <section className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <CeoKpi
+          label="Ingresos aprobados"
+          value={formatUsd(approvedUsd)}
+          hint={`${counts.approved} pagos confirmados`}
+          icon={<Wallet size={15} />}
+          tone="emerald"
+        />
+        <CeoKpi
+          label="Por revisar"
+          value={counts.pending}
+          hint={`${formatUsd(pendingUsd)} en espera`}
+          icon={<DollarSign size={15} />}
+          tone="amber"
+        />
+        <CeoKpi
+          label="Rechazados"
+          value={counts.rejected}
+          hint="Pagos descartados"
+          icon={<XCircle size={15} />}
+          tone="rose"
+        />
+        <CeoKpi
+          label="Tasa activa"
+          value={formatBs(tasa)}
+          hint="por cada $1 USD en Pago Móvil"
+          icon={<TrendingUp size={15} />}
+          tone="blue"
+        />
+      </div>
+
+      <CeoFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      <CeoSection
+        icon={<CreditCard size={16} />}
+        tone="amber"
+        title="BANDEJA DE COBROS"
+        subtitle="Revisa, aprueba o rechaza transferencias reportadas."
+        action={
+          <div className="flex items-center gap-2">
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<Download size={13} />}
+              onClick={handleExport}
+              disabled={filteredPayments.length === 0}
+            >
+              CSV
+            </CeoButton>
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={13} className={isLoadingPayments ? "animate-spin" : ""} />}
+              onClick={() => void fetchPayments()}
+            >
+              Actualizar
+            </CeoButton>
           </div>
-          <button
-            onClick={() => fetchPayments()}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition cursor-pointer"
-          >
-            <RefreshCw size={13} className={isLoadingPayments ? "animate-spin" : ""} /> Actualizar
-          </button>
+        }
+      >
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <CeoSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar por cliente, referencia o plan…"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(FILTER_LABELS) as PaymentFilter[]).map((key) => (
+              <CeoFilterChip
+                key={key}
+                active={filter === key}
+                onClick={() => setFilter(key)}
+                count={counts[key]}
+              >
+                {FILTER_LABELS[key]}
+              </CeoFilterChip>
+            ))}
+          </div>
         </div>
 
         {isLoadingPayments ? (
           <div className="space-y-3 py-2" aria-hidden="true">
-            {[0, 1].map((i) => (
-              <div key={i} className="skeleton-gold h-20 w-full" />
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="skeleton-gold h-20 w-full" />
             ))}
           </div>
-        ) : payments.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-6">
-            No hay transferencias reportadas en este momento.
-          </p>
+        ) : filteredPayments.length === 0 ? (
+          <CeoEmptyState
+            icon={<CreditCard size={22} />}
+            title={payments.length === 0 ? "Sin transferencias reportadas" : "Sin resultados"}
+            text={
+              payments.length === 0
+                ? "Los cobros aparecerán aquí en cuanto un cliente reporte su pago."
+                : "Prueba con otro término o cambia el filtro."
+            }
+          />
         ) : (
           <div className="flex flex-col gap-3">
-            {payments.map((p) => (
+            {filteredPayments.map((payment) => (
               <div
-                key={p.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4"
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-white/20"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-base text-foreground">{p.customerName}</span>
-                    <span className="font-mono text-xs text-amber-400 font-bold">
-                      {p.amountFormatted}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-base text-foreground">
+                      {payment.customerName}
                     </span>
-                    <span className="rounded-full bg-white/5 border border-white/10 px-2 py-0.5 text-[10px] text-muted-foreground uppercase">
-                      {p.method}
+                    <span className="font-mono text-xs font-bold text-amber-400">
+                      {formatUsd(getPaymentAmountUsd(payment))}
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
+                      {payment.method}
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-muted-foreground">
+                      {planLabel(payment)}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Plan: <strong>{p.plan}</strong> | Ref: #{p.reference}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Ref: <span className="font-mono">#{payment.reference}</span> ·{" "}
+                    {formatDateTime(payment.createdAt)}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {p.status === "pending" ? (
+                  {payment.status === "pending" ? (
                     <>
-                      <button
-                        onClick={() => handleReview(p.id, "approve")}
-                        className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer flex items-center gap-1"
+                      <CeoButton
+                        variant="success"
+                        size="sm"
+                        icon={<CheckCircle2 size={13} />}
+                        loading={actionLoading === `approve-${payment.id}`}
+                        onClick={() => setPendingReview({ payment, action: "approve" })}
                       >
-                        <CheckCircle2 size={13} /> Aprobar
-                      </button>
-                      <button
-                        onClick={() => handleReview(p.id, "reject")}
-                        className="rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/30 px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
+                        Aprobar
+                      </CeoButton>
+                      <CeoButton
+                        variant="danger"
+                        size="sm"
+                        icon={<XCircle size={13} />}
+                        loading={actionLoading === `reject-${payment.id}`}
+                        onClick={() => setPendingReview({ payment, action: "reject" })}
                       >
                         Rechazar
-                      </button>
+                      </CeoButton>
                     </>
                   ) : (
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                        p.status === "approved"
-                          ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                          : "bg-rose-500/10 text-rose-300 border-rose-500/30"
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        payment.status === "approved"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                          : "border-rose-500/30 bg-rose-500/10 text-rose-300"
                       }`}
                     >
-                      {p.status === "approved" ? "Aprobado" : "Rechazado"}
+                      {paymentStatusLabel(payment.status)}
                     </span>
                   )}
                 </div>
@@ -152,315 +431,283 @@ export function CeoPaymentsTab({
             ))}
           </div>
         )}
-      </div>
+      </CeoSection>
 
-      {/* Encabezado de Sección */}
-      <div>
-        <h3 className="font-display text-lg text-foreground">
-          MÉTODOS DE COBRO Y CUENTAS RECEPTORAS
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          Configura los datos bancarios y wallets que los clientes verán en el Paywall de Imposter.
-        </p>
-      </div>
-
-      {/* CÉLULA 1: PAGO MÓVIL (BOLÍVARES) */}
-      <div className="rounded-2xl glass-panel p-5 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-              VES
+      <CeoSection
+        icon={<Wallet size={16} />}
+        tone="blue"
+        title="CUENTAS RECEPTORAS"
+        subtitle="Datos que los clientes ven en el paywall. Valida antes de guardar."
+        action={
+          isDirty ? (
+            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+              Cambios sin guardar
             </span>
-            <div>
-              <h4 className="font-display text-sm text-foreground">PAGO MÓVIL (BOLÍVARES)</h4>
-              <p className="text-[11px] text-muted-foreground">
-                Transferencias inmediatas para usuarios en Venezuela
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">Banco Receptor</label>
-            <input
-              type="text"
-              value={paymentConfig.pagoMovil.banco}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  pagoMovil: { ...paymentConfig.pagoMovil, banco: e.target.value },
-                })
-              }
-              placeholder="ej: Banesco (0134)"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">Teléfono Registrado</label>
-            <input
-              type="text"
-              value={paymentConfig.pagoMovil.telefono}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  pagoMovil: { ...paymentConfig.pagoMovil, telefono: e.target.value },
-                })
-              }
-              placeholder="ej: 0414-1234567"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">Cédula / RIF</label>
-            <input
-              type="text"
-              value={paymentConfig.pagoMovil.cedula}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  pagoMovil: { ...paymentConfig.pagoMovil, cedula: e.target.value },
-                })
-              }
-              placeholder="ej: V-12345678"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">Titular de la Cuenta</label>
-            <input
-              type="text"
-              value={paymentConfig.pagoMovil.titular}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  pagoMovil: { ...paymentConfig.pagoMovil, titular: e.target.value },
-                })
-              }
-              placeholder="ej: Manuel Lermit"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="text-xs text-amber-300 font-bold block mb-1">
-              Tasa de Cambio Fijada (Bs por cada $1 USD)
-            </label>
-            <input
-              type="number"
-              step="0.5"
-              value={paymentConfig.pagoMovil.tasaBs || ""}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  pagoMovil: {
-                    ...paymentConfig.pagoMovil,
-                    tasaBs: parseFloat(e.target.value) || 0,
-                  },
-                })
-              }
-              placeholder="ej: 55.00"
-              className="w-full rounded-xl bg-amber-400/5 border border-amber-400/30 px-3 py-2 text-sm text-amber-300 font-mono font-bold focus:outline-none focus:border-amber-400"
-            />
-          </div>
-        </div>
-
-        {/* Franja de tasa activa: centrada y profesional */}
-        <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/30 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Tasa Activa
+          ) : (
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              Sincronizado
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <TrendingUp size={15} className="text-emerald-300" />
-              <span className="font-mono text-lg font-extrabold text-emerald-300">
-                Bs.{" "}
-                {(
-                  paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs
-                ).toFixed(2)}
+          )
+        }
+      >
+        <div className="space-y-5">
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2">
+              <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                VES
               </span>
-            </span>
-            <span className="text-[11px] text-muted-foreground">por cada $1 USD</span>
-          </div>
-        </div>
-      </div>
-
-      {/* CÉLULA 2: BINANCE PAY (CRIPTO) */}
-      <div className="rounded-2xl glass-panel p-5 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2">
-            <Coins size={16} className="text-amber-400" />
-            <div>
-              <h4 className="font-display text-sm text-foreground">BINANCE PAY (USDT / CRIPTO)</h4>
-              <p className="text-[11px] text-muted-foreground">
-                Cobros instantáneos en criptomonedas sin comisión
-              </p>
+              <h4 className="font-display text-sm text-foreground">PAGO MÓVIL (BOLÍVARES)</h4>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">Banco Receptor</span>
+                <input
+                  type="text"
+                  value={paymentConfig.pagoMovil.banco}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      pagoMovil: { ...paymentConfig.pagoMovil, banco: event.target.value },
+                    })
+                  }
+                  placeholder="ej: Banesco (0134)"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">
+                  Teléfono Registrado
+                </span>
+                <input
+                  type="text"
+                  value={paymentConfig.pagoMovil.telefono}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      pagoMovil: { ...paymentConfig.pagoMovil, telefono: event.target.value },
+                    })
+                  }
+                  placeholder="ej: 0414-1234567"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">Cédula / RIF</span>
+                <input
+                  type="text"
+                  value={paymentConfig.pagoMovil.cedula}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      pagoMovil: { ...paymentConfig.pagoMovil, cedula: event.target.value },
+                    })
+                  }
+                  placeholder="ej: V-12345678"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">Titular</span>
+                <input
+                  type="text"
+                  value={paymentConfig.pagoMovil.titular}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      pagoMovil: { ...paymentConfig.pagoMovil, titular: event.target.value },
+                    })
+                  }
+                  placeholder="ej: Manuel Sanchez"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-bold text-amber-300">
+                  Tasa de Cambio (Bs por cada $1 USD)
+                </span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={paymentConfig.pagoMovil.tasaBs || ""}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      pagoMovil: {
+                        ...paymentConfig.pagoMovil,
+                        tasaBs: Number.parseFloat(event.target.value) || 0,
+                      },
+                    })
+                  }
+                  placeholder="ej: 901.61"
+                  className="w-full rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 font-mono text-sm font-bold text-amber-300 focus:border-amber-400 focus:outline-none"
+                />
+              </label>
             </div>
           </div>
-          <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-400">
-            0% Comisión
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">
-              Binance Pay — ID Numérico
-            </label>
-            <input
-              type="text"
-              value={paymentConfig.binancePay.payId}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  binancePay: { ...paymentConfig.binancePay, payId: e.target.value },
-                })
-              }
-              placeholder="ej: 123456789"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
+              <div className="flex items-center gap-2">
+                <Coins size={15} className="text-amber-400" />
+                <h4 className="font-display text-sm text-foreground">BINANCE PAY</h4>
+              </div>
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400">
+                0% Comisión
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">ID Numérico</span>
+                <input
+                  type="text"
+                  value={paymentConfig.binancePay.payId}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      binancePay: { ...paymentConfig.binancePay, payId: event.target.value },
+                    })
+                  }
+                  placeholder="ej: 123456789"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs text-muted-foreground">Nickname / Usuario</span>
+                <input
+                  type="text"
+                  value={paymentConfig.binancePay.nickname}
+                  onChange={(event) =>
+                    updateConfig({
+                      ...paymentConfig,
+                      binancePay: { ...paymentConfig.binancePay, nickname: event.target.value },
+                    })
+                  }
+                  placeholder="ej: ManuGamer"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
           </div>
 
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">
-              Binance — Nickname / Usuario
-            </label>
-            <input
-              type="text"
-              value={paymentConfig.binancePay.nickname}
-              onChange={(e) =>
-                setPaymentConfig({
-                  ...paymentConfig,
-                  binancePay: { ...paymentConfig.binancePay, nickname: e.target.value },
-                })
-              }
-              placeholder="ej: ManuGamer"
-              className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* CÉLULA 3: PASARELA INTERNACIONAL */}
-      <div className="rounded-2xl glass-panel p-5 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2">
-            <CreditCard size={16} className="text-blue-400" />
-            <div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2">
+              <CreditCard size={15} className="text-blue-400" />
               <h4 className="font-display text-sm text-foreground">
-                PASARELA INTERNACIONAL (TARJETAS / STRIPE / WHOP)
+                PASARELA INTERNACIONAL (TARJETAS)
               </h4>
-              <p className="text-[11px] text-muted-foreground">
-                Para clientes en el exterior que pagan con tarjeta de crédito, Apple Pay o Google
-                Pay
-              </p>
             </div>
+            <label className="block">
+              <span className="mb-1 block text-xs text-muted-foreground">
+                Enlace de Checkout Externo
+              </span>
+              <input
+                type="text"
+                value={paymentConfig.internationalLink || ""}
+                onChange={(event) =>
+                  updateConfig({ ...paymentConfig, internationalLink: event.target.value })
+                }
+                placeholder="https://whop.com/imposter"
+                className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+            </label>
           </div>
-          <span className="rounded-full bg-blue-500/10 border border-blue-500/30 px-2.5 py-0.5 text-[10px] font-bold text-blue-400">
-            Global
-          </span>
-        </div>
 
-        <div>
-          <label className="text-xs text-muted-foreground block mb-1">
-            Enlace de Checkout Externo
-          </label>
-          <input
-            type="text"
-            value={paymentConfig.internationalLink || ""}
-            onChange={(e) =>
-              setPaymentConfig({
-                ...paymentConfig,
-                internationalLink: e.target.value,
-              })
-            }
-            placeholder="https://whop.com/imposter"
-            className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-primary"
-          />
-        </div>
-      </div>
-
-      {/* CÉLULA 4: CALCULADORA DE CONVERSIÓN EN VIVO */}
-      <div className="rounded-2xl glass-panel p-5 border border-amber-400/30 bg-amber-500/[0.03] space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h4 className="font-display text-sm text-amber-300 flex items-center gap-1.5">
+          <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.03] p-4">
+            <h4 className="mb-3 flex items-center gap-1.5 font-display text-sm text-amber-300">
               <DollarSign size={15} /> CONVERSIÓN EN VIVO PARA EL PAYWALL
             </h4>
-            <p className="text-xs text-muted-foreground">
-              Así se calcularán los precios automáticamente para los usuarios que elijan Pago Móvil
-            </p>
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+              {[
+                { label: "Pase Fiesta (24h)", usd: 0.99 },
+                { label: "Fin de Semana (72h)", usd: 1.99 },
+                { label: "Pase Mensual (30d)", usd: 3.99 },
+                { label: "Fundador Vitalicio", usd: 9.8 },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="on-dark rounded-xl border border-white/15 bg-black/75 p-3"
+                >
+                  <span className="block text-[11px] text-white/70">{item.label}</span>
+                  <span className="mt-0.5 block font-bold text-white">
+                    ${item.usd.toFixed(2)} USD
+                  </span>
+                  <span className="mt-1.5 block font-mono text-sm font-bold text-amber-300">
+                    {formatBs(item.usd * tasa)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
-            <span className="text-[11px] text-white/70 block">Pase Fiesta (24h)</span>
-            <span className="font-bold text-white block mt-0.5">$0.99 USD</span>
-            <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
-              Bs.{" "}
-              {Math.round(
-                0.99 * (paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs),
-              ).toLocaleString()}
-            </span>
-          </div>
-          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
-            <span className="text-[11px] text-white/70 block">Fin de Semana (72h)</span>
-            <span className="font-bold text-white block mt-0.5">$1.99 USD</span>
-            <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
-              Bs.{" "}
-              {Math.round(
-                1.99 * (paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs),
-              ).toLocaleString()}
-            </span>
-          </div>
-          <div className="on-dark rounded-xl bg-black/75 border border-white/15 p-3">
-            <span className="text-[11px] text-white/70 block">Pase Mensual (30d)</span>
-            <span className="font-bold text-white block mt-0.5">$3.99 USD</span>
-            <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
-              Bs.{" "}
-              {Math.round(
-                3.99 * (paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs),
-              ).toLocaleString()}
-            </span>
-          </div>
-          <div className="on-dark rounded-xl bg-black/75 border border-amber-400/40 p-3">
-            <span className="text-[11px] text-amber-300 font-bold block">Fundador Vitalicio</span>
-            <span className="font-bold text-white block mt-0.5">$9.80 USD</span>
-            <span className="font-mono text-amber-300 font-bold block mt-1.5 text-sm">
-              Bs.{" "}
-              {Math.round(
-                9.8 * (paymentConfig.pagoMovil.tasaBs || DEFAULT_PAYMENT_CONFIG.pagoMovil.tasaBs),
-              ).toLocaleString()}
-            </span>
-          </div>
-        </div>
-      </div>
+          {configErrors.length > 0 ? (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+                <AlertTriangle size={14} /> Corrige antes de guardar:
+              </p>
+              <ul className="mt-1 list-inside list-disc text-[11px] text-rose-300/90">
+                {configErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleSaveConfig}
-            className="rounded-xl bg-primary hover:brightness-110 px-5 py-2.5 text-xs font-semibold text-primary-foreground transition cursor-pointer shadow-md"
-          >
-            {savePaymentSuccess ? "¡Guardado con éxito!" : "Guardar Datos de Cobro"}
-          </button>
-          {savePaymentSuccess && (
-            <span className="text-xs text-emerald-400 font-medium flex items-center gap-1.5 animate-in fade-in">
-              <CheckCircle2 size={14} />
-              Guardado en Paywall y sincronizado con Discord
-            </span>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <CeoButton
+                variant="primary"
+                icon={<Save size={14} />}
+                loading={isSavingConfig}
+                onClick={handleSaveConfig}
+                disabled={!isDirty && !isSavingConfig}
+              >
+                Guardar Datos de Cobro
+              </CeoButton>
+              {isDirty ? (
+                <CeoButton
+                  variant="ghost"
+                  icon={<Undo2 size={13} />}
+                  onClick={handleDiscard}
+                  disabled={isSavingConfig}
+                >
+                  Descartar
+                </CeoButton>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400/90">
+              <Bell size={12} className="text-emerald-400" />
+              <span>Puente interno con Discord activo</span>
+            </div>
+          </div>
         </div>
+      </CeoSection>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-emerald-400/90 font-medium">
-          <Bell size={12} className="text-emerald-400" />
-          <span>Puente interno con Discord activo</span>
-        </div>
-      </div>
+      <CeoConfirmDialog
+        open={Boolean(pendingReview)}
+        title={pendingReview?.action === "approve" ? "Aprobar pago" : "Rechazar pago"}
+        tone={reviewIsDanger ? "danger" : "primary"}
+        confirmLabel={pendingReview?.action === "approve" ? "Aprobar y emitir" : "Rechazar pago"}
+        loading={Boolean(
+          pendingReview && actionLoading === `${pendingReview.action}-${pendingReview.payment.id}`,
+        )}
+        description={
+          pendingReview ? (
+            <span>
+              {pendingReview.action === "approve"
+                ? "Se emitirá el acceso PRO del cliente y se notificará a Discord. Esta acción no se puede deshacer desde el panel."
+                : "El pago quedará marcado como rechazado y no se emitirá ningún acceso."}
+              <br />
+              <strong className="text-foreground">
+                {pendingReview.payment.customerName} ·{" "}
+                {formatUsd(getPaymentAmountUsd(pendingReview.payment))} ·{" "}
+                {planLabel(pendingReview.payment)}
+              </strong>
+            </span>
+          ) : null
+        }
+        onConfirm={() => void handleReview()}
+        onClose={() => setPendingReview(null)}
+      />
     </section>
   );
 }

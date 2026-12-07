@@ -1,31 +1,39 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  RefreshCw,
-  Edit3,
-  Save,
-  MessageCircle,
   Check,
   Copy,
+  Download,
+  Edit3,
+  MessageCircle,
+  RefreshCw,
   RotateCcw,
+  Save,
+  Search,
   Sparkles,
+  Ticket,
   Trash2,
 } from "lucide-react";
 import { VIP_COUPON_HASHES_ORDERED, STORAGE_KEYS } from "@/lib/security";
 import {
   consumeSingleUseCouponServerFn,
-  generateTesterCouponsServerFn,
-  getCustomCouponsServerFn,
   deleteCustomCouponServerFn,
+  generateTesterCouponsServerFn,
 } from "@/lib/coupon-server";
-
-interface CustomCouponView {
-  code: string;
-  hash: string;
-  durationHours: number;
-  label: string;
-  createdAt: number;
-  activatedAt: number | null;
-}
+import {
+  CeoBadge,
+  CeoButton,
+  CeoConfirmDialog,
+  CeoEmptyState,
+  CeoFeedbackBanner,
+  CeoFilterChip,
+  CeoIconButton,
+  CeoKpi,
+  CeoSearchInput,
+  CeoSection,
+  type CeoFeedbackState,
+} from "./ui";
+import { downloadCsv, formatDateTime } from "./ceo-utils";
+import type { CeoCustomCoupon } from "./types";
 
 export interface CeoTestersTabProps {
   token: string | null;
@@ -36,6 +44,17 @@ export interface CeoTestersTabProps {
   fetchTesterStatuses: () => Promise<void>;
   copiedKey: string | null;
   copyToClipboard: (text: string, key: string) => void;
+  customCoupons: CeoCustomCoupon[];
+  isLoadingCoupons: boolean;
+  refreshCoupons: (silent?: boolean) => Promise<void>;
+  onChanged?: () => void;
+}
+
+type CouponFilter = "all" | "available" | "used";
+
+interface CouponAction {
+  kind: "delete" | "reset";
+  coupon: CeoCustomCoupon;
 }
 
 export function CeoTestersTab({
@@ -47,47 +66,48 @@ export function CeoTestersTab({
   fetchTesterStatuses,
   copiedKey,
   copyToClipboard,
+  customCoupons,
+  isLoadingCoupons,
+  refreshCoupons,
+  onChanged,
 }: CeoTestersTabProps) {
   const [editingCouponIdx, setEditingCouponIdx] = useState<number | null>(null);
   const [editingNameInput, setEditingNameInput] = useState("");
-  const [isResettingHash, setIsResettingHash] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<CeoFeedbackState>(null);
 
-  // Generador de lotes dinámicos (Bloque 8)
   const [batchQuantity, setBatchQuantity] = useState<number>(10);
   const [batchDuration, setBatchDuration] = useState<number>(48);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [generateFeedback, setGenerateFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
   const [lastGenerated, setLastGenerated] = useState<string[]>([]);
-  const [customCoupons, setCustomCoupons] = useState<CustomCouponView[]>([]);
-  const [isLoadingCustom, setIsLoadingCustom] = useState<boolean>(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<CouponFilter>("all");
   const [openCoupon, setOpenCoupon] = useState<string | null>(null);
+  const [pendingCouponAction, setPendingCouponAction] = useState<CouponAction | null>(null);
+  const [isResetAllOpen, setIsResetAllOpen] = useState(false);
 
-  // Cargar el registro de cupones dinámicos al abrir el tab (y si cambia el token).
-  useEffect(() => {
-    if (token) void fetchCustomCoupons(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo reacciona al token
-  }, [token]);
+  const availableCount = customCoupons.filter((coupon) => coupon.activatedAt === null).length;
+  const usedCount = customCoupons.length - availableCount;
+  const factoryUsed = usedCoupons.length;
 
-  const fetchCustomCoupons = async (silent = false) => {
-    if (!silent) setIsLoadingCustom(true);
-    try {
-      const res = await getCustomCouponsServerFn({ data: { ceoToken: token ?? undefined } });
-      if (res.success && Array.isArray(res.coupons)) {
-        setCustomCoupons(res.coupons);
-      }
-    } catch {
-      /* ignore */
-    } finally {
-      if (!silent) setIsLoadingCustom(false);
-    }
-  };
+  const filteredCoupons = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return customCoupons.filter((coupon) => {
+      const matchesFilter =
+        filter === "all" ||
+        (filter === "available" && coupon.activatedAt === null) ||
+        (filter === "used" && coupon.activatedAt !== null);
+      const matchesSearch =
+        !term ||
+        coupon.code.toLowerCase().includes(term) ||
+        coupon.label.toLowerCase().includes(term);
+      return matchesFilter && matchesSearch;
+    });
+  }, [customCoupons, filter, search]);
 
   const handleGenerateBatch = async () => {
     setIsGenerating(true);
-    setGenerateFeedback(null);
+    setFeedback(null);
     setLastGenerated([]);
     try {
       const res = await generateTesterCouponsServerFn({
@@ -99,48 +119,97 @@ export function CeoTestersTab({
       });
       if (res.success && res.codes.length > 0) {
         setLastGenerated(res.codes);
-        setGenerateFeedback({
+        setFeedback({
           type: "success",
-          text: `¡Lote generado! ${res.codes.length} cupones de ${res.durationHours}h listos para repartir.`,
+          text: `Lote generado: ${res.codes.length} cupones de ${res.durationHours}h listos para repartir.`,
         });
-        await fetchCustomCoupons(true);
+        await refreshCoupons(true);
+        onChanged?.();
       } else {
-        setGenerateFeedback({ type: "error", text: res.error || "No se pudo generar el lote." });
+        setFeedback({ type: "error", text: res.error || "No se pudo generar el lote." });
       }
     } catch {
-      setGenerateFeedback({ type: "error", text: "Error de red al generar el lote." });
+      setFeedback({ type: "error", text: "Error de red al generar el lote." });
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handleDeleteCustom = async (hash: string) => {
-    setIsResettingHash(hash);
+  const runCouponAction = async () => {
+    if (!pendingCouponAction) return;
+    const { kind, coupon } = pendingCouponAction;
+    setActionLoading(`${kind}-${coupon.hash}`);
+    setFeedback(null);
     try {
-      await deleteCustomCouponServerFn({ data: { ceoToken: token ?? undefined, hash } });
-      await fetchCustomCoupons(true);
+      if (kind === "delete") {
+        const res = await deleteCustomCouponServerFn({
+          data: { ceoToken: token ?? undefined, hash: coupon.hash },
+        });
+        if (res.success) {
+          setFeedback({ type: "success", text: `Cupón ${coupon.code} eliminado del registro.` });
+        } else {
+          setFeedback({ type: "error", text: res.error || "No se pudo eliminar el cupón." });
+        }
+      } else {
+        const res = await consumeSingleUseCouponServerFn({
+          data: { couponIdHash: coupon.hash, action: "reset", ceoToken: token ?? "" },
+        });
+        if (res.allowed) {
+          setFeedback({ type: "success", text: `Cupón ${coupon.code} liberado para reuso.` });
+        } else {
+          setFeedback({ type: "error", text: "No se pudo liberar el cupón." });
+        }
+      }
+      await Promise.all([refreshCoupons(true), fetchTesterStatuses()]);
+      onChanged?.();
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al actualizar el cupón." });
     } finally {
-      setIsResettingHash(null);
+      setActionLoading(null);
+      setPendingCouponAction(null);
     }
   };
 
-  const handleResetCoupon = async (couponIdHash: string) => {
-    setIsResettingHash(couponIdHash || "ALL");
+  const handleResetSlot = async (hash: string) => {
+    setActionLoading(`slot-${hash}`);
+    setFeedback(null);
     try {
-      await consumeSingleUseCouponServerFn({
-        data: {
-          couponIdHash,
-          action: "reset",
-          ceoToken: token ?? "",
-        },
+      const res = await consumeSingleUseCouponServerFn({
+        data: { couponIdHash: hash, action: "reset", ceoToken: token ?? "" },
       });
-      await Promise.all([fetchTesterStatuses(), fetchCustomCoupons(true)]);
+      if (res.allowed) {
+        setFeedback({ type: "success", text: "Cupón de fábrica liberado para reuso." });
+        await fetchTesterStatuses();
+        onChanged?.();
+      } else {
+        setFeedback({ type: "error", text: "No se pudo liberar el cupón de fábrica." });
+      }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "Error de red al liberar el cupón." });
     } finally {
-      setIsResettingHash(null);
+      setActionLoading(null);
+    }
+  };
+
+  const handleResetAllFactory = async () => {
+    setActionLoading("reset-all");
+    setFeedback(null);
+    try {
+      const res = await consumeSingleUseCouponServerFn({
+        data: { couponIdHash: "", action: "reset", ceoToken: token ?? "" },
+      });
+      if (res.allowed) {
+        setFeedback({ type: "success", text: "Los 10 cupones de fábrica quedaron disponibles." });
+        await fetchTesterStatuses();
+        onChanged?.();
+      } else {
+        setFeedback({ type: "error", text: "No se pudieron liberar los cupones de fábrica." });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Error de red al liberar los cupones." });
+    } finally {
+      setActionLoading(null);
+      setIsResetAllOpen(false);
     }
   };
 
@@ -167,88 +236,114 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   };
 
+  const handleExportCustom = () => {
+    downloadCsv(
+      `cupones-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Codigo", "Etiqueta", "Duracion horas", "Estado", "Creado", "Canjeado"],
+      filteredCoupons.map((coupon) => [
+        coupon.code,
+        coupon.label,
+        coupon.durationHours,
+        coupon.activatedAt === null ? "Disponible" : "Consumido",
+        new Date(coupon.createdAt).toISOString(),
+        coupon.activatedAt ? new Date(coupon.activatedAt).toISOString() : "",
+      ]),
+    );
+  };
+
   return (
-    <section className="flex flex-col gap-6">
-      {/* GENERADOR DE LOTES DINÁMICOS (Bloque 8) */}
-      <div className="rounded-2xl glass-panel p-5 border border-primary/30 bg-primary/[0.04]">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div>
-            <h3 className="font-display text-lg text-foreground mb-1 flex items-center gap-2">
-              <Sparkles size={18} className="text-primary" />
-              GENERADOR DE CUPONES VIP
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Crea lotes nuevos de cupones de prueba sin tocar código. La validez vive en la bóveda
-              del servidor y los códigos se pueden <strong>Liberar</strong> o{" "}
-              <strong>Eliminar</strong> cuando quieras.
-            </p>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2">
-            <select
-              value={batchQuantity}
-              onChange={(e) => setBatchQuantity(Number(e.target.value))}
-              className="rounded-xl bg-white/10 border border-white/15 px-2.5 py-2 text-xs font-bold text-foreground outline-none focus:border-primary cursor-pointer"
-              title="Cantidad de cupones"
-            >
-              {[5, 10, 15, 20].map((n) => (
-                <option key={n} value={n} className="bg-slate-900">
-                  {n} cupones
-                </option>
-              ))}
-            </select>
-            <select
-              value={batchDuration}
-              onChange={(e) => setBatchDuration(Number(e.target.value))}
-              className="rounded-xl bg-white/10 border border-white/15 px-2.5 py-2 text-xs font-bold text-foreground outline-none focus:border-primary cursor-pointer"
-              title="Duración de cada cupón"
-            >
-              <option value={24} className="bg-slate-900">
-                24 horas
+    <section className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <CeoKpi
+          label="Cupones dinámicos"
+          value={customCoupons.length}
+          hint={`${availableCount} disponibles · ${usedCount} consumidos`}
+          icon={<Ticket size={15} />}
+          tone="blue"
+        />
+        <CeoKpi
+          label="Disponibles"
+          value={availableCount}
+          hint="Listos para repartir"
+          icon={<Sparkles size={15} />}
+          tone="emerald"
+        />
+        <CeoKpi
+          label="Consumidos"
+          value={usedCount}
+          hint="Ya canjeados por testers"
+          icon={<RotateCcw size={15} />}
+          tone="amber"
+        />
+        <CeoKpi
+          label="Ranuras de fábrica"
+          value={`${factoryUsed}/${decryptedCodes.length || 10}`}
+          hint="Cupones originales en uso"
+          icon={<Ticket size={15} />}
+          tone="purple"
+        />
+      </div>
+
+      <CeoFeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      <CeoSection
+        icon={<Sparkles size={16} />}
+        tone="blue"
+        title="GENERADOR DE CUPONES VIP"
+        subtitle="Crea lotes nuevos sin tocar código. La validez vive en la bóveda del servidor."
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <select
+            value={batchQuantity}
+            onChange={(event) => setBatchQuantity(Number(event.target.value))}
+            className="cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
+            title="Cantidad de cupones"
+          >
+            {[5, 10, 15, 20].map((quantity) => (
+              <option key={quantity} value={quantity} className="bg-slate-900">
+                {quantity} cupones
               </option>
-              <option value={48} className="bg-slate-900">
-                48 horas
+            ))}
+          </select>
+          <select
+            value={batchDuration}
+            onChange={(event) => setBatchDuration(Number(event.target.value))}
+            className="cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
+            title="Duración de cada cupón"
+          >
+            {[
+              { value: 24, label: "24 horas" },
+              { value: 48, label: "48 horas" },
+              { value: 72, label: "72 horas" },
+              { value: 168, label: "7 días" },
+            ].map((option) => (
+              <option key={option.value} value={option.value} className="bg-slate-900">
+                {option.label}
               </option>
-              <option value={72} className="bg-slate-900">
-                72 horas
-              </option>
-              <option value={168} className="bg-slate-900">
-                7 días
-              </option>
-            </select>
-            <button
-              onClick={handleGenerateBatch}
-              disabled={isGenerating}
-              className="flex items-center shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-40 cursor-pointer"
-            >
-              <Sparkles size={13} />
-              {isGenerating ? "Generando…" : "Generar Lote"}
-            </button>
-          </div>
+            ))}
+          </select>
+          <CeoButton
+            variant="primary"
+            icon={<Sparkles size={14} />}
+            loading={isGenerating}
+            onClick={handleGenerateBatch}
+          >
+            Generar Lote
+          </CeoButton>
         </div>
 
-        {generateFeedback && (
-          <p
-            className={`mb-3 rounded-xl px-3 py-2 text-xs font-bold ${
-              generateFeedback.type === "success"
-                ? "bg-emerald-500/15 border border-emerald-400/30 text-emerald-300"
-                : "bg-destructive/15 border border-destructive/30 text-destructive"
-            }`}
-          >
-            {generateFeedback.text}
-          </p>
-        )}
-
-        {lastGenerated.length > 0 && (
-          <div className="mb-3 rounded-xl bg-primary/10 border border-primary/30 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-2">
+        {lastGenerated.length > 0 ? (
+          <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 p-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-primary">
               Cupones recién generados (cópialos ya)
             </p>
             <div className="flex flex-wrap gap-1.5">
               {lastGenerated.map((code) => (
                 <button
                   key={code}
+                  type="button"
                   onClick={() => copyToClipboard(code, `new-${code}`)}
-                  className="rounded-lg bg-black/40 border border-primary/30 px-2 py-1 font-mono text-[11px] font-bold text-foreground hover:border-primary transition cursor-pointer"
+                  className="cursor-pointer rounded-lg border border-primary/30 bg-black/40 px-2 py-1 font-mono text-[11px] font-bold text-foreground transition hover:border-primary"
                   title="Copiar"
                 >
                   {copiedKey === `new-${code}` ? (
@@ -260,44 +355,102 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
               ))}
             </div>
           </div>
-        )}
+        ) : null}
+      </CeoSection>
 
-        {/* Lista de cupones dinámicos */}
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Cupones dinámicos ({customCoupons.filter((c) => c.activatedAt === null).length}/
-            {customCoupons.length} disponibles)
-          </span>
-          <button
-            onClick={() => void fetchCustomCoupons()}
-            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition cursor-pointer"
-          >
-            <RefreshCw size={12} className={isLoadingCustom ? "animate-spin" : ""} /> Sincronizar
-          </button>
+      <CeoSection
+        icon={<Ticket size={16} />}
+        tone="amber"
+        title="REGISTRO DE CUPONES DINÁMICOS"
+        subtitle="Busca, filtra, libera o elimina cupones del registro."
+        action={
+          <div className="flex items-center gap-2">
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<Download size={13} />}
+              onClick={handleExportCustom}
+              disabled={filteredCoupons.length === 0}
+            >
+              CSV
+            </CeoButton>
+            <CeoButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={13} className={isLoadingCoupons ? "animate-spin" : ""} />}
+              onClick={() => void refreshCoupons()}
+            >
+              Sincronizar
+            </CeoButton>
+          </div>
+        }
+      >
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <CeoSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar cupón o etiqueta…"
+          />
+          <div className="flex flex-wrap gap-1.5">
+            <CeoFilterChip
+              active={filter === "all"}
+              onClick={() => setFilter("all")}
+              count={customCoupons.length}
+            >
+              Todos
+            </CeoFilterChip>
+            <CeoFilterChip
+              active={filter === "available"}
+              onClick={() => setFilter("available")}
+              count={availableCount}
+            >
+              Disponibles
+            </CeoFilterChip>
+            <CeoFilterChip
+              active={filter === "used"}
+              onClick={() => setFilter("used")}
+              count={usedCount}
+            >
+              Consumidos
+            </CeoFilterChip>
+          </div>
         </div>
 
-        {customCoupons.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-4 border border-dashed border-white/15 rounded-xl">
-            Aún no generas lotes propios. Usa el botón de arriba para crear tu primer lote.
-          </p>
+        {isLoadingCoupons ? (
+          <div className="space-y-2" aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="skeleton-gold h-12 w-full" />
+            ))}
+          </div>
+        ) : filteredCoupons.length === 0 ? (
+          <CeoEmptyState
+            icon={<Search size={22} />}
+            title={customCoupons.length === 0 ? "Aún no hay cupones propios" : "Sin resultados"}
+            text={
+              customCoupons.length === 0
+                ? "Genera tu primer lote con el botón de arriba."
+                : "Prueba con otro término o cambia el filtro."
+            }
+          />
         ) : (
           <div className="flex flex-col gap-1.5">
-            {customCoupons.map((c) => {
-              const isUsed = c.activatedAt !== null;
-              const isOpenRow = openCoupon === c.hash;
+            {filteredCoupons.map((coupon) => {
+              const isUsed = coupon.activatedAt !== null;
+              const isOpenRow = openCoupon === coupon.hash;
               return (
                 <div
-                  key={c.hash}
-                  className="flex items-center justify-between rounded-xl bg-white/[0.02] border border-white/10 px-3 py-2 text-xs gap-2"
+                  key={coupon.hash}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-xs"
                 >
                   <button
-                    onClick={() => setOpenCoupon(isOpenRow ? null : c.hash)}
-                    className="flex-1 min-w-0 text-left cursor-pointer"
+                    type="button"
+                    onClick={() => setOpenCoupon(isOpenRow ? null : coupon.hash)}
+                    className="min-w-0 flex-1 cursor-pointer text-left"
                     title={isUsed ? "Consumido — clic para ver detalles" : "Clic para gestionar"}
                   >
-                    <span className="font-mono font-bold text-foreground">{c.code}</span>
+                    <span className="font-mono font-bold text-foreground">{coupon.code}</span>
                     <span className="ml-2 text-[10px] text-muted-foreground">
-                      {c.durationHours}h
+                      {coupon.durationHours}h
                     </span>
                     <span
                       className={`ml-2 text-[10px] font-bold ${
@@ -306,78 +459,65 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     >
                       {isUsed ? "Consumido" : "Disponible"}
                     </span>
+                    <span className="ml-2 hidden text-[10px] text-muted-foreground sm:inline">
+                      {coupon.label}
+                    </span>
                   </button>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {isUsed && (
-                      <button
-                        type="button"
-                        onClick={() => handleResetCoupon(c.hash)}
-                        disabled={isResettingHash !== null}
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 transition cursor-pointer"
-                        title="Liberar para reuso"
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {isUsed ? (
+                      <CeoButton
+                        variant="secondary"
+                        size="sm"
+                        icon={<RotateCcw size={10} />}
+                        loading={actionLoading === `reset-${coupon.hash}`}
+                        onClick={() => setPendingCouponAction({ kind: "reset", coupon })}
                       >
-                        <RotateCcw size={10} /> Liberar
-                      </button>
-                    )}
+                        Liberar
+                      </CeoButton>
+                    ) : null}
                     <a
-                      href={buildTesterWhatsAppUrl(c.code, c.label, c.durationHours)}
+                      href={buildTesterWhatsAppUrl(coupon.code, coupon.label, coupon.durationHours)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-1 transition"
+                      className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-400 transition hover:bg-emerald-500/20"
                       title="Enviar por WhatsApp"
                     >
                       <MessageCircle size={13} />
                     </a>
-                    {isOpenRow && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCustom(c.hash)}
-                        disabled={isResettingHash !== null}
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold bg-destructive/20 hover:bg-destructive/30 border border-destructive/40 text-destructive transition cursor-pointer"
-                        title="Eliminar del registro (deja de ser canjeable)"
-                      >
-                        <Trash2 size={10} /> Eliminar
-                      </button>
-                    )}
+                    <CeoIconButton
+                      label="Eliminar cupón"
+                      tone="rose"
+                      disabled={actionLoading !== null}
+                      onClick={() => setPendingCouponAction({ kind: "delete", coupon })}
+                    >
+                      <Trash2 size={13} />
+                    </CeoIconButton>
                   </div>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </CeoSection>
 
-      {/* 10 RANURAS FIJAS DE FÁBRICA */}
-      <div className="rounded-2xl glass-panel p-5 border border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="font-display text-lg text-foreground mb-1">
-              10 RANURAS RECARGABLES DE FÁBRICA (48 HORAS)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Las llaves originales del juego. Cuando un tester consume una, pulsa{" "}
-              <strong>Liberar</strong> para recargarla y volver a usarla con otra persona.
-            </p>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2">
-            <button
-              onClick={() => handleResetCoupon("")}
-              disabled={isResettingHash !== null}
-              className="flex items-center gap-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-3 py-1.5 text-xs font-bold text-amber-300 transition cursor-pointer"
-              title="Liberar y recargar los 10 cupones de fábrica"
-            >
-              <RotateCcw size={13} /> Liberar los 10 Cupones
-            </button>
-            <button
-              onClick={() => fetchTesterStatuses()}
-              className="flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition cursor-pointer"
-            >
-              <RefreshCw size={13} /> Sincronizar
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <CeoSection
+        icon={<Ticket size={16} />}
+        tone="emerald"
+        title="10 RANURAS RECARGABLES DE FÁBRICA"
+        subtitle="Las llaves originales del juego. Libera una ranura para reutilizarla."
+        action={
+          <CeoButton
+            variant="danger"
+            size="sm"
+            icon={<RotateCcw size={13} />}
+            onClick={() => setIsResetAllOpen(true)}
+            disabled={actionLoading !== null}
+          >
+            Liberar las 10
+          </CeoButton>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {decryptedCodes.map((code, idx) => {
             const num = idx + 1;
             const hash = VIP_COUPON_HASHES_ORDERED[idx] || "";
@@ -388,47 +528,49 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
             return (
               <div
                 key={num}
-                className="flex items-center justify-between rounded-xl bg-white/[0.02] border border-white/10 p-3 text-xs gap-2"
+                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs"
               >
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span className="font-display text-muted-foreground">#{num}:</span>
                     <span className="font-mono font-bold text-foreground">{code}</span>
                   </div>
 
                   {isEditing ? (
-                    <div className="flex items-center gap-1.5 mt-1">
+                    <div className="mt-1 flex items-center gap-1.5">
                       <input
                         type="text"
                         value={editingNameInput}
-                        onChange={(e) => setEditingNameInput(e.target.value)}
+                        onChange={(event) => setEditingNameInput(event.target.value)}
                         placeholder="Nombre..."
-                        className="rounded-lg bg-white/10 border border-white/20 px-2 py-0.5 text-xs text-foreground focus:outline-none focus:border-primary w-28"
+                        className="w-28 rounded-lg border border-white/20 bg-white/10 px-2 py-0.5 text-xs text-foreground focus:border-primary focus:outline-none"
                         autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleSaveTesterName(num);
-                          if (e.key === "Escape") setEditingCouponIdx(null);
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") handleSaveTesterName(num);
+                          if (event.key === "Escape") setEditingCouponIdx(null);
                         }}
                       />
                       <button
+                        type="button"
                         onClick={() => handleSaveTesterName(num)}
-                        className="rounded-md bg-primary text-primary-foreground p-1 hover:brightness-110 cursor-pointer"
+                        className="cursor-pointer rounded-md bg-primary p-1 text-primary-foreground hover:brightness-110"
                         title="Guardar nombre"
                       >
                         <Save size={12} />
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] mt-0.5">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span>
                         Asignado: <strong>{assignedName}</strong>
                       </span>
                       <button
+                        type="button"
                         onClick={() => {
                           setEditingCouponIdx(num);
                           setEditingNameInput(assignedName);
                         }}
-                        className="text-muted-foreground hover:text-foreground transition p-0.5 rounded cursor-pointer"
+                        className="cursor-pointer rounded p-0.5 text-muted-foreground transition hover:text-foreground"
                         title="Editar nombre"
                       >
                         <Edit3 size={11} />
@@ -436,9 +578,9 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 mt-1">
+                  <div className="mt-1 flex items-center gap-2">
                     <span
-                      className={`text-[10px] font-semibold inline-block ${
+                      className={`inline-block text-[10px] font-semibold ${
                         isUsed ? "text-rose-400" : "text-emerald-400"
                       }`}
                     >
@@ -446,12 +588,12 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleResetCoupon(hash)}
-                      disabled={isResettingHash !== null}
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer border ${
+                      onClick={() => void handleResetSlot(hash)}
+                      disabled={actionLoading !== null || !hash}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
                         isUsed
-                          ? "bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-300"
-                          : "bg-white/5 hover:bg-white/10 border-white/15 text-muted-foreground hover:text-foreground"
+                          ? "border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                          : "border-white/15 bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
                       }`}
                       title="Liberar / Recargar este cupón para nuevo uso"
                     >
@@ -460,21 +602,22 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <a
                     href={buildTesterWhatsAppUrl(code, assignedName)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 flex items-center gap-1 transition"
+                    className="flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-400 transition hover:bg-emerald-500/20"
                     title="Enviar cupón por WhatsApp"
                   >
                     <MessageCircle size={14} />
-                    <span className="text-[11px] font-semibold hidden md:inline">WhatsApp</span>
+                    <span className="hidden text-[11px] font-semibold md:inline">WhatsApp</span>
                   </a>
 
                   <button
+                    type="button"
                     onClick={() => copyToClipboard(code, `tester-${num}`)}
-                    className="rounded-lg bg-white/5 hover:bg-white/10 p-1.5 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                    className="cursor-pointer rounded-lg bg-white/5 p-1.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
                     title="Copiar código"
                   >
                     {copiedKey === `tester-${num}` ? (
@@ -488,7 +631,50 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
             );
           })}
         </div>
-      </div>
+      </CeoSection>
+
+      <CeoConfirmDialog
+        open={Boolean(pendingCouponAction)}
+        title={pendingCouponAction?.kind === "delete" ? "Eliminar cupón" : "Liberar cupón"}
+        tone={pendingCouponAction?.kind === "delete" ? "danger" : "primary"}
+        confirmLabel={
+          pendingCouponAction?.kind === "delete" ? "Eliminar definitivamente" : "Liberar cupón"
+        }
+        requireText={pendingCouponAction?.kind === "delete" ? "ELIMINAR" : undefined}
+        loading={Boolean(
+          pendingCouponAction &&
+          actionLoading === `${pendingCouponAction.kind}-${pendingCouponAction.coupon.hash}`,
+        )}
+        description={
+          pendingCouponAction ? (
+            <span>
+              {pendingCouponAction.kind === "delete"
+                ? "El cupón dejará de ser canjeable de forma permanente."
+                : "El cupón volverá a estar disponible para otro tester."}
+              <br />
+              <strong className="font-mono text-foreground">
+                {pendingCouponAction.coupon.code}
+              </strong>{" "}
+              · {pendingCouponAction.coupon.durationHours}h ·{" "}
+              {formatDateTime(pendingCouponAction.coupon.createdAt)}
+            </span>
+          ) : null
+        }
+        onConfirm={() => void runCouponAction()}
+        onClose={() => setPendingCouponAction(null)}
+      />
+
+      <CeoConfirmDialog
+        open={isResetAllOpen}
+        title="Liberar las 10 ranuras de fábrica"
+        tone="primary"
+        confirmLabel="Liberar todas"
+        requireText="LIBERAR"
+        loading={actionLoading === "reset-all"}
+        description="Todos los cupones de fábrica canjeados volverán a estar disponibles para nuevos testers."
+        onConfirm={() => void handleResetAllFactory()}
+        onClose={() => setIsResetAllOpen(false)}
+      />
     </section>
   );
 }

@@ -16,6 +16,7 @@
 **GitHub:** `main` con commits `3ccb2c8` (docs) y `70144cf` (perf UI) ya pusheados.
 
 **Diagnóstico Atlas ("no responde en Discord"):**
+
 - No era un bug del bot ni del despliegue web (Cloudflare y Render son infraestructuras separadas).
 - El servicio en Render estaba **suspendido/reiniciando** por el plan gratuito: `lastMessageReceived` en `null`, `initTime` 16:35Z del mismo día, y los mensajes de 16:31/16:36 quedaron sin respuesta porque Discord no reenvía mensajes enviados con el bot dormido.
 - Tras un `!ping` real, Render respondió en ~2 s (gateway, intents y token sanos). Se borró la respuesta duplicada generada por la instancia local de diagnóstico y se detuvo esa instancia.
@@ -31,6 +32,7 @@
 **Desarrollo local-primero:** todo se construye y prueba en local (`npm run dev`; salas con ventana normal + incógnito). Producción solo con aprobación explícita del CEO. En F2 los Durable Objects se emulan con `npx wrangler dev` sin costo; el entorno de prueba ya corre en el **plan gratuito** (DO con migración SQLite) y el plan de pago solo se evaluaría para producción (M4).
 
 ### F1 — «Protocolo Tareas» (online) — RETIRADO 2026-12-07
+
 - **Retirado del código (2026-12-07, Opción B aprobada por el CEO):** la función no llegó a producción; se eliminaron UI, handlers, datos (`src/data/tasks.ts`), panel (`TaskPanel.tsx`) y pruebas (`room-tasks.test.ts`). El modo online conserva su flujo original.
 - Tareas privadas por jugador en la sala (2-3 con PRO, 1 en Gratis), resolubles durante el debate; el impostor recibe tareas **falsas** que no suman al medidor.
 - Medidor de tareas visible para todos; regla «Victoria por Tareas» (PRO) permite ganar a los inocentes sin votar.
@@ -42,6 +44,7 @@
 - No toca `sw.js`, manifest, `assetlinks.json` ni la rama presencial.
 
 ### F2 — MVP del mapa 2D (posterior a F1)
+
 - Worker independiente `rooms/` con `RoomDO` (Durable Objects) y despliegue propio (`cd rooms && npm run deploy`); la app se conecta por WebSocket (snapshot 20 Hz + interpolación).
 - Un mapa de 6-7 zonas, kill por proximidad+cooldown validado en servidor, vents, reportes, niebla de visión por rol y estaciones de tarea que reutilizan los minijuegos de F1.
 - Reunión de emergencia puentea a la votación existente. Requiere `connect-src` en `public/_headers`; el entorno de prueba funciona en el plan gratuito y el plan de pago solo se evaluaría para producción (M4).
@@ -55,16 +58,19 @@
 **Versiones:** código y docs en `v2.0.3` (package.json incluido).
 
 **Completado en esta sesión (los 3 niveles del kit premium + seguridad + salas + Atlas + contenido):**
+
 - Bloques 1-8 de este archivo (seguridad total server-only, salas online seguras y sin bloqueos, expiración real de pagos, criollo VE, generador de cupones, robustez P2).
 - Atlas v1.3.0: personalidad venezolana + canal `#pagos-imposter` (el bot corre en Render y redeploya al pushear a main).
 - Kit premium de 3 niveles: volteo 3D del escáner, carta de membresía compartible, tickets de invitado, splash de arranque, contraste de tema claro arreglado (excepción `.on-dark`).
 
 **Qué hacer al iniciar la próxima sesión:**
+
 1. Leer este archivo completo + `instrucciones/PROJECT_BRAIN.md` (sección 4.B de seguridad y la técnica de sondeos RPC) + `instrucciones/system prompt_historial.md`.
 2. Verificar estado con: `git status`, `git log --oneline -5`, `npx tsc --noEmit`, `npm test`, y `npx wrangler deployments list --name imposter` (los deploy más recientes primero van al final de la lista).
 3. Recomprobar el contraste del tema claro en el teléfono si el CEO reporta algo nuevo (las reglas viven en `src/styles.css`, bloque "CONTRASTE EN TEMA CLARO").
 
 **Sugerencias aprobadas — ESTADO:**
+
 - ✅ **Lote viral HECHO (2026-11-29, commit `37d06f1`, deploy `be9e76f4`)**: tarjeta de resultado compartible como imagen (canvas con color por bando), Marcador de la Noche con MVP y reset.
 - ⏳ **Upsell post-victoria** (tarjeta efímera tras el confeti con CTA al paywall): siguiente en la cola.
 - 🧪 **Tests de los flujos de dinero**: tras el upsell.
@@ -72,12 +78,12 @@
 - 📱 La **splash nativa de la APK** requiere recompilar Android desde `C:UsersLermitDesktopImposter-Android` (fuera de este repo); el splash web ya está implementado.
 
 **Reglas que NO cambian (releído rápido):**
+
 - Nada de código cliente importa `security.server.ts`; la puerta `scripts/verify-no-client-secrets.cjs` falla el deploy si un secreto llega al bundle.
 - El `sw.js` de `.output/public` siempre es el de Workbox; `assetlinks.json` intocable; `npm run deploy` inyecta `IMPOSTER_KV`.
 - CI en GitHub Actions: RECHAZADO por decisión del CEO (no insistir).
 
 ---
-
 
 Actualizado: **2026-12-05**
 
@@ -111,6 +117,7 @@ Verificado el 2026-11-28:
 **Criterio de aceptación:** sin token, todos responden `success: false` / no autorizado; con token, el panel CEO sigue funcionando igual.
 
 **Verificado en producción el 2026-11-28** (sondas RPC sin credenciales contra `/_serverFn/<id>`):
+
 - `getCouponServerStatus` → `success: false, "No autorizado"`.
 - `getFounderGuestPasses` #1 sin código → `"No autorizado"` (sin mutar la bóveda).
 - `testDiscordWebhook` → `"No autorizado. Clave CEO no válida."`.
