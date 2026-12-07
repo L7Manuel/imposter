@@ -8,13 +8,6 @@ import {
 import { isValidStoredToken } from "@/lib/security.server";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
 import { shuffle } from "@/lib/shuffle";
-import {
-  pickTaskKinds,
-  ROOM_SABOTAGES,
-  ROOM_SABOTAGE_KINDS,
-  type RoomSabotageKind,
-  type RoomTaskKind,
-} from "@/data/tasks";
 
 export interface RoomPlayer {
   id: string;
@@ -48,13 +41,6 @@ export interface OnlineRoomState {
   scores: { innocents: number; impostors: number };
   /** Empates consecutivos de la ronda (P1-8): al segundo se desempata por azar. */
   tieCount: number | null;
-  /** Protocolo Tareas (F1 online): tareas publicas por jugador y avance real. */
-  tasksPerPlayer: number;
-  taskVictoryEnabled: boolean;
-  tasksByPlayer: Record<string, RoomTaskKind[]>;
-  tasksDoneByPlayer: Record<string, RoomTaskKind[]>;
-  sabotage: { kind: RoomSabotageKind; activatedAt: number; byId: string } | null;
-  meetingCallers: string[];
   updatedAt: number;
 }
 
@@ -170,14 +156,7 @@ function generateRoomCode(store: Map<string, OnlineRoomState>): string {
  */
 export interface OnlineRoomView extends Omit<
   OnlineRoomState,
-  | "word"
-  | "impostorWord"
-  | "impostorIndices"
-  | "jesterIndex"
-  | "tasksByPlayer"
-  | "tasksDoneByPlayer"
-  | "sabotage"
-  | "meetingCallers"
+  "word" | "impostorWord" | "impostorIndices" | "jesterIndex"
 > {
   word: string;
   impostorWord: string;
@@ -186,41 +165,6 @@ export interface OnlineRoomView extends Omit<
   /** Rol del solicitante resuelto server-side; el cliente ya no deduce nada. */
   selfIsImpostor: boolean;
   selfIsJester: boolean;
-  /** Protocolo Tareas: solo las tareas propias salen al cliente. */
-  myTasks: RoomTaskKind[];
-  myTasksDone: RoomTaskKind[];
-  taskCompleted: number;
-  taskGoal: number;
-  sabotageKind: RoomSabotageKind | null;
-  sabotageEndsAt: number | null;
-  meetingUsedByMe: boolean;
-}
-
-/** Copia de la sala sin campos internos (tareas ajenas, sabotaje y reuniones). */
-function toPublicRoom(
-  room: OnlineRoomState,
-): Omit<OnlineRoomState, "tasksByPlayer" | "tasksDoneByPlayer" | "sabotage" | "meetingCallers"> {
-  const {
-    tasksByPlayer: _tasksByPlayer,
-    tasksDoneByPlayer: _tasksDoneByPlayer,
-    sabotage: _sabotage,
-    meetingCallers: _meetingCallers,
-    ...publicRoom
-  } = room;
-  return publicRoom;
-}
-
-function realTaskStats(room: OnlineRoomState): { done: number; total: number } {
-  const tasksByPlayer = room.tasksByPlayer ?? {};
-  const tasksDoneByPlayer = room.tasksDoneByPlayer ?? {};
-  let done = 0;
-  let total = 0;
-  room.players.forEach((player, idx) => {
-    if (room.impostorIndices.includes(idx)) return;
-    total += tasksByPlayer[player.id]?.length ?? 0;
-    done += tasksDoneByPlayer[player.id]?.length ?? 0;
-  });
-  return { done, total };
 }
 
 function buildRoomView(room: OnlineRoomState, playerId: string | undefined): OnlineRoomView {
@@ -229,45 +173,16 @@ function buildRoomView(room: OnlineRoomState, playerId: string | undefined): Onl
   const isJester = myIdx >= 0 && room.jesterIndex !== null && room.jesterIndex === myIdx;
   const gameActive = room.phase === "reveal" || room.phase === "discuss" || room.phase === "vote";
   const canSeeWord = myIdx >= 0 && !isImpostor;
-  const myId = myIdx >= 0 ? room.players[myIdx]!.id : "";
-  const sabotage = room.sabotage ?? null;
-  const stats = realTaskStats(room);
 
   return {
-    ...toPublicRoom(room),
+    ...room,
     word: gameActive && !canSeeWord ? "" : room.word,
     impostorWord: gameActive && isImpostor ? room.impostorWord : "",
     impostorIndices: gameActive ? [] : room.impostorIndices,
     jesterIndex: gameActive ? null : room.jesterIndex,
     selfIsImpostor: isImpostor,
     selfIsJester: isJester,
-    myTasks: myIdx >= 0 ? ((room.tasksByPlayer ?? {})[myId] ?? []) : [],
-    myTasksDone: myIdx >= 0 ? ((room.tasksDoneByPlayer ?? {})[myId] ?? []) : [],
-    taskCompleted: stats.done,
-    taskGoal: stats.total,
-    sabotageKind: sabotage?.kind ?? null,
-    sabotageEndsAt: sabotage
-      ? sabotage.activatedAt + ROOM_SABOTAGES[sabotage.kind].durationMs
-      : null,
-    meetingUsedByMe: Boolean(playerId && (room.meetingCallers ?? []).includes(playerId)),
   };
-}
-
-/**
- * Victoria por tareas (PRO): si todas las tareas reales de los inocentes están
- * reparadas, la ronda termina sin pasar por la votación.
- */
-function resolveTaskVictory(room: OnlineRoomState): boolean {
-  if (!room.hasPro || !room.taskVictoryEnabled) return false;
-  const stats = realTaskStats(room);
-  if (stats.total <= 0 || stats.done < stats.total) return false;
-  room.roundWinner = "innocents";
-  room.winReason =
-    "Los Inocentes repararon todos los sistemas: victoria por tareas sin necesidad de votar.";
-  room.scores.innocents += 1;
-  room.phase = "result";
-  room.tieCount = 0;
-  return true;
 }
 
 /**
@@ -341,12 +256,6 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
       winReason: "",
       scores: { innocents: 0, impostors: 0 },
       tieCount: 0,
-      tasksPerPlayer: hasPro ? 3 : 1,
-      taskVictoryEnabled: hasPro,
-      tasksByPlayer: {},
-      tasksDoneByPlayer: {},
-      sabotage: null,
-      meetingCallers: [],
       updatedAt: Date.now(),
     };
 
@@ -441,7 +350,6 @@ export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
       room.hasPro = false;
       room.jesterEnabled = false;
     }
-    room.taskVictoryEnabled = room.hasPro;
     if (data.category) room.category = data.category;
     if (typeof data.impostorCount === "number") room.impostorCount = data.impostorCount;
     if (typeof data.minutes === "number") room.minutes = data.minutes;
@@ -495,19 +403,6 @@ export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })
     for (const p of room.players) {
       p.votedForIndex = null;
     }
-
-    // Protocolo Tareas: cada jugador recibe su dotación; los impostores juegan
-    // las mismas pantallas pero solo las tareas de los inocentes suman.
-    const tasksPerPlayer = room.hasPro ? 3 : 1;
-    room.tasksPerPlayer = tasksPerPlayer;
-    room.taskVictoryEnabled = room.hasPro;
-    room.tasksByPlayer = {};
-    room.tasksDoneByPlayer = {};
-    for (const p of room.players) {
-      room.tasksByPlayer[p.id] = pickTaskKinds(tasksPerPlayer);
-    }
-    room.sabotage = null;
-    room.meetingCallers = [];
 
     room.playedCategory = chosenCat;
     room.word = chosenWord;
@@ -659,107 +554,6 @@ export const resolveOnlineVoteServerFn = createServerFn({ method: "POST" })
   });
 
 /**
- * Protocolo Tareas (F1): registra una tarea reparada. El servidor valida que la
- * tarea pertenezca al expediente del jugador y que las comunicaciones no estén
- * saboteadas. El avance de los impostores no suma: realTaskStats los ignora.
- */
-export const submitRoomTaskServerFn = createServerFn({ method: "POST" })
-  .validator((input: { code: string; playerId: string; task: RoomTaskKind }) => input)
-  .handler(async ({ data }) => {
-    const room = await loadRoomByCode(data.code);
-    if (!room) {
-      return { success: false, error: "La sala ya no existe." };
-    }
-    if (room.phase !== "reveal" && room.phase !== "discuss") {
-      return { success: false, error: "Las tareas solo se reparan durante el debate." };
-    }
-    if (!room.players.some((p) => p.id === data.playerId)) {
-      return { success: false, error: "Jugador no encontrado en la sala." };
-    }
-    const assigned = (room.tasksByPlayer ?? {})[data.playerId] ?? [];
-    if (!assigned.includes(data.task)) {
-      return { success: false, error: "Esa tarea no está en tu expediente." };
-    }
-    const sabotage = room.sabotage;
-    if (
-      sabotage?.kind === "comms" &&
-      Date.now() < sabotage.activatedAt + ROOM_SABOTAGES.comms.durationMs
-    ) {
-      return { success: false, error: "Comunicaciones saboteadas: las tareas no se registran." };
-    }
-    room.tasksDoneByPlayer = room.tasksDoneByPlayer ?? {};
-    const done = room.tasksDoneByPlayer[data.playerId] ?? [];
-    if (!done.includes(data.task)) {
-      room.tasksDoneByPlayer[data.playerId] = [...done, data.task];
-    }
-    resolveTaskVictory(room);
-    room.updatedAt = Date.now();
-    await saveRoomState(room);
-    return { success: true, room: buildRoomView(room, data.playerId) };
-  });
-
-/**
- * Sabotaje lite (F1, PRO): un impostor activa un sabotaje por ronda. El efecto
- * es global y su duración la fija ROOM_SABOTAGES con el `activatedAt` del servidor.
- */
-export const setRoomSabotageServerFn = createServerFn({ method: "POST" })
-  .validator((input: { code: string; playerId: string; sabotage: RoomSabotageKind }) => input)
-  .handler(async ({ data }) => {
-    const room = await loadRoomByCode(data.code);
-    if (!room) {
-      return { success: false, error: "La sala ya no existe." };
-    }
-    if (!room.hasPro) {
-      return { success: false, error: "Los sabotajes son exclusivos de Party Pass PRO." };
-    }
-    if (room.phase !== "reveal" && room.phase !== "discuss") {
-      return { success: false, error: "Solo puedes sabotear durante el debate." };
-    }
-    const myIdx = room.players.findIndex((p) => p.id === data.playerId);
-    if (myIdx < 0 || !room.impostorIndices.includes(myIdx)) {
-      return { success: false, error: "Solo los impostores pueden sabotear." };
-    }
-    if (!ROOM_SABOTAGE_KINDS.includes(data.sabotage)) {
-      return { success: false, error: "Sabotaje desconocido." };
-    }
-    if (room.sabotage) {
-      return { success: false, error: "Ya se activó el sabotaje de esta ronda." };
-    }
-    room.sabotage = { kind: data.sabotage, activatedAt: Date.now(), byId: data.playerId };
-    room.updatedAt = Date.now();
-    await saveRoomState(room);
-    return { success: true, room: buildRoomView(room, data.playerId) };
-  });
-
-/**
- * Reunión de emergencia (F1): cualquier jugador puede saltar el debate a la
- * votación una vez por ronda, sin depender de que el anfitrión la abra.
- */
-export const callEmergencyMeetingServerFn = createServerFn({ method: "POST" })
-  .validator((input: { code: string; playerId: string }) => input)
-  .handler(async ({ data }) => {
-    const room = await loadRoomByCode(data.code);
-    if (!room) {
-      return { success: false, error: "La sala ya no existe." };
-    }
-    if (room.phase !== "reveal" && room.phase !== "discuss") {
-      return { success: false, error: "No hay debate activo para convocar una reunión." };
-    }
-    if (!room.players.some((p) => p.id === data.playerId)) {
-      return { success: false, error: "Jugador no encontrado en la sala." };
-    }
-    room.meetingCallers = room.meetingCallers ?? [];
-    if (room.meetingCallers.includes(data.playerId)) {
-      return { success: false, error: "Ya convocaste una reunión en esta ronda." };
-    }
-    room.meetingCallers.push(data.playerId);
-    room.phase = "vote";
-    room.updatedAt = Date.now();
-    await saveRoomState(room);
-    return { success: true, room: buildRoomView(room, data.playerId) };
-  });
-
-/**
  * Retira a un jugador de la sala (P1-8). Sin targetPlayerId el jugador sale por
  * sí mismo; el anfitrión puede expulsar a cualquiera. Remapea los índices
  * secretos (impostores, bufón, iniciador) y resuelve la ronda si corresponde.
@@ -793,11 +587,6 @@ export const leaveOnlineRoomServerFn = createServerFn({ method: "POST" })
     const wasJester = roundActive && room.jesterIndex === removedIdx;
 
     room.players.splice(removedIdx, 1);
-    if (room.tasksByPlayer) delete room.tasksByPlayer[targetId];
-    if (room.tasksDoneByPlayer) delete room.tasksDoneByPlayer[targetId];
-    room.meetingCallers = (room.meetingCallers ?? []).filter((id) =>
-      room.players.some((p) => p.id === id),
-    );
 
     // Remapear índices secretos tras el corrimiento del arreglo de jugadores.
     room.impostorIndices = room.impostorIndices
@@ -831,10 +620,6 @@ export const leaveOnlineRoomServerFn = createServerFn({ method: "POST" })
         room.winReason = "";
         room.roundStartedAt = null;
         room.tieCount = 0;
-        room.tasksByPlayer = {};
-        room.tasksDoneByPlayer = {};
-        room.sabotage = null;
-        room.meetingCallers = [];
         notice = "No quedan suficientes jugadores: la ronda volvió al lobby.";
       } else if (room.phase === "vote") {
         const allVoted = room.players.every((p) => p.votedForIndex !== null);

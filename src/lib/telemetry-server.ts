@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isServerCeoTokenValid } from "@/lib/coupon-server";
 
 export interface TelemetryEventPayload {
   eventId?: string;
@@ -11,6 +12,19 @@ export interface TelemetryEventPayload {
   winner?: "innocents" | "impostors" | "jester";
   planId?: string;
   device?: string;
+}
+
+export interface TelemetryAuditEntry {
+  at: number;
+  action: "reset" | "read";
+  by: "ceo";
+  device: string;
+  before?: {
+    roundsStarted: number;
+    roundsCompleted: number;
+    paywallViews: number;
+    pwaInstalls: number;
+  };
 }
 
 export interface GlobalMetrics {
@@ -32,6 +46,7 @@ export interface GlobalMetrics {
     device: string;
   }>;
   lastUpdated: number;
+  auditLog: TelemetryAuditEntry[];
 }
 
 declare global {
@@ -43,6 +58,8 @@ declare global {
 }
 
 const TELEMETRY_STORAGE_KEY = "imposter:telemetry:v2";
+const MAX_RECENT_EVENTS = 30;
+const MAX_AUDIT_ENTRIES = 40;
 
 async function ensureTelemetryHydrated(): Promise<void> {
   if (typeof process !== "undefined" && process.env?.["VITEST"]) return;
@@ -85,7 +102,10 @@ async function ensureTelemetryHydrated(): Promise<void> {
       store.totalPwaInstalls = parsed.totalPwaInstalls;
     if (parsed.categoryCounts) store.categoryCounts = parsed.categoryCounts;
     if (parsed.deviceCounts) store.deviceCounts = parsed.deviceCounts;
-    if (Array.isArray(parsed.recentEvents)) store.recentEvents = parsed.recentEvents;
+    if (Array.isArray(parsed.recentEvents))
+      store.recentEvents = parsed.recentEvents.slice(0, MAX_RECENT_EVENTS);
+    if (Array.isArray(parsed.auditLog))
+      store.auditLog = parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES);
     if (typeof parsed.lastUpdated === "number") store.lastUpdated = parsed.lastUpdated;
   } catch {
     /* ignore hydration errors */
@@ -131,7 +151,11 @@ function getGlobalMetricsStore(): GlobalMetrics {
       },
       recentEvents: [],
       lastUpdated: Date.now(),
+      auditLog: [],
     };
+  }
+  if (!Array.isArray(globalThis.__imposterGlobalMetrics.auditLog)) {
+    globalThis.__imposterGlobalMetrics.auditLog = [];
   }
   return globalThis.__imposterGlobalMetrics;
 }
@@ -165,6 +189,21 @@ function isTelemetryRateLimited(clientKey: string): boolean {
   recent.push(now);
   globalThis.__imposterTelemetryRateLimitMap.set(clientKey, recent);
   return false;
+}
+
+async function getClientIp(): Promise<string> {
+  try {
+    const { getRequestHeaders } = await import("@tanstack/react-start/server");
+    const headers = getRequestHeaders();
+    return (
+      headers.get("cf-connecting-ip") ||
+      headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      headers.get("x-real-ip") ||
+      "unknown"
+    );
+  } catch {
+    return "unknown";
+  }
 }
 
 async function sendDiscordMetricsEmbed(embed: {
@@ -253,7 +292,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
-      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
+      store.recentEvents.length = Math.min(store.recentEvents.length, MAX_RECENT_EVENTS);
 
       if (!atlasDelivered) {
         const fields = [
@@ -293,7 +332,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
-      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
+      store.recentEvents.length = Math.min(store.recentEvents.length, MAX_RECENT_EVENTS);
 
       if (!atlasDelivered) {
         await sendDiscordMetricsEmbed({
@@ -317,7 +356,7 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
-      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
+      store.recentEvents.length = Math.min(store.recentEvents.length, MAX_RECENT_EVENTS);
 
       if (!atlasDelivered) {
         await sendDiscordMetricsEmbed({
@@ -340,11 +379,11 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
         summary,
         device: deviceStr,
       });
-      store.recentEvents.length = Math.min(store.recentEvents.length, 30);
+      store.recentEvents.length = Math.min(store.recentEvents.length, MAX_RECENT_EVENTS);
     }
 
-    if (store.recentEvents.length > 20) {
-      store.recentEvents = store.recentEvents.slice(0, 20);
+    if (store.recentEvents.length > MAX_RECENT_EVENTS) {
+      store.recentEvents = store.recentEvents.slice(0, MAX_RECENT_EVENTS);
     }
 
     await persistTelemetrySnapshot();
@@ -352,12 +391,26 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
   });
 
 export const getGlobalMetricsServerFn = createServerFn({ method: "POST" })
-  .validator((input: { reset?: boolean } | undefined) => input)
+  .validator((input: { ceoToken?: string; reset?: boolean } | undefined) => input)
   .handler(async ({ data }) => {
     await ensureTelemetryHydrated();
     const store = getGlobalMetricsStore();
+    const ceoToken = data?.ceoToken;
+    const wantsReset = Boolean(data?.reset);
+    const wantsRead = !wantsReset;
 
-    if (data?.reset) {
+    // Lectura y reset requieren sesión CEO válida.
+    if ((wantsRead || wantsReset) && !isServerCeoTokenValid(ceoToken)) {
+      return { error: "No autorizado. Sesión CEO requerida." as const };
+    }
+
+    if (wantsReset) {
+      const before = {
+        roundsStarted: store.totalRoundsStarted,
+        roundsCompleted: store.totalRoundsCompleted,
+        paywallViews: store.totalPaywallViews,
+        pwaInstalls: store.totalPwaInstalls,
+      };
       store.totalRoundsStarted = 0;
       store.totalRoundsCompleted = 0;
       store.totalPaywallViews = 0;
@@ -366,6 +419,14 @@ export const getGlobalMetricsServerFn = createServerFn({ method: "POST" })
       store.deviceCounts = { android: 0, ios: 0, desktop: 0 };
       store.recentEvents = [];
       store.lastUpdated = Date.now();
+      store.auditLog.unshift({
+        at: Date.now(),
+        action: "reset",
+        by: "ceo",
+        device: await getClientIp(),
+        before,
+      });
+      store.auditLog = store.auditLog.slice(0, MAX_AUDIT_ENTRIES);
       await persistTelemetrySnapshot();
 
       try {

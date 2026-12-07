@@ -27,14 +27,9 @@ import {
   castOnlineVoteServerFn,
   resolveOnlineVoteServerFn,
   leaveOnlineRoomServerFn,
-  submitRoomTaskServerFn,
-  setRoomSabotageServerFn,
-  callEmergencyMeetingServerFn,
 } from "@/lib/room-server";
 import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
-import type { RoomSabotageKind, RoomTaskKind } from "@/data/tasks";
-import { TaskPanel } from "@/components/game/TaskPanel";
 
 export interface OnlineRoomModalProps {
   isOpen: boolean;
@@ -325,40 +320,6 @@ export function OnlineRoomModal({
     }
   };
 
-  // Protocolo Tareas (F1): registrar tareas reparadas y coordinar sabotajes.
-  const handleSubmitTask = async (task: RoomTaskKind) => {
-    if (!room) return;
-    const res = await submitRoomTaskServerFn({ data: { code: room.code, playerId, task } });
-    if (res.success && res.room) {
-      setRoom(res.room);
-      if (res.room.phase === "result" && res.room.roundWinner) {
-        playFanfare(res.room.roundWinner === "innocents", soundEnabled);
-      }
-    } else if (res.error) {
-      setErrorMsg(res.error);
-    }
-  };
-
-  const handlePickSabotage = async (sabotage: RoomSabotageKind) => {
-    if (!room) return;
-    const res = await setRoomSabotageServerFn({ data: { code: room.code, playerId, sabotage } });
-    if (res.success && res.room) {
-      setRoom(res.room);
-    } else if (res.error) {
-      setErrorMsg(res.error);
-    }
-  };
-
-  const handleCallMeeting = async () => {
-    if (!room) return;
-    const res = await callEmergencyMeetingServerFn({ data: { code: room.code, playerId } });
-    if (res.success && res.room) {
-      setRoom(res.room);
-    } else if (res.error) {
-      setErrorMsg(res.error);
-    }
-  };
-
   // P1-8: salir de la sala (o el anfitrión expulsa a alguien) avisando al servidor.
   const handleLeaveRoom = async (targetPlayerId?: string) => {
     if (!room) return;
@@ -627,9 +588,6 @@ export function OnlineRoomModal({
                     {room.undercoverMode ? "Infiltrado Engañado" : "Impostor Clásico"}
                   </strong>
                 </span>
-                <span>
-                  Tareas: <strong className="text-accent">{room.tasksPerPlayer}</strong> por jugador
-                </span>
               </div>
 
               {errorMsg && (
@@ -768,15 +726,6 @@ export function OnlineRoomModal({
                   la votación otra vez. Al segundo empate, el más votado se sortea al azar.
                 </div>
               )}
-
-              <TaskPanel
-                room={room}
-                soundEnabled={soundEnabled}
-                playPop={playPop}
-                onSubmitTask={handleSubmitTask}
-                onPickSabotage={handlePickSabotage}
-                onCallMeeting={handleCallMeeting}
-              />
 
               {errorMsg && (
                 <p className="w-full rounded-xl bg-destructive/15 border border-destructive/30 px-3 py-2 text-xs text-destructive text-center font-medium">

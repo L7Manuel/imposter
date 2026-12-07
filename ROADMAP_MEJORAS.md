@@ -95,7 +95,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ### ✅ Bloque H: v2.1.0 — Protocolo de Tareas, Avisos y Catálogo Curado (2026-12-05)
 
-32. **Protocolo de Tareas en salas online**: tareas por jugador y medidor grupal (3 tareas con Party Pass PRO), tareas falsas y sabotajes para el impostor (luces, comunicaciones, puertas) y botón de Reunión de Emergencia.
+32. **Protocolo de Tareas en salas online** *(retirado del código el 2026-12-07, no llegó a producción)*: tareas por jugador y medidor grupal (3 tareas con Party Pass PRO), tareas falsas y sabotajes para el impostor (luces, comunicaciones, puertas) y botón de Reunión de Emergencia.
 33. **Aviso de Nueva Versión + Novedades**: el service worker emite `impostor:update-ready` al activarse una versión nueva; el toast ofrece **Recargar / Ahora no** y, tras recargar, el modal de Novedades muestra el changelog una vez por versión (`src/data/changelog.ts`).
 34. **Franja de patrocinio sutil**: espacio de marca sobre **REPARTIR CARTAS** en el paso de Tema, oculto para usuarios PRO; se administra desde `src/data/ads.ts`.
 35. **Catálogo curado**: se retiró el creador de listas personalizadas (y su beneficio PRO). Las categorías oficiales llegan con cada actualización; al primer arranque se limpia `localStorage.impostor-cats`.

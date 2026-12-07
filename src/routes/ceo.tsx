@@ -123,6 +123,7 @@ export function CeoPage() {
     deviceCounts: { android: 0, ios: 0, desktop: 0 },
     recentEvents: [],
     lastUpdated: Date.now(),
+    auditLog: [],
   });
   const [isLoadingMetrics, setIsLoadingMetrics] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -248,19 +249,23 @@ export function CeoPage() {
     [token],
   );
 
-  const fetchMetrics = useCallback(async (silent = false) => {
-    if (!silent) setIsLoadingMetrics(true);
-    try {
-      const res = await getGlobalMetricsServerFn({ data: {} });
-      if (res && typeof res.totalRoundsStarted === "number") {
-        setMetrics(res);
+  const fetchMetrics = useCallback(
+    async (silent = false) => {
+      if (!token) return;
+      if (!silent) setIsLoadingMetrics(true);
+      try {
+        const res = await getGlobalMetricsServerFn({ data: { ceoToken: token } });
+        if (res && typeof res === "object" && "totalRoundsStarted" in res) {
+          setMetrics(res as GlobalMetrics);
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!silent) setIsLoadingMetrics(false);
       }
-    } catch {
-      /* ignore */
-    } finally {
-      if (!silent) setIsLoadingMetrics(false);
-    }
-  }, []);
+    },
+    [token],
+  );
 
   const fetchTesterStatuses = useCallback(async () => {
     if (!token) return;
@@ -667,6 +672,7 @@ export function CeoPage() {
 
       {activeTab === "metricas" && (
         <CeoMetricsTab
+          token={token}
           metrics={metrics}
           isLoadingMetrics={isLoadingMetrics}
           fetchMetrics={fetchMetrics}

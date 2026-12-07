@@ -30,7 +30,8 @@
 
 **Desarrollo local-primero:** todo se construye y prueba en local (`npm run dev`; salas con ventana normal + incógnito). Producción solo con aprobación explícita del CEO. En F2 los Durable Objects se emulan con `npx wrangler dev` sin costo; el entorno de prueba ya corre en el **plan gratuito** (DO con migración SQLite) y el plan de pago solo se evaluaría para producción (M4).
 
-### F1 — «Protocolo Tareas» (online)
+### F1 — «Protocolo Tareas» (online) — RETIRADO 2026-12-07
+- **Retirado del código (2026-12-07, Opción B aprobada por el CEO):** la función no llegó a producción; se eliminaron UI, handlers, datos (`src/data/tasks.ts`), panel (`TaskPanel.tsx`) y pruebas (`room-tasks.test.ts`). El modo online conserva su flujo original.
 - Tareas privadas por jugador en la sala (2-3 con PRO, 1 en Gratis), resolubles durante el debate; el impostor recibe tareas **falsas** que no suman al medidor.
 - Medidor de tareas visible para todos; regla «Victoria por Tareas» (PRO) permite ganar a los inocentes sin votar.
 - Sabotajes lite elegidos en secreto por el impostor (reactor acorta el reloj, comunicaciones inutiliza una tarea, luces reduce pistas). PRO.

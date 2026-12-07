@@ -1,20 +1,50 @@
-import { RefreshCw, Activity, Smartphone, Monitor } from "lucide-react";
+import { useState } from "react";
+import { RefreshCw, Activity, Smartphone, Monitor, ShieldCheck } from "lucide-react";
 import { getGlobalMetricsServerFn, GlobalMetrics } from "@/lib/telemetry-server";
 
 export interface CeoMetricsTabProps {
+  token: string | null;
   metrics: GlobalMetrics;
   isLoadingMetrics: boolean;
-  fetchMetrics: () => Promise<void>;
+  fetchMetrics: (silent?: boolean) => Promise<void>;
 }
 
-export function CeoMetricsTab({ metrics, isLoadingMetrics, fetchMetrics }: CeoMetricsTabProps) {
+export function CeoMetricsTab({
+  token,
+  metrics,
+  isLoadingMetrics,
+  fetchMetrics,
+}: CeoMetricsTabProps) {
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
+    null,
+  );
+  const [isResetting, setIsResetting] = useState(false);
+
   const handleResetMetrics = async () => {
-    if (!confirm("¿Deseas reiniciar todas las métricas a 0?")) return;
+    if (!token) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    if (
+      !confirm(
+        "¿Deseas reiniciar todas las métricas a 0? Esta acción queda registrada en auditoría.",
+      )
+    )
+      return;
+    setIsResetting(true);
+    setFeedback(null);
     try {
-      await getGlobalMetricsServerFn({ data: { reset: true } });
-      fetchMetrics();
+      const res = await getGlobalMetricsServerFn({ data: { ceoToken: token, reset: true } });
+      if (res && "error" in res && res.error) {
+        setFeedback({ type: "error", text: res.error });
+      } else {
+        setFeedback({ type: "success", text: "Métricas reiniciadas. Se registró la auditoría." });
+        await fetchMetrics(true);
+      }
     } catch {
-      /* ignore */
+      setFeedback({ type: "error", text: "No se pudo reiniciar. Revisa la conexión." });
+    } finally {
+      setIsResetting(false);
     }
   };
 
@@ -49,6 +79,18 @@ export function CeoMetricsTab({ metrics, isLoadingMetrics, fetchMetrics }: CeoMe
           </button>
         </div>
       </div>
+
+      {feedback && (
+        <p
+          className={`rounded-xl px-3 py-2 text-xs font-medium border ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+              : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+          }`}
+        >
+          {feedback.text}
+        </p>
+      )}
 
       {/* Grid de 4 KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -166,15 +208,49 @@ export function CeoMetricsTab({ metrics, isLoadingMetrics, fetchMetrics }: CeoMe
         <div>
           <h4 className="font-display text-sm text-foreground">LIMPIAR ANALÍTICAS</h4>
           <p className="text-xs text-muted-foreground">
-            Reinicia los contadores a 0 para una nueva fase de pruebas.
+            Reinicia los contadores a 0 para una nueva fase de pruebas. Acción protegida y auditada.
           </p>
         </div>
         <button
           onClick={handleResetMetrics}
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-4 py-2 text-xs font-semibold text-rose-300 transition cursor-pointer"
+          disabled={isResetting}
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-rose-300 transition cursor-pointer"
         >
-          Reiniciar Métricas
+          {isResetting ? "Reiniciando..." : "Reiniciar Métricas"}
         </button>
+      </div>
+
+      {/* Auditoría */}
+      <div className="rounded-2xl glass-panel p-5 border border-white/10">
+        <h4 className="font-display text-sm text-foreground mb-3 flex items-center gap-1.5">
+          <ShieldCheck size={15} className="text-emerald-400" /> AUDITORÍA DE MÉTRICAS
+        </h4>
+        {!metrics.auditLog || metrics.auditLog.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Sin acciones de auditoría registradas todavía.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
+            {metrics.auditLog.slice(0, 10).map((entry, idx) => (
+              <div
+                key={`${entry.at}-${idx}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.02] border border-white/5 px-3 py-2 text-xs"
+              >
+                <span className="text-foreground">
+                  <strong className="text-emerald-300 uppercase">{entry.action}</strong> por{" "}
+                  {entry.by}
+                  {entry.before
+                    ? ` (antes: ${entry.before.roundsStarted} iniciadas, ${entry.before.pwaInstalls} instalaciones)`
+                    : ""}
+                </span>
+                <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                  <span>{entry.device}</span>
+                  <span>{new Date(entry.at).toLocaleString()}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

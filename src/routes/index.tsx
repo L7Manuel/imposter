@@ -393,13 +393,20 @@ function Game() {
   useEffect(() => {
     try {
       const savedNames = localStorage.getItem("impostor-names");
-      if (savedNames) setNames(JSON.parse(savedNames));
+      let loadedPlayerCount = 4;
+      if (savedNames) {
+        const parsedNames = JSON.parse(savedNames);
+        if (Array.isArray(parsedNames)) {
+          loadedPlayerCount = parsedNames.length;
+          setNames(parsedNames);
+        }
+      }
 
       const savedCount = localStorage.getItem("impostor-count");
       let countFromStorage = savedCount ? Number(savedCount) : 1;
 
       // Validación: asegurar que impostorCount no exceda el máximo permitido por la cantidad de jugadores
-      const maxImpOnLoad = Math.max(1, names.length - 2);
+      const maxImpOnLoad = Math.max(1, loadedPlayerCount - 2);
       if (countFromStorage > maxImpOnLoad) {
         countFromStorage = maxImpOnLoad;
       }
