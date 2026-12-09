@@ -2,6 +2,18 @@
 
 ---
 
+## 🧭 Estado al cierre de la sesión 2026-12-09 — Catálogo de 11 categorías y legibilidad del resultado
+
+**Producción:** Worker `imposter` desplegado; versión `b5780343-93fe-42bc-be7d-d9b2ff5181f8` sirviendo los assets nuevos (`routes-CqCB5F0-.js`).
+**GitHub:** `main` con commits `213305e` (fix de resultado) y `e6c149d` (docs); working tree limpio.
+
+- **Retiro total de Fiesta +18**: se eliminaron la categoría, sus 60 palabras, el modal de PIN parental, el control en Configuración, la tarjeta del mazo, la telemetría (`isAdult`) y las menciones del bot. El catálogo queda en **11 categorías oficiales (550 palabras: 3 base de 50 + 8 PRO de 50)**.
+- **Fix de legibilidad en el resultado**: la tarjeta de palabras separa _Inocentes_ e _Infiltrado_ en recuadros con color, altura mínima y `break-words`, para que palabras largas (ej. _Médanos de Coro_) no se vean diminutas ni se recorten.
+- **Documentación sincronizada**: `README.md`, `ROADMAP_MEJORAS.md`, `SEGURIDAD.md` (12 blindajes), `CEO_CONFIDENCIAL.md` (6 pestañas del CEO), `instrucciones/PROJECT_BRAIN.md` y este archivo.
+- **Gates:** `tsc` limpio, `lint` 0 errores, `18/18` tests y build con 0 secretos en el cliente.
+
+---
+
 ## 🧭 Estado al cierre de la sesión 2026-12-05 — Cierre del experimento 2D y preservación de Cipher
 
 **Producción:** versión `bbf6e32a-72ca-4a14-8911-70883ccedfab` (`v2.1.0`) completamente intacta, limpia y sin modificaciones.
@@ -85,7 +97,7 @@
 
 ---
 
-Actualizado: **2026-12-05**
+Actualizado: **2026-12-09**
 
 Checklist vivo de la auditoría. Marcar cada punto al completarlo y verificar el criterio de aceptación antes de desplegar.
 

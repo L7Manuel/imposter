@@ -1,8 +1,8 @@
-# 🛡️ Arquitectura de Seguridad y Blindaje — Imposter (v2.0.3)
+# 🛡️ Arquitectura de Seguridad y Blindaje — Imposter (v2.1.0)
 
-Este documento detalla las **13 capas de seguridad (Blindajes)** implementadas en **Imposter** para proteger la aplicación en producción (`https://imposter.manu-07games.workers.dev`) contra inspección de código, manipulación de almacenamiento local, filtración de prefijos internos, inyección de datos maliciosos, clonación mediante _iframes_, fuerza bruta, falsificación de credenciales y trampas en salas online.
+Este documento detalla las **12 capas de seguridad (Blindajes)** implementadas en **Imposter** para proteger la aplicación en producción (`https://imposter.manu-07games.workers.dev`) contra inspección de código, manipulación de almacenamiento local, filtración de prefijos internos, inyección de datos maliciosos, clonación mediante _iframes_, fuerza bruta, falsificación de credenciales y trampas en salas online.
 
-> **Novedad v2.0.3 (Blindajes 10–13):** todos los secretos criptográficos salieron del bundle del navegador (`security.server.ts`, server-only), las sesiones y tokens se **emiten desde el servidor**, los endpoints administrativos exigen token CEO con rate-limit por IP, y las salas online filtran los secretos de la partida por rol. La validez de estas reglas la comprueba una **puerta de build** que falla el despliegue si algún secreto aparece en el bundle cliente.
+> **Novedad v2.0.3 (Blindajes 9–12):** todos los secretos criptográficos salieron del bundle del navegador (`security.server.ts`, server-only), las sesiones y tokens se **emiten desde el servidor**, los endpoints administrativos exigen token CEO con rate-limit por IP, y las salas online filtran los secretos de la partida por rol. La validez de estas reglas la comprueba una **puerta de build** que falla el despliegue si algún secreto aparece en el bundle cliente.
 
 ---
 
@@ -81,13 +81,18 @@ Los entornos serverless reinician su memoria RAM periódicamente; si los cupones
 
 ---
 
-## 🧹 Blindaje 6: Sanitización Estricta de JSON y Entradas (Anti-XSS & Prototype Pollution)
+## 🧹 Blindaje 6: Sanitización Estricta de Entradas y Configuración de Pagos
 
-### **Solución implementada (`sanitizeImportedCategories` en [`src/lib/security.ts`](./src/lib/security.ts))**
+### **Amenaza mitigada**
 
-- Rechaza cargas mayores a `50 KB` antes de ejecutar `JSON.parse()`.
-- Filtra `__proto__`, `constructor`, `prototype` y todos los nombres de categorías oficiales reservadas.
-- Elimina caracteres `<` y `>`, limita a 20 categorías por paquete y entre 3 y 150 palabras válidas sin duplicados.
+La configuración de cobro y las referencias de pago viajan desde el panel CEO y desde el móvil del jugador; sin normalización, un valor manipulado podría inyectar HTML en los embeds de Discord, romper el arranque con un `JSON.parse` corrupto o dejar montos y cuentas en estados inválidos.
+
+### **Solución implementada ([`src/lib/payment-config.ts`](./src/lib/payment-config.ts) & [`src/lib/coupon-server.ts`](./src/lib/coupon-server.ts))**
+
+- `sanitizePaymentConfig` normaliza y valida cada campo (banco, teléfono, cédula, titular, tasa Bs/$, Binance Pay, WhatsApp y precios): los tipos incorrectos o los valores vacíos caen a la configuración por defecto, y los montos solo se aceptan si son números positivos.
+- Las referencias de pago se limpian de caracteres peligrosos (`<`, `>`) y se validan antes de persistir en `IMPOSTER_KV` o enviarse a Discord.
+- Los `JSON.parse` del arranque están protegidos con `try/catch` y respaldo en la configuración por defecto, de modo que un almacenamiento corrupto no aborta la hidratación.
+- Se retiró el parser de categorías externas junto con el creador de listas personalizadas: la app ya no acepta paquetes JSON de usuario, solo el catálogo oficial.
 
 ---
 
@@ -103,10 +108,10 @@ Los entornos serverless reinician su memoria RAM periódicamente; si los cupones
 
 ---
 
-## 🚦 Blindaje 8: Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pagos
+## 🚦 Blindaje 8: Anti-Spam Rate Limiting en Pagos
 
-- **Límite Estricto**: Máximo **3 envíos de comprobantes cada 2 minutos** en `submitPaymentProofServerFn`.
-- **Purga de Caracteres Peligrosos**: Limpieza de `<` y `>` y validación alfanumérica estricta en referencias bancarias antes de guardar en `IMPOSTER_KV` o enviar embeds a Discord.
+- **Límite Estricto**: Máximo **3 envíos de comprobantes cada 2 minutos** en `submitPaymentProofServerFn`, con contador por IP para evitar inundar la cola de cobros o el canal de Discord.
+- **Defensa en profundidad**: toda referencia recibida pasa además por la sanitización del Blindaje 6 antes de tocar `IMPOSTER_KV` o los embeds de Discord.
 
 ---
 
@@ -168,7 +173,7 @@ Antes de `v2.0.2`, consultar el estado de un pago renovaba el vencimiento calcul
 
 ## ✅ Verificación Automatizada
 
-La criptografía (vectores RFC 6234), la rotación de llaves maestras, los pases de fundador e invitados, la emisión de sesiones y la ausencia de secretos en el módulo compartido cuentan con **19 pruebas automatizadas** en [`src/test/app-routing.test.tsx`](./src/test/app-routing.test.tsx) y [`src/test/security-expiry.test.ts`](./src/test/security-expiry.test.ts). Además, `npm run build` ejecuta la puerta anti-secretos (`verify-no-client-secrets.cjs`) sobre el bundle generado:
+La criptografía (vectores RFC 6234), la rotación de llaves maestras, los pases de fundador e invitados, la emisión de sesiones y la ausencia de secretos en el módulo compartido cuentan con **18 pruebas automatizadas** en [`src/test/app-routing.test.tsx`](./src/test/app-routing.test.tsx) y [`src/test/security-expiry.test.ts`](./src/test/security-expiry.test.ts). Además, `npm run build` ejecuta la puerta anti-secretos (`verify-no-client-secrets.cjs`) sobre el bundle generado:
 
 ```bash
 npm test

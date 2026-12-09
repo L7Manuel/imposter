@@ -18,7 +18,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 | **Minijuego de Última Oportunidad (5 Palabras en Botones)**               |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **3 Categorías Esenciales (150 palabras)**                                |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **Categoría Criollo VE (50 palabras venezolanas)**                        |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
-| **8 Categorías Premium PRO (+350 palabras)**                              |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
+| **8 Categorías Premium PRO (+400 palabras)**                              |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Generador de Lotes de Cupones VIP desde /ceo (48h a 7 días)**           |     🛡️ **Admin CEO**     |    ✅ **Activo**     |
 | **Rol Especial: El Bufón**                                                |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Eventos Relámpago de Ronda y Ruleta de Retos**                          |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
@@ -37,7 +37,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ---
 
-## 🏆 2. Hitos Completados en `v2.0.0`, `v2.0.1` y `v2.0.3`
+## 🏆 2. Hitos Completados (`v2.0.0` → `v2.1.0`)
 
 ### ✅ Bloque A: Jugabilidad y Mecánicas de Fiesta
 
@@ -81,7 +81,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ### ✅ Bloque G: Contenido Criollo y Robustez (2026-11-29)
 
-29. **Categoría Criollo VE (PRO, 12ª)**: 50 palabras venezolanas con pares undercover que cruzan categorías (Hallaca↔Tamales); disponible presencial y en salas online.
+29. **Categoría Criollo VE (PRO)**: 50 palabras venezolanas con pares undercover que cruzan categorías (Hallaca↔Tamales); disponible presencial y en salas online.
 30. **Generador de Lotes de Cupones VIP**: el CEO crea 5-20 cupones `VIP-XXXX-NN` (24h/48h/72h/7 días) desde `/ceo → Testers`; validez en la bóveda KV, redención server-side con token de la duración del lote, Liberar/Eliminar por cupón y notificación a #pagos-imposter.
 31. **Robustez P2 liquidada**: cronómetro anclado a deadline real (sin deriva), Fisher-Yates en todos los barajidos, JSON.parse del boot protegidos, listener de telemetría único y recentEvents acotado, sin sonido por tecla.
 

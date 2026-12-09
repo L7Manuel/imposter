@@ -2,9 +2,9 @@
 
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
-> _Última actualización: 2026-12-09 (`v2.1.0` en producción, deploy `213305e`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Rediseño integral por fases del **Centro de Mando Ejecutivo `/ceo`** (Resumen, Cobros, Fundadores, Cupones, Métricas, Seguridad) con auditoría unificada y rotación de llave maestra en caliente + catálogo simplificado a **11 categorías oficiales (~550 palabras)** tras el retiro total de Fiesta +18 (categoría, PIN parental y telemetría asociada) + categoría **Criollo VE** (50 palabras venezolanas, PRO) + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.
+> _Última actualización: 2026-12-09 (`v2.1.0` en producción, deploy `213305e`, docs `e6c149d`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Rediseño integral por fases del **Centro de Mando Ejecutivo `/ceo`** (Resumen, Cobros, Fundadores, Cupones, Métricas, Seguridad) con auditoría unificada y rotación de llave maestra en caliente + catálogo simplificado a **11 categorías oficiales (~550 palabras)** tras el retiro total de Fiesta +18 (categoría, PIN parental y telemetría asociada) + categoría **Criollo VE** (50 palabras venezolanas, PRO) + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.
 
-- La **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Cipher**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. **Entorno de prueba aislado** (aprobado por el CEO): servidor `https://imposter-rooms.manu-07games.workers.dev` y cliente `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO`; no se enlaza desde el juego. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y contrato de producción (M4) en `MAPA_2D.md`._
+- La **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Broty**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. **Entorno de prueba aislado** (aprobado por el CEO): servidor `https://imposter-rooms.manu-07games.workers.dev` y cliente `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO`; no se enlaza desde el juego. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y contrato de producción (M4) en `MAPA_2D.md`._
 
 ---
 
@@ -95,7 +95,7 @@ Imposter/
 │   └── system prompt_historial.md       # 🧭 Rol, reglas inquebrantables y fase actual
 ├── README.md                            # 📖 Documentación general del repositorio
 ├── ROADMAP_MEJORAS.md                   # 🚀 Estado de funcionalidades e hitos completados
-├── SEGURIDAD.md                         # 🔒 Explicación técnica de los 9 blindajes de seguridad
+├── SEGURIDAD.md                         # 🔒 Explicación técnica de los 12 blindajes de seguridad
 ├── CEO_CONFIDENCIAL.md                  # 🔐 Manual privado de credenciales (EXCLUIDO DE GIT en .gitignore)
 ├── scripts/
 │   └── verify-no-client-secrets.cjs     # 🚪 Puerta de build: falla el deploy si un secreto llega al bundle cliente
@@ -143,7 +143,7 @@ A partir de `v2.0.1`, la aplicación cuenta con persistencia permanente en el Ed
 Desde `v2.0.3` la criptografía de credenciales es **exclusivamente del servidor**:
 
 1. **Reparto de responsabilidades**:
-   - `security.ts` (client-safe): `sha256`, `STORAGE_KEYS`, hashes VIP públicos, `parsePurchaseToken`, `readLocalProSession` y el sanitizador de categorías.
+   - `security.ts` (client-safe): `sha256`, `STORAGE_KEYS`, hashes VIP públicos, `parsePurchaseToken` y `readLocalProSession` (sin secretos ni lógica de forja).
    - `security.server.ts` (SERVER-ONLY): todas las sales y sellos (`CODE_SALT`, `VERIFY_SALT`, `FOUNDER_SECRET`, `CEO_DYNAMIC_SECRET`, `CEO_ROTATED_SEAL`, `PURCHASE_SEAL`, bóveda VIP cifrada) y las funciones de emisión/validación (`verifyAccessCode`, `createPurchaseApprovedToken`, `isValidStoredToken`, etc.). Tiene un tripwire que lanza error si se evalúa en el navegador.
 2. **Canje unificado**: el cliente envía el texto crudo a `redeemAccessCodeServerFn`; el servidor verifica contra la bóveda, ejecuta el efecto (consumir cupón/pase, registrar fundador) y **emite el token de sesión canónico** (kind `P` vitalicio / `T` con vencimiento embebido). Sin conexión no hay canje.
 3. **Salas online**: `room-server.ts` entrega una vista filtrada por rol (`buildRoomView`) — la palabra, el señuelo y los índices de impostor/bufón nunca salen del servidor durante la ronda — y el `hasPro` se acredita con un token PRO real (`resolveServerPro`).

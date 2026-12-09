@@ -19,9 +19,11 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
   - Si el grupo descubre al impostor en la votación, este tiene un intento final para robar la victoria eligiendo la palabra secreta real entre **5 botones táctiles** (1 palabra real + 4 señuelos de la misma categoría).
 - **🪪 Escáner Biométrico Despejado (_Hold-to-Reveal_)**:
   - Tarjeta de 2 zonas: visor superior de alta legibilidad (`Space Grotesk`) y sensor inferior para apoyar el pulgar sin tapar la palabra secreta. Incluye modo **Oscuro** y **Modo Claro (Día)** en Configuración.
+- **🪄 Resultado con Palabras Legibles**:
+  - La tarjeta de palabras del resultado separa _Inocentes_ e _Infiltrado_ en recuadros con color y ajuste de línea, para que palabras largas (ej. _Médanos de Coro_) se lean grandes sin recortes ni texto diminuto.
 - **📚 11 Categorías Oficiales & +550 Palabras** (incluye **Criollo VE** 🇻🇪, exclusiva PRO):
   - **3 Gratuitas (Base)**: _Comida, Lugares, Animales_ (150 palabras).
-  - **8 Exclusivas (PRO)**: _Criollo VE, Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas y Países y Maravillas_ (+350 palabras).
+  - **8 Exclusivas (PRO)**: _Criollo VE, Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas y Países y Maravillas_ (+400 palabras).
   - **🧩 Categorías Oficiales por Actualización**: el catálogo temático llega curado con cada release; se retiró el creador de listas personalizadas para mantener la calidad y la seguridad del contenido.
   - **📣 Aviso de Nueva Versión + Novedades**: toast PWA con **Recargar / Ahora no** y modal de changelog que se muestra una vez por versión (`src/data/changelog.ts`).
   - **📢 Franja de Patrocinio Sutil**: espacio de marca sobre **REPARTIR CARTAS**, oculto para usuarios PRO; los anuncios se editan en `src/data/ads.ts`.
@@ -66,7 +68,7 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
 | **Límite de Jugadores**                    | 3 a 6 jugadores                            | **Hasta 15 jugadores** (Salas grandes)                                      |
 | **Prueba Gratuita VIP**                    | **1 Ronda Completa Gratis** con todo PRO   | Acceso ilimitado durante la vigencia del pase                               |
 | **Categorías Base (150 palabras)**         | ✅ Incluidas (_Comida, Lugares, Animales_) | ✅ Incluidas                                                                |
-| **Packs PRO Exclusivos (350+ palabras)**   | 🔒 Bloqueado                               | ✅ _Criollo VE, Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
+| **Packs PRO Exclusivos (400+ palabras)**   | 🔒 Bloqueado                               | ✅ _Criollo VE, Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
 | **Modos y Roles Especiales**               | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**                  |
 | **Categorías Oficiales por Actualización** | ✅ Catálogo curado                         | ✅ Incluidas                                                                |
 | **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                               | ✅ Incluidos                                                                |
