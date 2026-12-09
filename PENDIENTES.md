@@ -5,7 +5,7 @@
 ## 🧭 Estado al cierre de la sesión 2026-12-09 — Catálogo de 11 categorías y legibilidad del resultado
 
 **Producción:** Worker `imposter` desplegado; versión `b5780343-93fe-42bc-be7d-d9b2ff5181f8` sirviendo los assets nuevos (`routes-CqCB5F0-.js`).
-**GitHub:** `main` con commits `213305e` (fix de resultado) y `e6c149d` (docs); working tree limpio.
+**GitHub:** `main` con commits `213305e` (fix de resultado), `e6c149d` y `253db4b` (docs); working tree limpio.
 
 - **Retiro total de Fiesta +18**: se eliminaron la categoría, sus 60 palabras, el modal de PIN parental, el control en Configuración, la tarjeta del mazo, la telemetría (`isAdult`) y las menciones del bot. El catálogo queda en **11 categorías oficiales (550 palabras: 3 base de 50 + 8 PRO de 50)**.
 - **Fix de legibilidad en el resultado**: la tarjeta de palabras separa _Inocentes_ e _Infiltrado_ en recuadros con color, altura mínima y `break-words`, para que palabras largas (ej. _Médanos de Coro_) no se vean diminutas ni se recorten.
