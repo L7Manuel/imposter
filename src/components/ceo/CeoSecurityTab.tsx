@@ -100,10 +100,8 @@ export function CeoSecurityTab({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl glass-panel border border-emerald-500/30 bg-emerald-500/[0.04] p-4">
-          <span className="block text-xs text-muted-foreground">
-            {STAT_CARDS[0]!.label} de bóveda
-          </span>
+        <div className="rounded-2xl glass-panel border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
+          <span className="block text-xs text-slate-300">{STAT_CARDS[0]!.label} de bóveda</span>
           <div className="mt-2 flex items-center gap-2">
             <ShieldCheck size={20} className="text-emerald-400" />
             <span className="font-display text-xl tracking-wide text-emerald-400">
@@ -115,22 +113,22 @@ export function CeoSecurityTab({
           </span>
         </div>
 
-        <div className="rounded-2xl glass-panel border border-white/10 p-4">
-          <span className="block text-xs text-muted-foreground">Llave maestra en vigor</span>
-          <span className="mt-2 block font-mono text-lg font-bold text-amber-300">
+        <div className="rounded-2xl glass-panel border border-amber-400/25 bg-amber-500/[0.04] p-4">
+          <span className="block text-xs text-slate-300">Llave maestra en vigor</span>
+          <span className="mt-2 block break-all font-mono text-lg font-bold text-amber-200">
             {maskedKeyPreview}
           </span>
-          <span className="mt-1 block text-[11px] text-muted-foreground">
+          <span className="mt-1 block text-[11px] text-slate-300">
             {rotatedAt ? `Rotada ${timeAgo(rotatedAt)}` : "Configuración inicial de fábrica"}
           </span>
         </div>
 
-        <div className="rounded-2xl glass-panel border border-white/10 p-4">
-          <span className="block text-xs text-muted-foreground">Bóveda de cupones VIP</span>
-          <span className="mt-2 block font-display text-xl text-primary">
+        <div className="rounded-2xl glass-panel border border-sky-400/20 bg-sky-500/[0.04] p-4">
+          <span className="block text-xs text-slate-300">Bóveda de cupones VIP</span>
+          <span className="mt-2 block font-display text-xl text-sky-200">
             {decryptedCodes.length} / 10 descifrados
           </span>
-          <span className="mt-1 block text-[11px] text-muted-foreground">
+          <span className="mt-1 block text-[11px] text-slate-300">
             Aislada contra rotación de clave
           </span>
         </div>
@@ -145,7 +143,7 @@ export function CeoSecurityTab({
               <KeyRound size={24} />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-200">
                 Rotación criptográfica SHA-256 en caliente
               </span>
               <h3 className="font-display text-2xl tracking-wide text-foreground">
@@ -156,20 +154,20 @@ export function CeoSecurityTab({
           <CeoBadge tone="emerald">Respaldo automático en Discord</CeoBadge>
         </div>
 
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-slate-300">
           Genera una nueva llave firmada o escribe una personalizada. Al activarla,{" "}
           <strong className="text-foreground">tu sesión se actualiza sin interrupción</strong>, los
           demás dispositivos con la llave anterior quedan desconectados al instante y el bot Atlas
           envía una copia de seguridad a tu canal privado de Discord.
         </p>
 
-        <div className="mt-4 space-y-3 rounded-2xl border border-amber-400/30 bg-black/50 p-4">
+        <div className="mt-4 space-y-3 rounded-2xl border-2 border-amber-400/50 bg-slate-950/80 p-4 shadow-[inset_0_0_35px_rgba(251,191,36,0.06)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <label className="rounded-lg border border-amber-400/30 bg-amber-400/15 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-100">
               Nueva llave maestra candidata
             </label>
             <CeoButton
-              variant="secondary"
+              variant="contrast"
               size="sm"
               icon={<RefreshCw size={12} />}
               onClick={() => void onGenerateCandidate()}
@@ -189,11 +187,11 @@ export function CeoSecurityTab({
               }}
               placeholder="CEO-XXXX-YYYY"
               maxLength={32}
-              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-center font-mono text-xl font-extrabold tracking-widest text-amber-300 focus:border-amber-400 focus:outline-none"
+              className="min-w-0 flex-1 rounded-xl border-2 border-amber-400/60 bg-slate-950 px-3 py-3 text-center font-mono text-lg font-extrabold tracking-[0.14em] text-amber-100 placeholder:text-slate-400 focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/30 sm:px-4 sm:text-xl"
             />
             <CeoButton
               variant={
-                copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? "success" : "secondary"
+                copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? "success" : "contrast"
               }
               icon={
                 copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? (
@@ -213,6 +211,10 @@ export function CeoSecurityTab({
                 : "1. Copiar llave"}
             </CeoButton>
           </div>
+          <p className="text-[11px] leading-snug text-slate-300">
+            Mínimo 6 caracteres. Cópiala antes de activarla: al confirmar, los demás dispositivos
+            quedan desconectados al instante.
+          </p>
         </div>
 
         <div className="mt-4 flex flex-col items-center gap-3 pt-2 sm:flex-row">
@@ -228,7 +230,7 @@ export function CeoSecurityTab({
           </CeoButton>
 
           <CeoButton
-            variant="secondary"
+            variant="contrast"
             icon={<RotateCcw size={14} />}
             disabled={isRotatingKey || !token}
             onClick={() => setConfirmFactory(true)}

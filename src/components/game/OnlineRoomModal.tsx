@@ -27,9 +27,12 @@ import {
   castOnlineVoteServerFn,
   resolveOnlineVoteServerFn,
   leaveOnlineRoomServerFn,
+  updateOnlineVoiceServerFn,
 } from "@/lib/room-server";
 import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
+import { useVoiceChat } from "@/lib/use-voice-chat";
+import { VoiceChatBar } from "@/components/game/VoiceChatBar";
 
 export interface OnlineRoomModalProps {
   isOpen: boolean;
@@ -185,6 +188,42 @@ export function OnlineRoomModal({
     };
   }, [isOpen, room?.code, pollRoom]);
 
+  // Presencia del chat de voz: solo viaja quién tiene el micrófono abierto.
+  const voice = useVoiceChat({
+    roomCode: room?.code ?? null,
+    playerId,
+    participants: room?.voiceParticipants ?? [],
+    onPresenceChange: async (joined, muted) => {
+      if (!room?.code) return;
+      try {
+        const res = await updateOnlineVoiceServerFn({
+          data: { code: room.code, playerId, joined, muted },
+        });
+        if (res.success && res.room) {
+          roomUpdatedAtRef.current = res.room.updatedAt;
+          setRoom(res.room);
+        }
+      } catch {
+        /* el polling de la sala reintenta la presencia */
+      }
+    },
+  });
+
+  // Si la sala desaparece o el jugador fue expulsado, se libera el micrófono.
+  useEffect(() => {
+    if (!room) {
+      if (voice.joined) void voice.leave();
+      return;
+    }
+    if (!room.players.some((player) => player.id === playerId)) {
+      void voice.leave();
+      setRoom(null);
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("impostor-active-online-room");
+      }
+    }
+  }, [room, playerId, voice.joined, voice.leave]);
+
   if (!isOpen) return null;
 
   const isHost = room ? room.hostId === playerId : false;
@@ -324,6 +363,9 @@ export function OnlineRoomModal({
   const handleLeaveRoom = async (targetPlayerId?: string) => {
     if (!room) return;
     playPop(soundEnabled);
+    if (!targetPlayerId || targetPlayerId === playerId) {
+      await voice.leave();
+    }
     try {
       await leaveOnlineRoomServerFn({
         data: { code: room.code, playerId, targetPlayerId: targetPlayerId },
@@ -396,6 +438,18 @@ export function OnlineRoomModal({
             <X size={16} />
           </button>
         </div>
+
+        {room && (
+          <div className="border-b border-white/10 px-4 py-2.5 sm:px-5">
+            <VoiceChatBar
+              playerId={playerId}
+              players={room.players}
+              voiceParticipantIds={room.voiceParticipants ?? []}
+              mutedIds={room.voiceMuted ?? []}
+              voice={voice}
+            />
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden smooth-scroll p-4 sm:p-5 space-y-4">
           {!room ? (
@@ -744,7 +798,8 @@ export function OnlineRoomModal({
                 </button>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Debatan en voz alta. El anfitrión abrirá la votación cuando estén listos.
+                  Debatan con el chat de voz de arriba. El anfitrión abrirá la votación cuando estén
+                  listos.
                 </p>
               )}
             </div>

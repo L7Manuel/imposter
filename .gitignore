@@ -37,5 +37,3 @@ CEO_CONFIDENCIAL.md
 *.sln
 *.sw?
 
-# Local experiment mockups (not production)
-mockups/

@@ -520,23 +520,23 @@ export function CeoPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl p-4 sm:p-6 select-none">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <div className="flex items-center gap-3">
+      <header className="mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Link
             to="/"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
             title="Volver al juego"
           >
             <ArrowLeft size={16} />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <Crown size={20} className="text-amber-400" />
-              <h1 className="font-display text-2xl tracking-wider text-amber-400">
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <Crown size={18} className="shrink-0 text-amber-400 sm:size-5" />
+              <h1 className="break-words font-display text-base leading-tight tracking-wide text-amber-300 sm:text-2xl sm:tracking-wider">
                 CENTRO DE MANDO EJECUTIVO
               </h1>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] leading-snug text-slate-300 sm:text-xs">
               Operaciones, finanzas, bóveda y telemetría de Imposter
             </p>
           </div>
@@ -545,7 +545,7 @@ export function CeoPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+            className="min-h-9 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
           >
             Ir a Jugar
           </Link>
@@ -556,7 +556,7 @@ export function CeoPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <aside className="flex flex-row gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+        <aside className="-mx-1 flex flex-row gap-1.5 overflow-x-auto px-1 pb-2 smooth-scroll lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -565,10 +565,10 @@ export function CeoPage() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={cn(
-                  "flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold transition cursor-pointer lg:w-full",
+                  "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer lg:w-full lg:py-3",
                   isActive
-                    ? "border border-amber-400/40 bg-amber-500/25 text-amber-300 shadow-lg"
-                    : "border border-white/10 bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                    ? "border border-amber-400/50 bg-amber-500/25 text-amber-200 shadow-lg"
+                    : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white",
                 )}
               >
                 <span className="flex items-center gap-2.5">

@@ -18,6 +18,10 @@ export interface OnlineRoomState {
   hasPro: boolean;
   phase: "lobby" | "reveal" | "discuss" | "vote" | "result";
   players: RoomPlayer[];
+  /** Jugadores con el chat de voz abierto (ids), compartido por todos. */
+  voiceParticipants: string[];
+  /** Jugadores que silenciaron su micrófono dentro del chat de voz. */
+  voiceMuted: string[];
   impostorCount: number;
   minutes: number;
   category: string;
@@ -114,6 +118,7 @@ async function loadRoomByCode(rawCode: string): Promise<OnlineRoomState | null> 
 }
 
 async function saveRoomState(room: OnlineRoomState): Promise<void> {
+  normalizeVoiceState(room);
   const store = getRoomsStore();
   const fetchMap = getRoomLastFetchMap();
   store.set(room.code, room);
@@ -162,7 +167,21 @@ export interface OnlineRoomView extends Omit<
   selfIsJester: boolean;
 }
 
+/**
+ * Limpia la presencia de voz de jugadores que ya salieron de la sala. Se hace
+ * antes de guardar y de construir la vista para que una desconexión abrupta no
+ * deje micrófonos fantasma en la lista.
+ */
+function normalizeVoiceState(room: OnlineRoomState): void {
+  const ids = new Set(room.players.map((p) => p.id));
+  room.voiceParticipants = (room.voiceParticipants ?? []).filter((id) => ids.has(id));
+  room.voiceMuted = (room.voiceMuted ?? []).filter(
+    (id) => ids.has(id) && room.voiceParticipants.includes(id),
+  );
+}
+
 function buildRoomView(room: OnlineRoomState, playerId: string | undefined): OnlineRoomView {
+  normalizeVoiceState(room);
   const myIdx = playerId ? room.players.findIndex((p) => p.id === playerId) : -1;
   const isImpostor = myIdx >= 0 && room.impostorIndices.includes(myIdx);
   const isJester = myIdx >= 0 && room.jesterIndex !== null && room.jesterIndex === myIdx;
@@ -234,6 +253,8 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
           votedForIndex: null,
         },
       ],
+      voiceParticipants: [],
+      voiceMuted: [],
       impostorCount: data.impostorCount || 1,
       minutes: data.minutes || 3,
       category: data.category || "Aleatoria",
@@ -356,6 +377,42 @@ export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
     room.updatedAt = Date.now();
     await saveRoomState(room);
     return { success: true, room: buildRoomView(room, data.hostId) };
+  });
+
+/**
+ * Presencia del chat de voz (P2): solo se sincroniza quién tiene el micrófono
+ * abierto y quién está silenciado. El audio viaja P2P por WebRTC y nunca pasa
+ * ni se guarda en el servidor.
+ */
+export const updateOnlineVoiceServerFn = createServerFn({ method: "POST" })
+  .validator((input: { code: string; playerId: string; joined: boolean; muted?: boolean }) => input)
+  .handler(async ({ data }) => {
+    const room = await loadRoomByCode(data.code);
+    if (!room) {
+      return { success: false, error: "La sala ya no existe." };
+    }
+    if (!room.players.some((p) => p.id === data.playerId)) {
+      return { success: false, error: "No estás dentro de esta sala." };
+    }
+
+    normalizeVoiceState(room);
+
+    if (data.joined) {
+      if (!room.voiceParticipants.includes(data.playerId)) {
+        room.voiceParticipants.push(data.playerId);
+      }
+      if (typeof data.muted === "boolean") {
+        room.voiceMuted = room.voiceMuted.filter((id) => id !== data.playerId);
+        if (data.muted) room.voiceMuted.push(data.playerId);
+      }
+    } else {
+      room.voiceParticipants = room.voiceParticipants.filter((id) => id !== data.playerId);
+      room.voiceMuted = room.voiceMuted.filter((id) => id !== data.playerId);
+    }
+
+    room.updatedAt = Date.now();
+    await saveRoomState(room);
+    return { success: true, room: buildRoomView(room, data.playerId) };
   });
 
 export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })

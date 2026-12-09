@@ -66,20 +66,32 @@ export function CeoSection({
   tone?: CeoTone;
 }) {
   return (
-    <section className={cn("rounded-2xl glass-panel border border-white/10 p-5", className)}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
+    <section className={cn("rounded-2xl glass-panel border border-white/10 p-4 sm:p-5", className)}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:mb-4 sm:gap-3">
+        <div className="flex min-w-0 items-start gap-2.5">
           {icon ? (
-            <span className={cn("mt-0.5 rounded-xl border p-2", TONE_BG[tone], TONE_TEXT[tone])}>
+            <span
+              className={cn(
+                "mt-0.5 shrink-0 rounded-xl border p-2",
+                TONE_BG[tone],
+                TONE_TEXT[tone],
+              )}
+            >
               {icon}
             </span>
           ) : null}
-          <div>
-            <h3 className="font-display text-base text-foreground tracking-wide">{title}</h3>
-            {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
+          <div className="min-w-0">
+            <h3 className="break-words font-display text-sm tracking-wide text-foreground sm:text-base">
+              {title}
+            </h3>
+            {subtitle ? (
+              <p className="text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                {subtitle}
+              </p>
+            ) : null}
           </div>
         </div>
-        {action ? <div className="flex items-center gap-2">{action}</div> : null}
+        {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
       </div>
       {children}
     </section>
@@ -104,15 +116,26 @@ export function CeoKpi({
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs leading-snug text-muted-foreground">{label}</span>
+        <span className="text-[11px] leading-snug text-muted-foreground sm:text-xs">{label}</span>
         {icon ? (
-          <span className={cn("rounded-lg border p-1.5", TONE_BG[tone], TONE_TEXT[tone])}>
+          <span className={cn("shrink-0 rounded-lg border p-1.5", TONE_BG[tone], TONE_TEXT[tone])}>
             {icon}
           </span>
         ) : null}
       </div>
-      <span className={cn("mt-2 block font-display text-2xl", TONE_TEXT[tone])}>{value}</span>
-      {hint ? <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span> : null}
+      <span
+        className={cn(
+          "mt-1.5 block break-words font-display text-xl leading-tight tabular-nums sm:mt-2 sm:text-2xl",
+          TONE_TEXT[tone],
+        )}
+      >
+        {value}
+      </span>
+      {hint ? (
+        <span className="mt-1 block break-words text-[10px] leading-snug text-slate-300 sm:text-[11px]">
+          {hint}
+        </span>
+      ) : null}
     </>
   );
 
@@ -121,22 +144,27 @@ export function CeoKpi({
       <button
         type="button"
         onClick={onClick}
-        className="rounded-2xl glass-panel border border-white/10 p-4 text-left transition hover:border-white/25 hover:bg-white/[0.04] cursor-pointer"
+        className="min-w-0 rounded-2xl glass-panel border border-white/10 p-3.5 text-left transition hover:border-white/25 hover:bg-white/[0.04] sm:p-4 cursor-pointer"
       >
         {content}
       </button>
     );
   }
 
-  return <div className="rounded-2xl glass-panel border border-white/10 p-4">{content}</div>;
+  return (
+    <div className="min-w-0 rounded-2xl glass-panel border border-white/10 p-3.5 sm:p-4">
+      {content}
+    </div>
+  );
 }
 
-type ButtonVariant = "primary" | "secondary" | "success" | "danger" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "contrast" | "success" | "danger" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-amber-400 text-slate-950 hover:bg-amber-300 border border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.2)]",
   secondary: "bg-white/5 text-foreground hover:bg-white/10 border border-white/15",
+  contrast: "bg-white/15 text-white hover:bg-white/25 border border-white/25",
   success: "bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500/40",
   danger: "bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30",
   ghost:
@@ -164,7 +192,7 @@ export function CeoButton({
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold transition active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
-        size === "sm" ? "px-2.5 py-1.5 text-[11px]" : "px-4 py-2.5 text-xs",
+        size === "sm" ? "min-h-9 px-3 py-1.5 text-[11px]" : "min-h-10 px-4 py-2.5 text-xs",
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -207,15 +235,19 @@ export function CeoFeedbackBanner({
   onDismiss?: () => void;
 }) {
   if (!feedback) return null;
-  const tone =
-    feedback.type === "success" ? "emerald" : feedback.type === "error" ? "rose" : "blue";
+  const toneClass =
+    feedback.type === "success"
+      ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-50"
+      : feedback.type === "error"
+        ? "border-rose-400/50 bg-rose-500/20 text-rose-50"
+        : "border-sky-400/50 bg-sky-500/20 text-sky-50";
   return (
     <div
       role="status"
+      aria-live="polite"
       className={cn(
-        "flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium",
-        TONE_BG[tone],
-        TONE_TEXT[tone],
+        "flex items-start justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-xs font-semibold leading-snug shadow-lg",
+        toneClass,
       )}
     >
       <span className="flex items-start gap-2">
@@ -517,17 +549,21 @@ export function CeoAlertRow({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5">
+    <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div className="flex min-w-0 items-start gap-2.5">
-        <span className={cn("mt-0.5 rounded-lg border p-1.5", TONE_BG[tone], TONE_TEXT[tone])}>
+        <span
+          className={cn("mt-0.5 shrink-0 rounded-lg border p-1.5", TONE_BG[tone], TONE_TEXT[tone])}
+        >
           {icon ?? <AlertTriangle size={14} />}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-foreground">{title}</p>
-          {detail ? <p className="truncate text-[11px] text-muted-foreground">{detail}</p> : null}
+          <p className="break-words text-xs font-semibold leading-snug text-foreground">{title}</p>
+          {detail ? (
+            <p className="break-words text-[11px] leading-snug text-slate-300">{detail}</p>
+          ) : null}
         </div>
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="shrink-0 self-end sm:self-auto">{action}</div> : null}
     </div>
   );
 }
@@ -537,7 +573,7 @@ export function CeoInlineLink({ children, onClick }: { children: ReactNode; onCl
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+      className="inline-flex min-h-9 items-center gap-0.5 py-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
     >
       {children}
       <ChevronRight size={12} />

@@ -116,11 +116,13 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 
 ---
 
-## 🗺️ Próximo gran hito — Mapa 2D (F2, en desarrollo + entorno de prueba)
+## 🧹 Bloque K: Fin del experimento Mapa 2D, voz online y pulido CEO (2026-12-09)
 
-- **Mockup local:** [`mockups/mapa-2d/index.html`](./mockups/mapa-2d/index.html) (abrir con doble clic o `npx serve mockups/mapa-2d`).
-- **Plan técnico, assets gratuitos y decisiones pendientes:** [`MAPA_2D.md`](./MAPA_2D.md).
-- **M2 completado (2026-12-05):** Worker `rooms/` con Durable Objects por sala + WebSocket a 20 Hz, clamp de velocidad y zona caminable server-side; cliente de red `mockups/mapa-2d-pixi/net.html` verificado con 2–3 pestañas y load-test de 15 clientes. Siguiente: **M3 — integración** con tareas, sabotajes, reunión y votación.
-- **Probarlo ya (entorno aislado):** `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO` en 2+ pestañas o dispositivos (mismo `room`, distinto `name`/`color`). Servidor: `https://imposter-rooms.manu-07games.workers.dev`.
-- **Renderer: PixiJS v8 elegido (2026-12-05)**; prototipo M1 local en `mockups/mapa-2d-pixi/` y personaje definitivo **Broty** (15 colores).
-- **Regla:** el mockup, `rooms/` y la documentación del mapa 2D viven fuera de `src/` y `public/`; **no se enlazan desde el juego** hasta la aprobación de M4. El entorno de prueba es independiente y no forma parte de la PWA.
+44. **Mapa 2D descartado definitivamente**: se eliminaron los prototipos `mockups/mapa-2d*`, el Worker de prueba `rooms/`, `MAPA_2D.md` y `CIERRE_EXPERIMENTO_2D.md`, junto con todas sus referencias. **No habrá M1/M2 ni microtareas.**
+45. **Chat de voz en la Sala Online**: WebRTC P2P (PeerJS para señalización) con micrófono del celular, silencio/activación, lista de conectados y liberación automática del micrófono al salir. El servidor solo sincroniza presencia; el audio no se graba ni pasa por Cloudflare.
+46. **Panel CEO móvil**: pestaña Resumen sin desbordes en Android, navegación táctil de 44 px y contraste reforzado en Seguridad y en los avisos de actualización ("Recargar / Ahora no").
+
+## 🎯 Próximo foco
+
+- **Sala Online**: validar el chat de voz en dispositivos reales (permisos de micrófono, eco con altavoz y reconexión de red) y pulir cualquier fricción reportada por el CEO.
+- **Backlog**: mantener en cero los P2 de cosmética y seguir el ciclo de releases sobre `v2.1.0`.

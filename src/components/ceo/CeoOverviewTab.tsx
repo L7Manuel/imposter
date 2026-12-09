@@ -76,26 +76,28 @@ function TrendBars({ metrics }: { metrics: GlobalMetrics }) {
 
   return (
     <div>
-      <div className="flex h-28 items-end justify-between gap-2">
-        {daily.map((day) => (
-          <div key={day.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <div className="flex h-20 w-full items-end justify-center gap-0.5">
-              <div
-                className="w-2.5 rounded-t bg-amber-400/80"
-                style={{ height: `${Math.max(4, Math.round((day.started / max) * 100))}%` }}
-                title={`${day.started} iniciadas`}
-              />
-              <div
-                className="w-2.5 rounded-t bg-emerald-400/80"
-                style={{ height: `${Math.max(4, Math.round((day.completed / max) * 100))}%` }}
-                title={`${day.completed} completadas`}
-              />
+      <div className="overflow-x-auto pb-1">
+        <div className="flex h-28 min-w-[320px] items-end justify-between gap-1.5 sm:gap-2">
+          {daily.map((day) => (
+            <div key={day.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <div className="flex h-20 w-full items-end justify-center gap-0.5">
+                <div
+                  className="w-2 rounded-t bg-amber-400/80 sm:w-2.5"
+                  style={{ height: `${Math.max(4, Math.round((day.started / max) * 100))}%` }}
+                  title={`${day.started} iniciadas`}
+                />
+                <div
+                  className="w-2 rounded-t bg-emerald-400/80 sm:w-2.5"
+                  style={{ height: `${Math.max(4, Math.round((day.completed / max) * 100))}%` }}
+                  title={`${day.completed} completadas`}
+                />
+              </div>
+              <span className="truncate text-[9px] text-slate-300 sm:text-[10px]">
+                {formatDateShort(day.date)}
+              </span>
             </div>
-            <span className="truncate text-[10px] text-muted-foreground">
-              {formatDateShort(day.date)}
-            </span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
       <div className="mt-3 flex items-center gap-4 text-[10px] text-muted-foreground">
         <span className="inline-flex items-center gap-1">
@@ -215,23 +217,26 @@ export function CeoOverviewTab({
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl text-foreground tracking-wide">CENTRO DE MANDO</h2>
-          <p className="text-xs text-muted-foreground">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg tracking-wide text-foreground sm:text-xl">
+            CENTRO DE MANDO
+          </h2>
+          <p className="text-[11px] leading-snug text-muted-foreground sm:text-xs">
             Estado del negocio, cobros y actividad del panel en una sola vista.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+          <span className="min-w-0 text-[10px] leading-snug text-slate-300 sm:text-[11px]">
             Datos:{" "}
-            <span className="font-mono font-semibold text-foreground">
+            <span className="break-all font-mono font-semibold text-foreground">
               {formatDateTime(metrics.lastUpdated)}
             </span>
           </span>
           <CeoButton
             variant="secondary"
             size="sm"
+            className="shrink-0"
             icon={<RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />}
             onClick={onRefresh}
           >
@@ -258,7 +263,7 @@ export function CeoOverviewTab({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
         <CeoKpi
           label="Ingresos aprobados"
           value={formatUsd(revenueApproved)}
@@ -385,7 +390,7 @@ export function CeoOverviewTab({
             title="ACCESOS RÁPIDOS"
             subtitle="Las tareas que más usas, a un toque."
           >
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
               <CeoButton
                 variant="primary"
                 size="sm"
@@ -432,30 +437,32 @@ export function CeoOverviewTab({
             subtitle="Resumen de la bóveda y la telemetría."
           >
             <dl className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Llave maestra</dt>
-                <dd className="font-mono text-foreground">{keyMeta.maskedPreview}</dd>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <dt className="text-slate-300">Llave maestra</dt>
+                <dd className="break-all text-right font-mono text-foreground">
+                  {keyMeta.maskedPreview}
+                </dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Última rotación</dt>
-                <dd className="text-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <dt className="text-slate-300">Última rotación</dt>
+                <dd className="text-right text-foreground">
                   {keyMeta.rotatedAt ? timeAgo(keyMeta.rotatedAt) : "Sin rotar"}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Telemetría</dt>
-                <dd className="text-foreground">{timeAgo(metrics.lastUpdated)}</dd>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <dt className="text-slate-300">Telemetría</dt>
+                <dd className="text-right text-foreground">{timeAgo(metrics.lastUpdated)}</dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Cobros rechazados</dt>
-                <dd className="text-foreground">{rejected.length}</dd>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <dt className="text-slate-300">Cobros rechazados</dt>
+                <dd className="text-right text-foreground">{rejected.length}</dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Auditoría</dt>
-                <dd className="text-foreground">{auditLog.length} entradas</dd>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <dt className="text-slate-300">Auditoría</dt>
+                <dd className="text-right text-foreground">{auditLog.length} entradas</dd>
               </div>
             </dl>
-            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-muted-foreground">
+            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-snug text-slate-300">
               <Users size={12} className="mr-1 inline" />
               {founders.length} fundadores registrados · {founders.length * 5} pases de invitación
               emitidos.

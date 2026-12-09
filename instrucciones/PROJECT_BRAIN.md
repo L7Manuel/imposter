@@ -4,7 +4,7 @@
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
 > _Última actualización: 2026-12-09 (`v2.1.0` en producción, deploy `213305e`, docs `253db4b`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Rediseño integral por fases del **Centro de Mando Ejecutivo `/ceo`** (Resumen, Cobros, Fundadores, Cupones, Métricas, Seguridad) con auditoría unificada y rotación de llave maestra en caliente + catálogo simplificado a **11 categorías oficiales (~550 palabras)** tras el retiro total de Fiesta +18 (categoría, PIN parental y telemetría asociada) + categoría **Criollo VE** (50 palabras venezolanas, PRO) + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.
 
-- La **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Broty**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. **Entorno de prueba aislado** (aprobado por el CEO): servidor `https://imposter-rooms.manu-07games.workers.dev` y cliente `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO`; no se enlaza desde el juego. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y contrato de producción (M4) en `MAPA_2D.md`._
+- La **F2 — Mapa 2D** fue **cancelada y eliminada por completo** (2026-12-09): se retiraron `mockups/`, `rooms/`, `MAPA_2D.md` y todas sus referencias; **no habrá M1/M2 ni microtareas**. En su lugar, la Sala Online incorpora **chat de voz P2P** (WebRTC + PeerJS para señalización) con micrófono del celular, silencio/activación y liberación automática al salir; el audio no se graba ni pasa por el servidor, que solo sincroniza presencia. El panel `/ceo` quedó optimizado para Android y con contraste reforzado en Seguridad y avisos.
 
 ---
 
@@ -38,14 +38,6 @@ Toda la aplicación está modularizada en TypeScript estricto y componentes desa
 Imposter/
 ├── bot/
 │   └── index.js                         # 🤖 Bot de Discord "Atlas" (Servidor Node en Render)
-├── mockups/                             # 🧪 PROTOTIPOS LOCALES — no entran al bundle de la app
-│   ├── mapa-2d/                         #    • Mockup SVG interactivo del mapa 2D (referencia archivada)
-│   └── mapa-2d-pixi/                    #    • Prototipo M1 PixiJS v8 + cliente de red M2 (net.html)
-├── rooms/                               # 🛰️ Worker M2 — Durable Objects + WebSocket 20 Hz (entorno de prueba aislado)
-│   ├── src/                             #    • index.ts (rutas /health, /room, /ws), room-do.ts, protocol.ts, map.ts
-│   ├── client-test.wrangler.jsonc       #    • Config del cliente estático de prueba (imposter-map-test)
-│   └── test/load-test.mjs               #    • Prueba de carga de 6–15 clientes WebSocket
-├── MAPA_2D.md                           # 🗺️ Plan maestro F2: arquitectura, mecánicas, hitos M0–M4 y contrato de producción
 ├── PENDIENTES.md                        # 📋 Bitácora de trabajo con bloques completados
 ├── public/                              # 📱 Manifiesto PWA, iconos, offline.html, _headers
 │   └── fonts/                           # 🔤 4 woff2 autoalojados (Bungee + Space Grotesk, 0 Google Fonts)
@@ -232,43 +224,16 @@ npm run deploy
 
 ---
 
-## 🗺️ 7. F2 — MAPA 2D (DESARROLLO LOCAL + ENTORNO DE PRUEBA AISLADO)
+## 📞 7. CHAT DE VOZ EN LA SALA ONLINE (WEBRTC P2P)
 
-Desde el 2026-12-05 el repo incluye la **F2: vista 2D de la Sala Online** — navegación por habitaciones con PixiJS. Reglas de esta rama:
+Desde el 2026-12-09 la Sala Online incluye chat de voz por micrófono. El experimento del mapa 2D (M1/M2) fue cancelado y eliminado por completo.
 
-1. **Contrato de producción:** todo lo de `mockups/`, `rooms/` y `MAPA_2D.md` vive fuera del bundle. El build de Vite/TanStack Start solo empaqueta `src/` y `public/`; antes de cada deploy verificar que `.output/public` no contiene `mockups/` ni `rooms/`. Nada del mapa 2D se publica **dentro del juego** sin **aprobación explícita del CEO** (hito M4). Excepción autorizada: el **entorno de prueba aislado** del 2026-12-05 (servidor `imposter-rooms` + cliente `imposter-map-test`), que no se enlaza desde la app.
-2. **Personaje: Broty** (antes "Impi"/"Smeall") — arte original del CEO creado con MiniMax (licencia propia); 15 colores generados localmente por recoloreo determinista (`mockups/mapa-2d-pixi/tools/recolor.mjs`), sin IP de terceros.
-3. **Mecánicas aprobadas** (ver `MAPA_2D.md` §5): las tareas dan pistas de la palabra secreta; el impostor finge tareas con "tells" observables; sin muertes; sabotajes que afectan la información (Luces/Comms/Puertas). Herencia del juego de palabras, no del de supervivencia.
-4. **Hitos:** M0 concepto ✅ · M1 prototipo local PixiJS ✅ · **M2 servidor de salas + cliente de red ✅** (con entorno de prueba aislado) · **M3 integración con tareas/votación ← SIGUIENTE** · M4 puerta de producción.
-5. **Arquitectura M2 construida:** Worker separado `rooms/` (`imposter-rooms`) con Cloudflare Durable Objects (una instancia por sala), WebSocket JSON a 20 Hz con snapshots + eventos discretos, cliente autoritativo con clamp de velocidad (260 px/s) y validación de zona caminable server-side. `mockups/mapa-2d-pixi/net.html` es el cliente de prueba (2–15 Brotys). El entorno de prueba usa la migración **SQLite** de Durable Objects (`new_sqlite_classes`, disponible en el plan gratuito). En M3 el servidor también decidirá tareas/sabotajes/votos con el mismo modelo de seguridad que `room-server.ts` (la palabra y los índices de impostor/bufón jamás salen del servidor).
-
-### Cómo probar M2 (local o entorno de prueba)
-
-**Sin instalar nada (entorno de prueba):**
-
-```text
-https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO
-```
-
-Abrir en **2+ pestañas o dispositivos** con el mismo `room` y distinto `name`/`color`. Flechas/WASD para moverse.
-
-**Local:**
-
-```powershell
-# Terminal 1 — servidor de salas
-cd rooms
-npm run dev          # ws://localhost:8788 · /health para diagnóstico
-
-# Terminal 2 — cliente visual
-npx serve mockups/mapa-2d-pixi
-# Abrir http://localhost:3000/net.html?room=CODIGO en 2+ pestañas
-# (mismo room; distinto name/color). Flechas/WASD para mover.
-```
-
-- El `RoomDO` vive en memoria y se evicta solo al quedar vacío; M2 no persiste nada.
-- `rooms/` tiene su propio `tsconfig` y `wrangler.toml`; el eslint raíz lo ignora. El deploy de la app (`npm run deploy`) no lo toca: el entorno de prueba se despliega aparte con `npm run deploy` (servidor) y `npm run deploy:client` (cliente estático, wrangler 4).
-- El cliente de prueba se sirve con `html_handling: "none"` (`rooms/client-test.wrangler.jsonc`); si Cloudflare redirige `/net.html` → `/net`, las rutas relativas de assets dan 404.
-- Verificación de cierre M2 (2026-12-05) y resultados en `MAPA_2D.md` §6.G.
+1. **Arquitectura:** WebRTC en malla (mesh) entre 2–15 jugadores. **PeerJS** se usa solo para señalización (offer/answer/ICE); el audio viaja P2P con DTLS-SRTP y **no se graba ni pasa por Cloudflare**.
+2. **Presencia:** el servidor (`room-server.ts`) mantiene `voiceParticipants` y `voiceMuted` en `IMPOSTER_KV`; el cliente las actualiza con `updateOnlineVoiceServerFn`. El polling de la sala (1,5 s) reconcilia la malla y limpia micrófonos de jugadores que salen o son expulsados.
+3. **Malla sin duplicados:** solo el jugador con el id lexicográficamente menor inicia la llamada; el resto contesta en `peer.on("call")`. El reconciliador corre cada 4 s y cierra llamadas de jugadores ausentes.
+4. **UX:** botón **Unirme**, silenciar/activar, contador de conectados, silenciados marcados y salida limpia al cerrar el modal, cambiar de sala o perder la sesión. Si el navegador bloquea el autoplay, se muestra "Toca para activar el sonido".
+5. **Permisos y errores:** se piden con `getUserMedia` (cancelación de eco, supresión de ruido y ganancia automática) y se muestran mensajes claros para permiso denegado, micrófono ocupado o inexistente.
+6. **Regla de producción:** el deploy sigue siendo manual (`npm run deploy`); el push a GitHub no despliega.
 
 ---
 
