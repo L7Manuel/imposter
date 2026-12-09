@@ -329,31 +329,42 @@ export function PhaseResult({
       </div>
 
       {/* Palabra Secreta (y Palabra Gemela si estaba en modo Infiltrado) */}
-      <div className="w-full max-w-xs rounded-3xl glass-panel p-4 shadow-xl space-y-2">
+      <div className="w-full max-w-xs rounded-3xl glass-panel p-4 shadow-xl">
         {undercoverMode && impostorWord ? (
-          <div className="grid grid-cols-2 gap-2 divide-x divide-white/10">
-            <div className="px-1">
-              <span className="block text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Inocentes
-              </span>
-              <span className="font-display text-2xl text-primary">{word}</span>
+          <>
+            <p className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+              Palabras de la ronda
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex min-h-20 min-w-0 flex-col justify-center rounded-2xl border border-primary/25 bg-primary/10 px-2.5 py-3">
+                <span className="mb-1 block text-[10px] uppercase tracking-wider text-primary/90 font-bold">
+                  Inocentes
+                </span>
+                <span className="font-display text-xl leading-tight text-primary break-words [overflow-wrap:anywhere]">
+                  {word}
+                </span>
+              </div>
+              <div className="flex min-h-20 min-w-0 flex-col justify-center rounded-2xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-3">
+                <span className="mb-1 block text-[10px] uppercase tracking-wider text-amber-300 font-bold">
+                  Infiltrado
+                </span>
+                <span className="font-display text-xl leading-tight text-amber-300 break-words [overflow-wrap:anywhere]">
+                  {impostorWord}
+                </span>
+              </div>
             </div>
-            <div className="px-1">
-              <span className="block text-[10px] uppercase tracking-wider text-amber-300 font-bold">
-                Infiltrado
-              </span>
-              <span className="font-display text-2xl text-amber-300">{impostorWord}</span>
-            </div>
-          </div>
+          </>
         ) : (
-          <div>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">
+          <div className="rounded-2xl border border-primary/20 bg-primary/10 px-3 py-4">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
               La palabra secreta era
             </p>
-            <p className="font-display text-3xl text-primary my-1 drop-shadow-md">{word}</p>
+            <p className="font-display text-2xl text-primary my-1 leading-tight drop-shadow-md break-words [overflow-wrap:anywhere]">
+              {word}
+            </p>
           </div>
         )}
-        <p className="text-xs text-muted-foreground pt-1 border-t border-white/10">
+        <p className="mt-2 border-t border-white/10 pt-2 text-xs text-muted-foreground">
           Categoría: <span className="font-semibold text-foreground">{playedCategory}</span>
         </p>
       </div>
