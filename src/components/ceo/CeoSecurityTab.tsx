@@ -89,8 +89,8 @@ export function CeoSecurityTab({
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl tracking-wide text-foreground">SEGURIDAD Y LLAVE</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="font-display text-xl tracking-wide text-slate-950">SEGURIDAD Y LLAVE</h2>
+          <p className="text-xs text-slate-700">
             Bóveda criptográfica, rotación de la llave maestra y auditoría del panel.
           </p>
         </div>
@@ -100,35 +100,35 @@ export function CeoSecurityTab({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl glass-panel border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
-          <span className="block text-xs text-slate-300">{STAT_CARDS[0]!.label} de bóveda</span>
+        <div className="rounded-2xl bg-white shadow-sm border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
+          <span className="block text-xs text-slate-700">{STAT_CARDS[0]!.label} de bóveda</span>
           <div className="mt-2 flex items-center gap-2">
             <ShieldCheck size={20} className="text-emerald-400" />
             <span className="font-display text-xl tracking-wide text-emerald-400">
               BLINDAJE ACTIVO
             </span>
           </div>
-          <span className="mt-1 block text-[11px] text-muted-foreground">
-            Versión de seguridad: <strong className="text-foreground">v{keyVersion}.0</strong>
+          <span className="mt-1 block text-[11px] text-slate-700">
+            Versión de seguridad: <strong className="text-slate-950">v{keyVersion}.0</strong>
           </span>
         </div>
 
-        <div className="rounded-2xl glass-panel border border-amber-400/25 bg-amber-500/[0.04] p-4">
-          <span className="block text-xs text-slate-300">Llave maestra en vigor</span>
-          <span className="mt-2 block break-all font-mono text-lg font-bold text-amber-200">
+        <div className="rounded-2xl bg-white shadow-sm border border-amber-400/30 bg-amber-500/[0.05] p-4">
+          <span className="block text-xs text-slate-700">Llave maestra en vigor</span>
+          <span className="mt-2 block break-all font-mono text-lg font-bold text-amber-300">
             {maskedKeyPreview}
           </span>
-          <span className="mt-1 block text-[11px] text-slate-300">
+          <span className="mt-1 block text-[11px] text-slate-700">
             {rotatedAt ? `Rotada ${timeAgo(rotatedAt)}` : "Configuración inicial de fábrica"}
           </span>
         </div>
 
-        <div className="rounded-2xl glass-panel border border-sky-400/20 bg-sky-500/[0.04] p-4">
-          <span className="block text-xs text-slate-300">Bóveda de cupones VIP</span>
-          <span className="mt-2 block font-display text-xl text-sky-200">
+        <div className="rounded-2xl bg-white shadow-sm border border-sky-400/25 bg-sky-500/[0.05] p-4">
+          <span className="block text-xs text-slate-700">Bóveda de cupones VIP</span>
+          <span className="mt-2 block font-display text-xl text-sky-300">
             {decryptedCodes.length} / 10 descifrados
           </span>
-          <span className="mt-1 block text-[11px] text-slate-300">
+          <span className="mt-1 block text-[11px] text-slate-700">
             Aislada contra rotación de clave
           </span>
         </div>
@@ -136,17 +136,17 @@ export function CeoSecurityTab({
 
       <CeoFeedbackBanner feedback={keyVaultFeedback} onDismiss={() => setKeyVaultFeedback(null)} />
 
-      <div className="rounded-3xl glass-panel border-2 border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-background to-emerald-500/5 p-6 shadow-2xl">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+      <div className="rounded-3xl bg-white shadow-sm border-2 border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-background to-emerald-500/5 p-6 shadow-2xl">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/20 text-amber-300 shadow-lg">
               <KeyRound size={24} />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-200">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
                 Rotación criptográfica SHA-256 en caliente
               </span>
-              <h3 className="font-display text-2xl tracking-wide text-foreground">
+              <h3 className="font-display text-2xl tracking-wide text-slate-950">
                 GENERADOR DE LLAVE MAESTRA
               </h3>
             </div>
@@ -154,21 +154,22 @@ export function CeoSecurityTab({
           <CeoBadge tone="emerald">Respaldo automático en Discord</CeoBadge>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-300">
+        <p className="text-xs leading-relaxed text-slate-700">
           Genera una nueva llave firmada o escribe una personalizada. Al activarla,{" "}
-          <strong className="text-foreground">tu sesión se actualiza sin interrupción</strong>, los
+          <strong className="text-slate-950">tu sesión se actualiza sin interrupción</strong>, los
           demás dispositivos con la llave anterior quedan desconectados al instante y el bot Atlas
           envía una copia de seguridad a tu canal privado de Discord.
         </p>
 
-        <div className="mt-4 space-y-3 rounded-2xl border-2 border-amber-400/50 bg-slate-950/80 p-4 shadow-[inset_0_0_35px_rgba(251,191,36,0.06)]">
+        <div className="mt-4 space-y-3 rounded-2xl border-2 border-slate-900 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="rounded-lg border border-amber-400/30 bg-amber-400/15 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-100">
+            <label className="rounded-lg border-2 border-amber-500 bg-amber-100 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-900">
               Nueva llave maestra candidata
             </label>
             <CeoButton
-              variant="contrast"
+              variant="secondary"
               size="sm"
+              className=""
               icon={<RefreshCw size={12} />}
               onClick={() => void onGenerateCandidate()}
               disabled={isRotatingKey}
@@ -187,11 +188,11 @@ export function CeoSecurityTab({
               }}
               placeholder="CEO-XXXX-YYYY"
               maxLength={32}
-              className="min-w-0 flex-1 rounded-xl border-2 border-amber-400/60 bg-slate-950 px-3 py-3 text-center font-mono text-lg font-extrabold tracking-[0.14em] text-amber-100 placeholder:text-slate-400 focus:border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300/30 sm:px-4 sm:text-xl"
+              className="min-w-0 flex-1 rounded-xl border-2 border-slate-900 bg-white px-3 py-3 text-center font-mono text-lg font-extrabold tracking-[0.14em] text-slate-950 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-300/40 sm:px-4 sm:text-xl"
             />
             <CeoButton
               variant={
-                copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? "success" : "contrast"
+                copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? "success" : "secondary"
               }
               icon={
                 copiedKey === "candidate-ceo-key" || hasCopiedCandidate ? (
@@ -204,14 +205,18 @@ export function CeoSecurityTab({
                 copyToClipboard(candidateMasterKey, "candidate-ceo-key");
                 setHasCopiedCandidate(true);
               }}
-              className="justify-center"
+              className={
+                copiedKey === "candidate-ceo-key" || hasCopiedCandidate
+                  ? "justify-center"
+                  : "justify-center"
+              }
             >
               {copiedKey === "candidate-ceo-key" || hasCopiedCandidate
                 ? "¡Llave copiada!"
                 : "1. Copiar llave"}
             </CeoButton>
           </div>
-          <p className="text-[11px] leading-snug text-slate-300">
+          <p className="text-[11px] leading-snug text-slate-800">
             Mínimo 6 caracteres. Cópiala antes de activarla: al confirmar, los demás dispositivos
             quedan desconectados al instante.
           </p>
@@ -247,7 +252,7 @@ export function CeoSecurityTab({
         title="AUDITORÍA UNIFICADA"
         subtitle="Cobros, fundadores, cupones, llave y métricas en un solo registro."
         action={
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[11px] text-slate-700">
             {auditLog.length} entradas · última {auditLog[0] ? formatDateTime(auditLog[0].at) : "—"}
           </span>
         }
@@ -266,7 +271,7 @@ export function CeoSecurityTab({
             Se activará la llave candidata y se revocarán las sesiones de todos los demás
             dispositivos. Asegúrate de haberla copiado.
             <br />
-            <strong className="mt-1 block font-mono text-foreground">
+            <strong className="mt-1 block font-mono text-slate-950">
               {candidateMasterKey || "—"}
             </strong>
           </span>

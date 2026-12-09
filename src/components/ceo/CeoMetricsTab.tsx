@@ -36,7 +36,7 @@ function TrendChart({ metrics }: { metrics: GlobalMetrics }) {
   const history = (metrics.history ?? []).slice(-10);
   if (history.length < 2) {
     return (
-      <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-3 py-6 text-center text-xs text-muted-foreground">
+      <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-xs text-slate-700">
         La tendencia aparecerá cuando haya al menos dos días de actividad registrada.
       </p>
     );
@@ -75,13 +75,11 @@ function TrendChart({ metrics }: { metrics: GlobalMetrics }) {
                 title={`${day.paywalls} paywalls`}
               />
             </div>
-            <span className="truncate text-[10px] text-muted-foreground">
-              {formatDateShort(day.date)}
-            </span>
+            <span className="truncate text-[10px] text-slate-700">{formatDateShort(day.date)}</span>
           </div>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-[10px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-[10px] text-slate-700">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-amber-400" /> Iniciadas
         </span>
@@ -145,15 +143,15 @@ export function CeoMetricsTab({
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl tracking-wide text-foreground">TELEMETRÍA Y RADAR</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="font-display text-xl tracking-wide text-slate-950">TELEMETRÍA Y RADAR</h2>
+          <p className="text-xs text-slate-700">
             Actividad del juego, conversión y tendencia diaria.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[11px] text-slate-700">
             Sincronizado:{" "}
-            <span className="font-mono font-semibold text-foreground">
+            <span className="font-mono font-semibold text-slate-950">
               {metrics.lastUpdated ? formatDateTime(metrics.lastUpdated) : "Ahora"}
             </span>
           </span>
@@ -264,14 +262,17 @@ export function CeoMetricsTab({
                 tone: "text-purple-400",
               },
             ].map((device) => (
-              <div key={device.label} className="rounded-xl border border-white/10 bg-white/5 p-3">
+              <div
+                key={device.label}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+              >
                 <div
                   className={`mb-1 flex items-center justify-center gap-1 text-xs ${device.tone}`}
                 >
                   {device.icon} {device.label}
                 </div>
-                <span className="block font-display text-xl text-foreground">{device.value}</span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="block font-display text-xl text-slate-950">{device.value}</span>
+                <span className="text-[11px] text-slate-700">
                   {percent(device.value, totalDevices)}%
                 </span>
               </div>
@@ -295,9 +296,9 @@ export function CeoMetricsTab({
               {categories.map(([category, count]) => (
                 <div
                   key={category}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs"
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
                 >
-                  <span className="font-medium text-foreground">{category}</span>
+                  <span className="font-medium text-slate-950">{category}</span>
                   <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">
                     {count}
                   </span>
@@ -321,14 +322,14 @@ export function CeoMetricsTab({
             {metrics.recentEvents.slice(0, 12).map((event) => (
               <div
                 key={event.id}
-                className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               >
-                <span className="font-medium text-foreground">{event.summary}</span>
+                <span className="font-medium text-slate-950">{event.summary}</span>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-700">
                     {event.device}
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono text-[10px] text-slate-700">
                     {new Date(event.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
@@ -369,24 +370,22 @@ export function CeoMetricsTab({
         subtitle="Reinicios y lecturas registradas por la telemetría."
       >
         {metrics.auditLog.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            Sin acciones de auditoría registradas todavía.
-          </p>
+          <p className="text-xs text-slate-700">Sin acciones de auditoría registradas todavía.</p>
         ) : (
           <div className="flex max-h-48 flex-col gap-2 overflow-y-auto pr-1">
             {metrics.auditLog.slice(0, 10).map((entry, index) => (
               <div
                 key={`${entry.at}-${index}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               >
-                <span className="text-foreground">
+                <span className="text-slate-950">
                   <strong className="uppercase text-emerald-300">{entry.action}</strong> por{" "}
                   {entry.by}
                   {entry.before
                     ? ` (antes: ${entry.before.roundsStarted} iniciadas, ${entry.before.pwaInstalls} instalaciones)`
                     : ""}
                 </span>
-                <div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-2 font-mono text-[10px] text-slate-700">
                   <span>{entry.device}</span>
                   <span>{formatDateTime(entry.at)}</span>
                 </div>

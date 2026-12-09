@@ -296,7 +296,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
           <select
             value={batchQuantity}
             onChange={(event) => setBatchQuantity(Number(event.target.value))}
-            className="cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white/10 px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-primary"
             title="Cantidad de cupones"
           >
             {[5, 10, 15, 20].map((quantity) => (
@@ -308,7 +308,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
           <select
             value={batchDuration}
             onChange={(event) => setBatchDuration(Number(event.target.value))}
-            className="cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white/10 px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-primary"
             title="Duración de cada cupón"
           >
             {[
@@ -343,7 +343,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                   key={code}
                   type="button"
                   onClick={() => copyToClipboard(code, `new-${code}`)}
-                  className="cursor-pointer rounded-lg border border-primary/30 bg-black/40 px-2 py-1 font-mono text-[11px] font-bold text-foreground transition hover:border-primary"
+                  className="cursor-pointer rounded-lg border border-primary/30 bg-black/40 px-2 py-1 font-mono text-[11px] font-bold text-slate-950 transition hover:border-primary"
                   title="Copiar"
                 >
                   {copiedKey === `new-${code}` ? (
@@ -440,7 +440,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
               return (
                 <div
                   key={coupon.hash}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
                 >
                   <button
                     type="button"
@@ -448,10 +448,8 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     className="min-w-0 flex-1 cursor-pointer text-left"
                     title={isUsed ? "Consumido — clic para ver detalles" : "Clic para gestionar"}
                   >
-                    <span className="font-mono font-bold text-foreground">{coupon.code}</span>
-                    <span className="ml-2 text-[10px] text-muted-foreground">
-                      {coupon.durationHours}h
-                    </span>
+                    <span className="font-mono font-bold text-slate-950">{coupon.code}</span>
+                    <span className="ml-2 text-[10px] text-slate-700">{coupon.durationHours}h</span>
                     <span
                       className={`ml-2 text-[10px] font-bold ${
                         isUsed ? "text-rose-400" : "text-emerald-400"
@@ -459,7 +457,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     >
                       {isUsed ? "Consumido" : "Disponible"}
                     </span>
-                    <span className="ml-2 hidden text-[10px] text-muted-foreground sm:inline">
+                    <span className="ml-2 hidden text-[10px] text-slate-700 sm:inline">
                       {coupon.label}
                     </span>
                   </button>
@@ -528,12 +526,12 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
             return (
               <div
                 key={num}
-                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-display text-muted-foreground">#{num}:</span>
-                    <span className="font-mono font-bold text-foreground">{code}</span>
+                    <span className="font-display text-slate-700">#{num}:</span>
+                    <span className="font-mono font-bold text-slate-950">{code}</span>
                   </div>
 
                   {isEditing ? (
@@ -543,7 +541,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                         value={editingNameInput}
                         onChange={(event) => setEditingNameInput(event.target.value)}
                         placeholder="Nombre..."
-                        className="w-28 rounded-lg border border-white/20 bg-white/10 px-2 py-0.5 text-xs text-foreground focus:border-primary focus:outline-none"
+                        className="w-28 rounded-lg border border-slate-300 bg-white/10 px-2 py-0.5 text-xs text-slate-950 focus:border-primary focus:outline-none"
                         autoFocus
                         onKeyDown={(event) => {
                           if (event.key === "Enter") handleSaveTesterName(num);
@@ -560,7 +558,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                       </button>
                     </div>
                   ) : (
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-700">
                       <span>
                         Asignado: <strong>{assignedName}</strong>
                       </span>
@@ -570,7 +568,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                           setEditingCouponIdx(num);
                           setEditingNameInput(assignedName);
                         }}
-                        className="cursor-pointer rounded p-0.5 text-muted-foreground transition hover:text-foreground"
+                        className="cursor-pointer rounded p-0.5 text-slate-700 transition hover:text-slate-950"
                         title="Editar nombre"
                       >
                         <Edit3 size={11} />
@@ -593,7 +591,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                       className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
                         isUsed
                           ? "border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-                          : "border-white/15 bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                          : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                       }`}
                       title="Liberar / Recargar este cupón para nuevo uso"
                     >
@@ -617,7 +615,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                   <button
                     type="button"
                     onClick={() => copyToClipboard(code, `tester-${num}`)}
-                    className="cursor-pointer rounded-lg bg-white/5 p-1.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+                    className="cursor-pointer rounded-lg bg-slate-50 p-1.5 text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
                     title="Copiar código"
                   >
                     {copiedKey === `tester-${num}` ? (
@@ -652,7 +650,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                 ? "El cupón dejará de ser canjeable de forma permanente."
                 : "El cupón volverá a estar disponible para otro tester."}
               <br />
-              <strong className="font-mono text-foreground">
+              <strong className="font-mono text-slate-950">
                 {pendingCouponAction.coupon.code}
               </strong>{" "}
               · {pendingCouponAction.coupon.durationHours}h ·{" "}

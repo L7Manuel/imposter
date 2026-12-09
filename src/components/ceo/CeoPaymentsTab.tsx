@@ -370,24 +370,24 @@ export function CeoPaymentsTab({
             {filteredPayments.map((payment) => (
               <div
                 key={payment.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-white/20"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-base text-foreground">
+                    <span className="font-display text-base text-slate-950">
                       {payment.customerName}
                     </span>
                     <span className="font-mono text-xs font-bold text-amber-400">
                       {formatUsd(getPaymentAmountUsd(payment))}
                     </span>
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] uppercase text-slate-700">
                       {payment.method}
                     </span>
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-700">
                       {planLabel(payment)}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-slate-700">
                     Ref: <span className="font-mono">#{payment.reference}</span> ·{" "}
                     {formatDateTime(payment.createdAt)}
                   </p>
@@ -451,16 +451,16 @@ export function CeoPaymentsTab({
         }
       >
         <div className="space-y-5">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
               <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                 VES
               </span>
-              <h4 className="font-display text-sm text-foreground">PAGO MÓVIL (BOLÍVARES)</h4>
+              <h4 className="font-display text-sm text-slate-950">PAGO MÓVIL (BOLÍVARES)</h4>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">Banco Receptor</span>
+                <span className="mb-1 block text-xs text-slate-700">Banco Receptor</span>
                 <input
                   type="text"
                   value={paymentConfig.pagoMovil.banco}
@@ -471,13 +471,11 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: Banesco (0134)"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">
-                  Teléfono Registrado
-                </span>
+                <span className="mb-1 block text-xs text-slate-700">Teléfono Registrado</span>
                 <input
                   type="text"
                   value={paymentConfig.pagoMovil.telefono}
@@ -488,11 +486,11 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: 0414-1234567"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">Cédula / RIF</span>
+                <span className="mb-1 block text-xs text-slate-700">Cédula / RIF</span>
                 <input
                   type="text"
                   value={paymentConfig.pagoMovil.cedula}
@@ -503,11 +501,11 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: V-12345678"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">Titular</span>
+                <span className="mb-1 block text-xs text-slate-700">Titular</span>
                 <input
                   type="text"
                   value={paymentConfig.pagoMovil.titular}
@@ -518,7 +516,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: Manuel Sanchez"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="block sm:col-span-2">
@@ -545,11 +543,11 @@ export function CeoPaymentsTab({
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
               <div className="flex items-center gap-2">
                 <Coins size={15} className="text-amber-400" />
-                <h4 className="font-display text-sm text-foreground">BINANCE PAY</h4>
+                <h4 className="font-display text-sm text-slate-950">BINANCE PAY</h4>
               </div>
               <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400">
                 0% Comisión
@@ -557,7 +555,7 @@ export function CeoPaymentsTab({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">ID Numérico</span>
+                <span className="mb-1 block text-xs text-slate-700">ID Numérico</span>
                 <input
                   type="text"
                   value={paymentConfig.binancePay.payId}
@@ -568,11 +566,11 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: 123456789"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">Nickname / Usuario</span>
+                <span className="mb-1 block text-xs text-slate-700">Nickname / Usuario</span>
                 <input
                   type="text"
                   value={paymentConfig.binancePay.nickname}
@@ -583,23 +581,21 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: ManuGamer"
-                  className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
                 />
               </label>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
               <CreditCard size={15} className="text-blue-400" />
-              <h4 className="font-display text-sm text-foreground">
+              <h4 className="font-display text-sm text-slate-950">
                 PASARELA INTERNACIONAL (TARJETAS)
               </h4>
             </div>
             <label className="block">
-              <span className="mb-1 block text-xs text-muted-foreground">
-                Enlace de Checkout Externo
-              </span>
+              <span className="mb-1 block text-xs text-slate-700">Enlace de Checkout Externo</span>
               <input
                 type="text"
                 value={paymentConfig.internationalLink || ""}
@@ -607,7 +603,7 @@ export function CeoPaymentsTab({
                   updateConfig({ ...paymentConfig, internationalLink: event.target.value })
                 }
                 placeholder="https://whop.com/imposter"
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
               />
             </label>
           </div>
@@ -625,7 +621,7 @@ export function CeoPaymentsTab({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="on-dark rounded-xl border border-white/15 bg-black/75 p-3"
+                  className="on-dark rounded-xl border border-slate-300 bg-black/75 p-3"
                 >
                   <span className="block text-[11px] text-white/70">{item.label}</span>
                   <span className="mt-0.5 block font-bold text-white">
@@ -697,7 +693,7 @@ export function CeoPaymentsTab({
                 ? "Se emitirá el acceso PRO del cliente y se notificará a Discord. Esta acción no se puede deshacer desde el panel."
                 : "El pago quedará marcado como rechazado y no se emitirá ningún acceso."}
               <br />
-              <strong className="text-foreground">
+              <strong className="text-slate-950">
                 {pendingReview.payment.customerName} ·{" "}
                 {formatUsd(getPaymentAmountUsd(pendingReview.payment))} ·{" "}
                 {planLabel(pendingReview.payment)}

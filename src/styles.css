@@ -579,32 +579,107 @@ html[data-theme="light"] .border-white\/\[0\.08\] {
   border-color: rgba(15, 23, 42, 0.14);
 }
 
+/* Panel CEO: acentos legibles sobre fondo blanco */
+[data-theme="light"] .text-amber-200,
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-amber-400 {
+  color: #92400e;
+}
+[data-theme="light"] .text-emerald-50,
+[data-theme="light"] .text-emerald-100,
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-400 {
+  color: #065f46;
+}
+[data-theme="light"] .text-rose-50,
+[data-theme="light"] .text-rose-100,
+[data-theme="light"] .text-rose-300,
+[data-theme="light"] .text-rose-400 {
+  color: #9f1239;
+}
+[data-theme="light"] .text-sky-300,
+[data-theme="light"] .text-blue-300,
+[data-theme="light"] .text-blue-400 {
+  color: #075985;
+}
+[data-theme="light"] .text-purple-300,
+[data-theme="light"] .text-purple-400 {
+  color: #6b21a8;
+}
+/* Excepciones para bloques que siguen siendo oscuros dentro del panel CEO */
+[data-theme="light"] .on-dark .text-amber-200,
+[data-theme="light"] .on-dark .text-amber-300,
+[data-theme="light"] .on-dark .text-amber-400 {
+  color: #fcd34d;
+}
+[data-theme="light"] .on-dark .text-emerald-100,
+[data-theme="light"] .on-dark .text-emerald-300 {
+  color: #6ee7b7;
+}
+[data-theme="light"] .on-dark .text-rose-100,
+[data-theme="light"] .on-dark .text-rose-300 {
+  color: #fda4af;
+}
+
 /* Contraste alto automático para tarjetas y acentos en Modo Claro */
+[data-theme="light"] .bg-white\/15 {
+  background-color: rgba(15, 23, 42, 0.09);
+}
+[data-theme="light"] .border-white\/20,
+html[data-theme="light"] .border-white\/25,
+html[data-theme="light"] .border-white\/30 {
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-400 {
+  color: #1e293b;
+}
+html[data-theme="light"] .on-dark .text-slate-200 {
+  color: #e2e8f0;
+}
+html[data-theme="light"] .on-dark .text-slate-300 {
+  color: #cbd5e1;
+}
+html[data-theme="light"] .on-dark .text-slate-400 {
+  color: #94a3b8;
+}
+
 html[data-theme="light"] .text-orange-300,
 html[data-theme="light"] .text-orange-200 {
   color: #c2410c;
 }
 html[data-theme="light"] .text-amber-300,
 html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-100,
 html[data-theme="light"] .text-amber-400 {
-  color: #b45309;
+  color: #92400e;
 }
+html[data-theme="light"] .text-emerald-50,
+html[data-theme="light"] .text-emerald-100,
 html[data-theme="light"] .text-emerald-300,
 html[data-theme="light"] .text-emerald-200,
 html[data-theme="light"] .text-emerald-400 {
-  color: #047857;
+  color: #065f46;
 }
 html[data-theme="light"] .text-indigo-300,
 html[data-theme="light"] .text-indigo-200 {
   color: #4338ca;
 }
-html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-50,
+html[data-theme="light"] .text-sky-100,
 html[data-theme="light"] .text-sky-200,
-html[data-theme="light"] .text-sky-400 {
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-400,
+html[data-theme="light"] .text-blue-200,
+html[data-theme="light"] .text-blue-300,
+html[data-theme="light"] .text-blue-400 {
   color: #0369a1;
 }
+html[data-theme="light"] .text-purple-200,
 html[data-theme="light"] .text-purple-300,
-html[data-theme="light"] .text-purple-200 {
+html[data-theme="light"] .text-purple-400 {
   color: #6d28d9;
 }
 html[data-theme="light"] .text-lime-300,
@@ -623,10 +698,24 @@ html[data-theme="light"] .text-teal-300,
 html[data-theme="light"] .text-teal-200 {
   color: #0f766e;
 }
+html[data-theme="light"] .text-rose-50,
+html[data-theme="light"] .text-rose-100,
 html[data-theme="light"] .text-rose-300,
 html[data-theme="light"] .text-rose-300\/80,
 html[data-theme="light"] .text-rose-400 {
-  color: #be123c;
+  color: #9f1239;
+}
+
+html[data-theme="light"] .on-dark .text-amber-100 {
+  color: #fef3c7;
+}
+html[data-theme="light"] .on-dark .text-emerald-100,
+html[data-theme="light"] .on-dark .text-emerald-300 {
+  color: #6ee7b7;
+}
+html[data-theme="light"] .on-dark .text-rose-100,
+html[data-theme="light"] .on-dark .text-rose-300 {
+  color: #fda4af;
 }
 
 html[data-theme="light"] .bg-black\/20,

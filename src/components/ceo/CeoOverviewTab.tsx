@@ -58,7 +58,7 @@ function TrendBars({ metrics }: { metrics: GlobalMetrics }) {
   const history = (metrics.history ?? []).slice(-8);
   if (history.length < 2) {
     return (
-      <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-3 py-6 text-center text-xs text-muted-foreground">
+      <p className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-center text-xs text-slate-700">
         La tendencia diaria aparecerá cuando haya al menos dos días de actividad.
       </p>
     );
@@ -92,14 +92,14 @@ function TrendBars({ metrics }: { metrics: GlobalMetrics }) {
                   title={`${day.completed} completadas`}
                 />
               </div>
-              <span className="truncate text-[9px] text-slate-300 sm:text-[10px]">
+              <span className="truncate text-[9px] font-medium text-slate-700 sm:text-[10px]">
                 {formatDateShort(day.date)}
               </span>
             </div>
           ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-4 text-[10px] text-muted-foreground">
+      <div className="mt-3 flex items-center gap-4 text-[10px] font-medium text-slate-700">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-amber-400" /> Iniciadas
         </span>
@@ -219,17 +219,17 @@ export function CeoOverviewTab({
     <section className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h2 className="font-display text-lg tracking-wide text-foreground sm:text-xl">
+          <h2 className="font-display text-lg tracking-wide text-slate-950 sm:text-xl">
             CENTRO DE MANDO
           </h2>
-          <p className="text-[11px] leading-snug text-muted-foreground sm:text-xs">
+          <p className="text-[11px] leading-snug text-slate-800 sm:text-xs">
             Estado del negocio, cobros y actividad del panel en una sola vista.
           </p>
         </div>
         <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-          <span className="min-w-0 text-[10px] leading-snug text-slate-300 sm:text-[11px]">
+          <span className="min-w-0 text-[10px] leading-snug text-slate-700 sm:text-[11px]">
             Datos:{" "}
-            <span className="break-all font-mono font-semibold text-foreground">
+            <span className="break-all font-mono font-semibold text-slate-950">
               {formatDateTime(metrics.lastUpdated)}
             </span>
           </span>
@@ -334,8 +334,8 @@ export function CeoOverviewTab({
             {alerts.length === 0 ? (
               <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-6 text-center">
                 <CheckCircle2 size={22} className="mx-auto mb-2 text-emerald-400" />
-                <p className="text-sm font-semibold text-foreground">Todo al día</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm font-semibold text-slate-950">Todo al día</p>
+                <p className="text-xs font-medium text-slate-700">
                   No hay cobros, fundadores ni cupones esperando acción.
                 </p>
               </div>
@@ -438,31 +438,35 @@ export function CeoOverviewTab({
           >
             <dl className="space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <dt className="text-slate-300">Llave maestra</dt>
-                <dd className="break-all text-right font-mono text-foreground">
+                <dt className="font-medium text-slate-800">Llave maestra</dt>
+                <dd className="break-all text-right font-mono font-semibold text-slate-950">
                   {keyMeta.maskedPreview}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <dt className="text-slate-300">Última rotación</dt>
-                <dd className="text-right text-foreground">
+                <dt className="font-medium text-slate-800">Última rotación</dt>
+                <dd className="text-right font-medium text-slate-950">
                   {keyMeta.rotatedAt ? timeAgo(keyMeta.rotatedAt) : "Sin rotar"}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <dt className="text-slate-300">Telemetría</dt>
-                <dd className="text-right text-foreground">{timeAgo(metrics.lastUpdated)}</dd>
+                <dt className="font-medium text-slate-800">Telemetría</dt>
+                <dd className="text-right font-medium text-slate-950">
+                  {timeAgo(metrics.lastUpdated)}
+                </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <dt className="text-slate-300">Cobros rechazados</dt>
-                <dd className="text-right text-foreground">{rejected.length}</dd>
+                <dt className="font-medium text-slate-800">Cobros rechazados</dt>
+                <dd className="text-right font-medium text-slate-950">{rejected.length}</dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <dt className="text-slate-300">Auditoría</dt>
-                <dd className="text-right text-foreground">{auditLog.length} entradas</dd>
+                <dt className="font-medium text-slate-800">Auditoría</dt>
+                <dd className="text-right font-medium text-slate-950">
+                  {auditLog.length} entradas
+                </dd>
               </div>
             </dl>
-            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-snug text-slate-300">
+            <div className="mt-3 rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-800">
               <Users size={12} className="mr-1 inline" />
               {founders.length} fundadores registrados · {founders.length * 5} pases de invitación
               emitidos.
