@@ -520,23 +520,23 @@ export function CeoPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl p-4 sm:p-6 select-none">
-      <header className="mb-5 flex flex-col gap-3 rounded-2xl border border-white/20 bg-amber-400/10 p-4 shadow-xl backdrop-blur sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <header className="mb-5 flex flex-col gap-3 rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-xl sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Link
             to="/"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-900/30 bg-amber-400 text-slate-950 transition hover:bg-amber-300"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-slate-900 bg-slate-900 text-white transition hover:bg-slate-800"
             title="Volver al juego"
           >
             <ArrowLeft size={16} />
           </Link>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
-              <Crown size={18} className="shrink-0 text-amber-400 sm:size-5" />
-              <h1 className="break-words font-display text-base leading-tight tracking-wide text-amber-300 sm:text-2xl sm:tracking-wider">
+              <Crown size={18} className="shrink-0 text-amber-600 sm:size-5" />
+              <h1 className="break-words font-display text-base leading-tight tracking-wide text-slate-950 sm:text-2xl sm:tracking-wider">
                 CENTRO DE MANDO EJECUTIVO
               </h1>
             </div>
-            <p className="text-[11px] leading-snug text-slate-200 sm:text-xs">
+            <p className="text-[11px] leading-snug text-slate-700 sm:text-xs">
               Operaciones, finanzas, bóveda y telemetría de Imposter
             </p>
           </div>
@@ -545,7 +545,7 @@ export function CeoPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="min-h-9 rounded-xl border border-amber-400/40 bg-amber-400/20 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/30"
+            className="min-h-9 rounded-xl border-2 border-slate-900 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-200"
           >
             Ir a Jugar
           </Link>
@@ -567,8 +567,8 @@ export function CeoPage() {
                 className={cn(
                   "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer lg:w-full lg:py-3",
                   isActive
-                    ? "border border-amber-400/70 bg-amber-400 text-slate-950 font-bold shadow-lg"
-                    : "border border-white/20 bg-slate-900/90 text-amber-100 hover:border-amber-400/40 hover:bg-slate-900 hover:text-amber-300",
+                    ? "border-2 border-slate-900 bg-slate-900 text-amber-300 font-bold shadow-lg"
+                    : "border-2 border-slate-300 bg-white text-slate-900 hover:border-slate-900 hover:bg-slate-50",
                 )}
               >
                 <span className="flex items-center gap-2.5">
