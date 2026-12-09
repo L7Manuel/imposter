@@ -420,7 +420,7 @@ export function PaywallModal({
                 {[
                   "Salas grandes de 7 hasta 15 jugadores (En Mesa y Online)",
                   "8 Categorías PRO (Cine, Deportes, Geek, Objetos, Profesiones y más)",
-                  "Categoría picante Fiesta +18 (60 palabras)",
+                  "Categoría Criollo VE (50 palabras venezolanas)",
                   "Rol especial El Bufón, Infiltrado Ciego y Eventos Relámpago",
                 ].map((perk, idx) => (
                   <div

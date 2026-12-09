@@ -1,29 +1,10 @@
 import React from "react";
-import {
-  Settings,
-  X,
-  Sparkles,
-  Crown,
-  KeyRound,
-  Lock,
-  Unlock,
-  Smartphone,
-  Sun,
-  RotateCcw,
-  Zap,
-} from "lucide-react";
-import { ADULT_CATEGORY } from "@/data/categories";
+import { Settings, X, Sparkles, Crown, Smartphone, Sun, RotateCcw, Zap } from "lucide-react";
 
 export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  hasPro: boolean;
-  category: string;
-  setCategory: (cat: string) => void;
   openPaywall: () => void;
-  isAdultUnlocked: boolean;
-  setIsAdultUnlocked: (unlocked: boolean) => void;
-  openPinModal: (mode: "unlock" | "change") => void;
   soundEnabled: boolean;
   toggleSound: () => void;
   vibrationEnabled: boolean;
@@ -51,13 +32,7 @@ export interface SettingsModalProps {
 export function SettingsModal({
   isOpen,
   onClose,
-  hasPro,
-  category,
-  setCategory,
   openPaywall,
-  isAdultUnlocked,
-  setIsAdultUnlocked,
-  openPinModal,
   soundEnabled,
   toggleSound,
   vibrationEnabled,
@@ -106,83 +81,7 @@ export function SettingsModal({
 
         {/* Modal Body (Scrollable) */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {/* 2. CONTROL PARENTAL Y SECCIÓN +18 */}
-          <div className="rounded-2xl bg-background/50 p-4 border border-rose-500/25 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
-                <KeyRound size={14} /> Control Parental (+18)
-              </span>
-              {!hasPro && (
-                <span className="flex items-center gap-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-300">
-                  <Crown size={9} /> PRO
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-foreground">Sección Fiesta +18</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {!hasPro
-                    ? "Requiere Party Pass PRO"
-                    : isAdultUnlocked
-                      ? "Desbloqueada actualmente"
-                      : "Protegida con código PIN"}
-                </p>
-              </div>
-
-              {!hasPro ? (
-                <button
-                  onClick={() => {
-                    onClose();
-                    openPaywall();
-                  }}
-                  className="rounded-xl bg-amber-500/20 hover:bg-amber-500/30 px-3.5 py-1.5 text-xs font-bold text-amber-300 border border-amber-400/40 transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <Crown size={12} /> Desbloquear PRO
-                </button>
-              ) : isAdultUnlocked ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      playPop(soundEnabled);
-                      openPinModal("change");
-                    }}
-                    className="rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-foreground border border-white/15 transition cursor-pointer"
-                  >
-                    Cambiar PIN
-                  </button>
-                  <button
-                    onClick={() => {
-                      playPop(soundEnabled);
-                      setIsAdultUnlocked(false);
-                      try {
-                        localStorage.removeItem("impostor-adult-unlocked");
-                      } catch {
-                        /* ignore */
-                      }
-                      if (category === ADULT_CATEGORY) setCategory("Aleatoria");
-                    }}
-                    className="rounded-xl bg-rose-500/20 hover:bg-rose-500/30 px-3 py-1.5 text-xs font-semibold text-rose-300 border border-rose-500/30 transition cursor-pointer flex items-center gap-1"
-                  >
-                    <Lock size={12} /> Bloquear
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => {
-                    playPop(soundEnabled);
-                    openPinModal("unlock");
-                  }}
-                  className="rounded-xl bg-rose-600 hover:bg-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer flex items-center gap-1.5 shadow-md"
-                >
-                  <Unlock size={12} /> Desbloquear
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* 3. AUDIO, VIBRACIÓN Y DATOS */}
+          {/* 2. AUDIO, VIBRACIÓN Y DATOS */}
           <div className="rounded-2xl bg-background/50 p-4 border border-white/10 space-y-3.5">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Smartphone size={14} /> Experiencia y Datos

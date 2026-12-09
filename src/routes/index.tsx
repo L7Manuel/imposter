@@ -42,13 +42,7 @@ import {
   PartyPassPlan,
   PARTY_PASS_PLANS,
 } from "@/lib/payment-config";
-import {
-  DEFAULT_CATEGORIES,
-  ADULT_CATEGORY,
-  ADULT_WORDS,
-  PRO_CATEGORIES,
-  getUndercoverWord,
-} from "@/data/categories";
+import { DEFAULT_CATEGORIES, PRO_CATEGORIES, getUndercoverWord } from "@/data/categories";
 import { ROUND_EVENTS, RoundEvent, getPlayerBadge } from "@/data/game-events";
 import { PhaseDiscuss, PhaseResult, PhaseReveal, PhaseSetup, PhaseVote } from "@/components/game";
 import {
@@ -63,9 +57,6 @@ import {
 } from "@/lib/audio-effects";
 
 // Los modales se cargan bajo demanda: no forman parte del arranque ni de la hidratación.
-const AdultPinModal = lazy(() =>
-  import("@/components/modals/AdultPinModal").then((m) => ({ default: m.AdultPinModal })),
-);
 const FounderPassesModal = lazy(() =>
   import("@/components/modals/FounderPassesModal").then((m) => ({ default: m.FounderPassesModal })),
 );
@@ -314,17 +305,6 @@ function Game() {
     (isProUnlocked || isCeoAdmin || isTrialRoundActive || Boolean(activePaymentTracker)) &&
     !ceoSimulateFree;
 
-  // Adult Mode State (+18)
-  const [isAdultUnlocked, setIsAdultUnlocked] = useState<boolean>(false);
-  const [adultPin, setAdultPin] = useState<string>("1234");
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [pinModalMode, setPinModalMode] = useState<"unlock" | "change">("unlock");
-  const [enteredPin, setEnteredPin] = useState("");
-  const [pinError, setPinError] = useState(false);
-  const [showPinHint, setShowPinHint] = useState(false);
-  const [pinFailedAttempts, setPinFailedAttempts] = useState<number>(0);
-  const [pinLockoutUntil, setPinLockoutUntil] = useState<number>(0);
-
   const [category, setCategory] = useState("Aleatoria");
 
   // Round State
@@ -461,15 +441,6 @@ function Game() {
       const savedScores = localStorage.getItem("impostor-scores");
       if (savedScores) setScores(JSON.parse(savedScores));
 
-      if (localStorage.getItem("impostor-adult-unlocked") === "true") {
-        setIsAdultUnlocked(true);
-      }
-
-      const savedPin = localStorage.getItem("impostor-adult-pin");
-      if (savedPin && /^\d{4}$/.test(savedPin)) {
-        setAdultPin(savedPin);
-      }
-
       // Las listas personalizadas se retiraron (2.1.0): las categorías oficiales
       // llegan como actualizaciones. Se descarta cualquier lista local antigua.
       localStorage.removeItem("impostor-cats");
@@ -542,7 +513,6 @@ function Game() {
               setCeoSimulateFree(false);
               setProExpiresAt(null);
               setFounderNumber(null);
-              setIsAdultUnlocked(false);
               setRandomEventsEnabled(false);
               setJesterEnabled(false);
               localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
@@ -550,7 +520,6 @@ function Game() {
               localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
               localStorage.removeItem(STORAGE_KEYS.FOUNDER_NUMBER);
               localStorage.removeItem(STORAGE_KEYS.FOUNDER_CODE);
-              localStorage.removeItem("impostor-adult-unlocked");
               localStorage.setItem("impostor-events", "false");
               localStorage.setItem("impostor-jester", "false");
               document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
@@ -571,10 +540,8 @@ function Game() {
         setFounderNumber(null);
         setRandomEventsEnabled(false);
         setJesterEnabled(false);
-        setIsAdultUnlocked(false);
         localStorage.removeItem(STORAGE_KEYS.FOUNDER_NUMBER);
         localStorage.removeItem(STORAGE_KEYS.FOUNDER_CODE);
-        localStorage.removeItem("impostor-adult-unlocked");
         localStorage.setItem("impostor-events", "false");
         localStorage.setItem("impostor-jester", "false");
         if (savedNames) {
@@ -1218,7 +1185,6 @@ function Game() {
     if (freeTrialUsed) return;
     playFanfare(true, soundEnabled);
     setIsTrialRoundActive(true);
-    setIsAdultUnlocked(true);
   };
 
   const toggleRandomEvents = () => {
@@ -1240,7 +1206,6 @@ function Game() {
     setCeoSimulateFree(false);
     setProExpiresAt(null);
     setFounderNumber(null);
-    setIsAdultUnlocked(false);
     localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.PRO_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
@@ -1248,9 +1213,8 @@ function Game() {
     localStorage.removeItem(STORAGE_KEYS.FOUNDER_CODE);
     localStorage.removeItem("impostor-pro-unlocked");
     localStorage.removeItem("impostor-ceo-admin");
-    localStorage.removeItem("impostor-adult-unlocked");
     document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;
-    if (PRO_CATEGORIES.includes(category) || category === ADULT_CATEGORY) {
+    if (PRO_CATEGORIES.includes(category)) {
       setCategory("Aleatoria");
     }
     if (names.length > FREE_MAX_PLAYERS) {
@@ -1274,7 +1238,6 @@ function Game() {
     localStorage.removeItem("impostor-accomplice");
     localStorage.removeItem("impostor-events");
     localStorage.removeItem("impostor-jester");
-    localStorage.removeItem("impostor-adult-unlocked");
     localStorage.removeItem("impostor-scores");
     localStorage.removeItem(STORAGE_KEYS.CEO_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.PRO_TOKEN);
@@ -1293,7 +1256,6 @@ function Game() {
     setAccompliceMode(true);
     setRandomEventsEnabled(false);
     setJesterEnabled(false);
-    setIsAdultUnlocked(false);
     setIsCeoAdmin(false);
     setIsProUnlocked(false);
     setCeoSimulateFree(false);
@@ -1375,13 +1337,7 @@ function Game() {
   };
 
   // Assemble all active categories (memoized to prevent child re-renders on timer ticks)
-  const allCats: Record<string, string[]> = useMemo(
-    () => ({
-      ...DEFAULT_CATEGORIES,
-      ...(isAdultUnlocked ? { [ADULT_CATEGORY]: ADULT_WORDS } : {}),
-    }),
-    [isAdultUnlocked],
-  );
+  const allCats: Record<string, string[]> = useMemo(() => ({ ...DEFAULT_CATEGORIES }), []);
 
   const maxImp = Math.max(1, names.length - 2);
 
@@ -1397,7 +1353,7 @@ function Game() {
     const allKeys = Object.keys(allCats);
     const eligibleRandomKeys = hasPro
       ? allKeys
-      : allKeys.filter((k) => !PRO_CATEGORIES.includes(k) && k !== ADULT_CATEGORY);
+      : allKeys.filter((k) => !PRO_CATEGORIES.includes(k));
     const randomPool = eligibleRandomKeys.length > 0 ? eligibleRandomKeys : allKeys;
     const chosenCat =
       category === "Aleatoria"
@@ -1482,7 +1438,6 @@ function Game() {
       category: chosenCat,
       playerCount: names.length,
       impostorCount: chosenImpostors.length,
-      isAdult: chosenCat === ADULT_CATEGORY,
       isJester: assignedJester !== null,
     });
 
@@ -1623,61 +1578,6 @@ function Game() {
     setRoundWinner(null);
     setWinReason("Ronda finalizada sin votación previa.");
     setPhase("result");
-  };
-
-  // PIN Keypad Handlers con Blindaje Anti-Fuerza Bruta (Máx 5 intentos)
-  const handlePinInput = (digit: string) => {
-    playPop(soundEnabled);
-    const now = Date.now();
-    if (now < pinLockoutUntil) {
-      playBeep(0.3, 200, soundEnabled);
-      return;
-    }
-
-    if (enteredPin.length < 4) {
-      const next = enteredPin + digit;
-      setEnteredPin(next);
-      setPinError(false);
-
-      if (next.length === 4) {
-        if (pinModalMode === "change") {
-          playFanfare(true, soundEnabled);
-          setAdultPin(next);
-          localStorage.setItem("impostor-adult-pin", next);
-          setShowPinModal(false);
-          setEnteredPin("");
-          setShowPinHint(false);
-          setPinFailedAttempts(0);
-        } else if (next === adultPin) {
-          playFanfare(true, soundEnabled);
-          setIsAdultUnlocked(true);
-          localStorage.setItem("impostor-adult-unlocked", "true");
-          setCategory(ADULT_CATEGORY);
-          setShowPinModal(false);
-          setEnteredPin("");
-          setShowPinHint(false);
-          setPinFailedAttempts(0);
-        } else {
-          setPinError(true);
-          playBeep(0.3, 200, soundEnabled);
-          const nextAttempts = pinFailedAttempts + 1;
-          setPinFailedAttempts(nextAttempts);
-          if (nextAttempts >= 5) {
-            setPinLockoutUntil(Date.now() + 60000); // 60s de bloqueo
-          }
-          setTimeout(() => {
-            setEnteredPin("");
-            setPinError(false);
-          }, 600);
-        }
-      }
-    }
-  };
-
-  const handlePinDelete = () => {
-    playPop(soundEnabled);
-    setEnteredPin((prev) => prev.slice(0, -1));
-    setPinError(false);
   };
 
   const abortRound = () => {
@@ -1893,15 +1793,6 @@ function Game() {
           setCategory={setCategory}
           allCats={allCats}
           usedWords={usedWords}
-          isAdultUnlocked={isAdultUnlocked}
-          openPinModal={(mode) => {
-            playPop(soundEnabled);
-            setPinModalMode(mode);
-            setShowPinModal(true);
-            setEnteredPin("");
-            setPinError(false);
-            setShowPinHint(false);
-          }}
           startRound={startRound}
           btnGhost={btnGhost}
         />
@@ -1942,21 +1833,7 @@ function Game() {
               playPop(soundEnabled);
               setShowSettingsModal(false);
             }}
-            hasPro={hasPro}
-            category={category}
-            setCategory={setCategory}
             openPaywall={openPaywall}
-            isAdultUnlocked={isAdultUnlocked}
-            setIsAdultUnlocked={setIsAdultUnlocked}
-            openPinModal={(mode) => {
-              playPop(soundEnabled);
-              setPinModalMode(mode);
-              setEnteredPin("");
-              setPinError(false);
-              setShowPinHint(false);
-              setShowSettingsModal(false);
-              setShowPinModal(true);
-            }}
             soundEnabled={soundEnabled}
             toggleSound={toggleSound}
             vibrationEnabled={vibrationEnabled}
@@ -2086,31 +1963,6 @@ function Game() {
             btnGhost={btnGhost}
             soundEnabled={soundEnabled}
             playPop={playPop}
-          />
-        </Suspense>
-      )}
-
-      {/* MODAL: TECLADO PIN PARA SECCIÓN +18 (EXTRAÍDO A COMPONENTE) */}
-      {showPinModal && (
-        <Suspense fallback={null}>
-          <AdultPinModal
-            isOpen={showPinModal}
-            onClose={() => {
-              playPop(soundEnabled);
-              setShowPinModal(false);
-              setEnteredPin("");
-              setShowPinHint(false);
-            }}
-            pinModalMode={pinModalMode}
-            enteredPin={enteredPin}
-            pinError={pinError}
-            pinLockoutUntil={pinLockoutUntil}
-            pinFailedAttempts={pinFailedAttempts}
-            handlePinInput={handlePinInput}
-            handlePinDelete={handlePinDelete}
-            showPinHint={showPinHint}
-            setShowPinHint={setShowPinHint}
-            adultPin={adultPin}
           />
         </Suspense>
       )}

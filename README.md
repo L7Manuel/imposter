@@ -19,10 +19,9 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
   - Si el grupo descubre al impostor en la votación, este tiene un intento final para robar la victoria eligiendo la palabra secreta real entre **5 botones táctiles** (1 palabra real + 4 señuelos de la misma categoría).
 - **🪪 Escáner Biométrico Despejado (_Hold-to-Reveal_)**:
   - Tarjeta de 2 zonas: visor superior de alta legibilidad (`Space Grotesk`) y sensor inferior para apoyar el pulgar sin tapar la palabra secreta. Incluye modo **Oscuro** y **Modo Claro (Día)** en Configuración.
-- **📚 12 Categorías Oficiales & +610 Palabras** (incluye **Criollo VE** 🇻🇪, exclusiva PRO):
+- **📚 11 Categorías Oficiales & +550 Palabras** (incluye **Criollo VE** 🇻🇪, exclusiva PRO):
   - **3 Gratuitas (Base)**: _Comida, Lugares, Animales_ (150 palabras).
-  - **8 Exclusivas (PRO)**: _Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas, Países y Maravillas, Fiesta +18_ (+410 palabras).
-  - **🔞 Sección Fiesta +18 (PRO)**: 60 palabras picantes para adultos protegidas con PIN parental personalizable de 4 dígitos.
+  - **8 Exclusivas (PRO)**: _Criollo VE, Objetos, Profesiones, Cine y Series, Deportes, Videojuegos y Geek, Música y Artistas y Países y Maravillas_ (+350 palabras).
   - **🧩 Categorías Oficiales por Actualización**: el catálogo temático llega curado con cada release; se retiró el creador de listas personalizadas para mantener la calidad y la seguridad del contenido.
   - **📣 Aviso de Nueva Versión + Novedades**: toast PWA con **Recargar / Ahora no** y modal de changelog que se muestra una vez por versión (`src/data/changelog.ts`).
   - **📢 Franja de Patrocinio Sutil**: espacio de marca sobre **REPARTIR CARTAS**, oculto para usuarios PRO; los anuncios se editan en `src/data/ads.ts`.
@@ -50,7 +49,7 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
 2. **Paso 2 — Reglas y Roles**:
    - Ajusta el número de impostores, el tiempo de debate y activa modificadores como **Pista Camaleón**, **El Bufón** o **Eventos Relámpago**.
 3. **Paso 3 — Selección de Categoría**:
-   - Elige una tarjeta del mazo temático, selecciona **Aleatoria** o desbloquea **Fiesta +18** con tu PIN.
+   - Elige una tarjeta del mazo temático o selecciona **Aleatoria** para dejar que el juego escoja.
 4. **Fase de Revelación (_Pass & Play_ u _Online_)**:
    - Cada jugador mantiene presionado el escáner biométrico para ver su palabra secreta (o su tarjeta roja de Impostor / tarjeta púrpura de Bufón).
 5. **Fase de Debate**:
@@ -62,22 +61,21 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
 
 ## 👑 Comparativa: Versión Normal (Gratis) vs. Party Pass PRO
 
-| Característica                             | 🟢 Normal (Gratis)                         | 👑 Party Pass PRO (Pago)                                        |
-| :----------------------------------------- | :----------------------------------------- | :-------------------------------------------------------------- |
-| **Límite de Jugadores**                    | 3 a 6 jugadores                            | **Hasta 15 jugadores** (Salas grandes)                          |
-| **Prueba Gratuita VIP**                    | **1 Ronda Completa Gratis** con todo PRO   | Acceso ilimitado durante la vigencia del pase                   |
-| **Categorías Base (150 palabras)**         | ✅ Incluidas (_Comida, Lugares, Animales_) | ✅ Incluidas                                                    |
-| **Packs PRO Exclusivos (410+ palabras)**   | 🔒 Bloqueado                               | ✅ _Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
-| **Categoría Picante Fiesta +18**           | 🔒 Bloqueado                               | ✅ **60 palabras para adultos** (con PIN)                       |
-| **Modos y Roles Especiales**               | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**      |
-| **Categorías Oficiales por Actualización** | ✅ Catálogo curado                         | ✅ Incluidas                                                    |
-| **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                               | ✅ Incluidos                                                    |
-| **Espacio de Patrocinio**                  | Visible (franja sutil)                     | Oculto                                                          |
-| **Salas Online & Código QR**               | ✅ Incluidas                               | ✅ Incluidas                                                    |
+| Característica                             | 🟢 Normal (Gratis)                         | 👑 Party Pass PRO (Pago)                                                    |
+| :----------------------------------------- | :----------------------------------------- | :-------------------------------------------------------------------------- |
+| **Límite de Jugadores**                    | 3 a 6 jugadores                            | **Hasta 15 jugadores** (Salas grandes)                                      |
+| **Prueba Gratuita VIP**                    | **1 Ronda Completa Gratis** con todo PRO   | Acceso ilimitado durante la vigencia del pase                               |
+| **Categorías Base (150 palabras)**         | ✅ Incluidas (_Comida, Lugares, Animales_) | ✅ Incluidas                                                                |
+| **Packs PRO Exclusivos (350+ palabras)**   | 🔒 Bloqueado                               | ✅ _Criollo VE, Cine, Deportes, Geek, Objetos, Profesiones, Música, Países_ |
+| **Modos y Roles Especiales**               | Modo Cómplice y Modo Caos                  | + **Pista Camaleón**, **El Bufón** y **Eventos Relámpago**                  |
+| **Categorías Oficiales por Actualización** | ✅ Catálogo curado                         | ✅ Incluidas                                                                |
+| **Avisos de Nueva Versión y Novedades**    | ✅ Incluidos                               | ✅ Incluidos                                                                |
+| **Espacio de Patrocinio**                  | Visible (franja sutil)                     | Oculto                                                                      |
+| **Salas Online & Código QR**               | ✅ Incluidas                               | ✅ Incluidas                                                                |
 
 ---
 
-## 🛡️ Seguridad y Protección (13 Blindajes Activos)
+## 🛡️ Seguridad y Protección (12 Blindajes Activos)
 
 > 📄 Consulta la guía técnica detallada en **[`SEGURIDAD.md`](./SEGURIDAD.md)**.
 
@@ -88,12 +86,11 @@ Un juego de fiesta de deducción social, misterio y engaño (_Spyfall_). Juega e
 5. **🕵️ Cero Exposición de Prefijos o Formatos Internos en la Ventana Pública de Canje**.
 6. **🧹 Cero Importación de Categorías Externas (se retiró el parser JSON de listas personalizadas).**
 7. **🌐 Cabeceras HTTP Anti-Clonación (`public/_headers`)**.
-8. **🔞 Anti-Fuerza Bruta en PIN Parental (+18)**.
-9. **🚦 Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pasarela de Pagos**.
-10. **🏗️ Secretos Exclusivamente Server-Only (`security.server.ts` + Puerta de Build Anti-Secretos)**.
-11. **🎟️ Canje Unificado Server-Side + Endpoints Administrativos con Token CEO y Rate-Limit por IP**.
-12. **🎮 Salas Online con Filtrado de Secretos por Rol y PRO Validado por el Servidor**.
-13. **🚨 Expiración Real de los Pases de Pago Anclada a la Aprobación (Revocación en Caliente)**.
+8. **🚦 Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pasarela de Pagos**.
+9. **🏗️ Secretos Exclusivamente Server-Only (`security.server.ts` + Puerta de Build Anti-Secretos)**.
+10. **🎟️ Canje Unificado Server-Side + Endpoints Administrativos con Token CEO y Rate-Limit por IP**.
+11. **🎮 Salas Online con Filtrado de Secretos por Rol y PRO Validado por el Servidor**.
+12. **🚨 Expiración Real de los Pases de Pago Anclada a la Aprobación (Revocación en Caliente)**.
 
 ---
 

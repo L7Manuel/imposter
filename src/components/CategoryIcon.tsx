@@ -12,7 +12,6 @@ import {
   Gamepad2,
   Music2,
   Globe2,
-  Flame,
 } from "lucide-react";
 
 export function CategoryIcon({
@@ -49,8 +48,6 @@ export function CategoryIcon({
       return <Music2 size={size} className={className} />;
     case "Países y Maravillas":
       return <Globe2 size={size} className={className} />;
-    case "Fiesta +18":
-      return <Flame size={size} className={`text-rose-400 ${className}`} />;
     default:
       return <Package size={size} className={className} />;
   }

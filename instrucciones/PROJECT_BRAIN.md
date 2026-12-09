@@ -2,7 +2,7 @@
 
 > **Documento Oficial de Relevo Técnico y Arquitectura de Negocio**  
 > **Para el CEO (L7Manuel) y cualquier Desarrollador o Inteligencia Artificial que trabaje en este proyecto.**  
-> _Última actualización: 2026-12-07 (`v2.1.0` en producción, deploy `37a09b5`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Rediseño integral por fases del **Centro de Mando Ejecutivo `/ceo`** (Resumen, Cobros, Fundadores, Cupones, Métricas, Seguridad) con auditoría unificada y rotación de llave maestra en caliente + categoría **Criollo VE** (12 categorías, 50 palabras venezolanas, PRO) + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.
+> _Última actualización: 2026-12-07 (`v2.1.0` en producción, deploy `37a09b5`) | Estado del Sistema: 100% Operativo en Producción. Seguridad server-only (secretos y sesiones emitidas por el servidor) + puerta de build anti-secretos + Rediseño integral por fases del **Centro de Mando Ejecutivo `/ceo`** (Resumen, Cobros, Fundadores, Cupones, Métricas, Seguridad) con auditoría unificada y rotación de llave maestra en caliente + categoría **Criollo VE** (11 categorías, 50 palabras venezolanas, PRO) + salas online con filtrado por rol, empates, kick/leave y transferencia de host. Backlog del audit: en cero salvo 2 P2 de cosmética.
 
 - La **F2 — Mapa 2D** (nueva vista de la Sala Online por habitaciones) lleva **M1 y M2 completados**: prototipo PixiJS v8 en `mockups/mapa-2d-pixi/` (personaje original **Cipher**, tiles CC0 Kenney, colisiones, interacción E, tell del impostor) y servidor de salas `rooms/` con **Durable Objects + WebSocket 20 Hz**, validado con load-test de 15 clientes y cliente de red `net.html` en 2–3 pestañas. **Entorno de prueba aislado** (aprobado por el CEO): servidor `https://imposter-rooms.manu-07games.workers.dev` y cliente `https://imposter-map-test.manu-07games.workers.dev/net.html?room=CODIGO`; no se enlaza desde el juego. Siguiente: **M3 — integración** con tareas, sabotajes y votación. Plan maestro y contrato de producción (M4) en `MAPA_2D.md`._
 
@@ -67,12 +67,11 @@ Imposter/
 │   │   └── modals/                      # 🪟 Modales con montaje condicional (0 costo en reposo)
 │   │       ├── PaywallModal.tsx         #    • Ventana de la Corona con 2 pestañas (Planes VIP | Canjear Código)
 │   │       ├── FounderPassesModal.tsx   #    • Bóveda del Fundador con sus 5 Pases de Invitado para compartir
-│   │       ├── SettingsModal.tsx        #    • Ajustes de sonido, vibración, PIN parental y acceso rápido
-│   │       ├── AdultPinModal.tsx        #    • Teclado numérico +18 con bloqueo anti-fuerza bruta
+│   │       ├── SettingsModal.tsx        #    • Ajustes de sonido, vibración y acceso rápido
 │   │       ├── ShareModal.tsx           #    • Código QR dinámico e invitación nativa
 │   │       └── InstallPwaModal.tsx      #    • Guía e instalador nativo para Android e iOS
 │   ├── data/
-│   │   ├── categories.ts                # 📚 12 Categorías (Criollo VE incluida, +610 palabras), Pistas Camaleón y Retos
+│   │   ├── categories.ts                # 📚 11 Categorías (Criollo VE incluida, +550 palabras), Pistas Camaleón y Retos
 │   │   └── game-events.ts               # ⚡ Eventos Relámpago de ronda
 │   ├── lib/
 │   │   ├── payment-config.ts            # 💳 Precios de planes, cuentas Pago Móvil, Binance Pay y tipos
@@ -172,7 +171,7 @@ Para sondear server functions en producción o local (`wrangler dev .output/serv
 
 ### B. Presupuesto de JavaScript y render
 
-- **Modales bajo demanda**: `PaywallModal`, `OnlineRoomModal`, `SettingsModal`, `InstallPwaModal`, `AdultPinModal`, `ShareModal` y `FounderPassesModal` se cargan con `React.lazy` + `Suspense` solo al abrirse. El chunk de rutas bajó de ~192 KB a ~103 KB.
+- **Modales bajo demanda**: `PaywallModal`, `OnlineRoomModal`, `SettingsModal`, `InstallPwaModal`, `ShareModal` y `FounderPassesModal` se cargan con `React.lazy` + `Suspense` solo al abrirse. El chunk de rutas bajó de ~192 KB a ~103 KB.
 - **Cronómetro aislado**: el reloj del debate vive dentro de `PhaseDiscuss.tsx`; ya no re-renderiza el orquestador completo cada segundo.
 - **Animaciones compuestas**: el láser del escáner usa `transform: translate3d` con `will-change`, y `transition-all` fue reemplazado por `transition` en los componentes interactivos.
 - **Desenfoques acotados**: `backdrop-blur` se aplica solo en `sm:` y en overlays críticos; en móvil no hay blur salvo la ventana de resultado.

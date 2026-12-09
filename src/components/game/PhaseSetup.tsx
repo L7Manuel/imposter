@@ -10,9 +10,6 @@ import {
   ArrowRight,
   ArrowLeft,
   Play,
-  Flame,
-  Unlock,
-  Lock,
   Zap,
   Sparkles,
   Users,
@@ -22,7 +19,7 @@ import {
   Gift,
   Sliders,
 } from "lucide-react";
-import { DEFAULT_CATEGORIES, ADULT_CATEGORY, ADULT_WORDS, PRO_CATEGORIES } from "@/data/categories";
+import { DEFAULT_CATEGORIES, PRO_CATEGORIES } from "@/data/categories";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { AdSlot } from "@/components/AdSlot";
 
@@ -80,8 +77,6 @@ export interface PhaseSetupProps {
   setCategory: (cat: string) => void;
   allCats: Record<string, string[]>;
   usedWords: Record<string, string[]>;
-  isAdultUnlocked: boolean;
-  openPinModal: (mode: "unlock" | "change") => void;
   startRound: () => void;
   btnGhost: string;
 }
@@ -119,8 +114,6 @@ export function PhaseSetup({
   setCategory,
   allCats,
   usedWords,
-  isAdultUnlocked,
-  openPinModal,
   startRound,
   btnGhost,
 }: PhaseSetupProps) {
@@ -180,7 +173,7 @@ export function PhaseSetup({
                   Regalo de Bienvenida: 1 Ronda VIP Gratis
                 </span>
                 <p className="text-[11px] text-foreground/85 leading-tight mt-0.5">
-                  Prueba +18, El Bufón, Eventos y hasta 15 amigos por 1 partida sin pagar.
+                  Prueba El Bufón, Eventos y hasta 15 amigos por 1 partida sin pagar.
                 </p>
               </div>
             </div>
@@ -745,62 +738,6 @@ export function PhaseSetup({
                   </button>
                 );
               })}
-
-              {/* Tarjeta Especial: Sección +18 con Candado */}
-              <button
-                onClick={() => {
-                  if (!hasPro) {
-                    openPaywall();
-                    return;
-                  }
-                  playPop(soundEnabled);
-                  if (!isAdultUnlocked) {
-                    openPinModal("unlock");
-                  } else {
-                    setCategory(ADULT_CATEGORY);
-                  }
-                }}
-                className={`relative flex flex-col items-center justify-center rounded-2xl p-3.5 text-center transition duration-150 cursor-pointer border overflow-hidden ${
-                  category === ADULT_CATEGORY
-                    ? "bg-rose-600 text-white border-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.6)] scale-[1.02] font-bold"
-                    : isAdultUnlocked
-                      ? "bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25"
-                      : "bg-rose-950/35 text-rose-300/80 border-rose-500/30 hover:border-rose-400/60"
-                }`}
-              >
-                {!hasPro && (
-                  <span
-                    title="Categoría Party Pass PRO"
-                    className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.2)]"
-                  >
-                    <Crown size={10} />
-                  </span>
-                )}
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
-                    <Flame size={18} />
-                  </div>
-                  {isAdultUnlocked && hasPro ? (
-                    <Unlock size={13} className="text-emerald-400" />
-                  ) : (
-                    <Lock size={13} className="text-rose-400" />
-                  )}
-                </div>
-                <span className="text-xs font-semibold leading-tight">Fiesta +18</span>
-                <span
-                  className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    category === ADULT_CATEGORY
-                      ? "bg-black/25 text-white"
-                      : "bg-rose-500/20 text-rose-300"
-                  }`}
-                >
-                  {isAdultUnlocked && hasPro
-                    ? `${ADULT_WORDS.length} palabras`
-                    : !hasPro
-                      ? "Pack PRO"
-                      : "Con PIN"}
-                </span>
-              </button>
             </div>
           </div>
 

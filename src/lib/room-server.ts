@@ -1,10 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import {
-  DEFAULT_CATEGORIES,
-  ADULT_CATEGORY,
-  ADULT_WORDS,
-  getUndercoverWord,
-} from "@/data/categories";
+import { DEFAULT_CATEGORIES, getUndercoverWord } from "@/data/categories";
 import { isValidStoredToken } from "@/lib/security.server";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
 import { shuffle } from "@/lib/shuffle";
@@ -376,16 +371,10 @@ export const startOnlineRoomRoundServerFn = createServerFn({ method: "POST" })
 
     const catKeys = Object.keys(DEFAULT_CATEGORIES);
     let chosenCat = room.category;
-    if (
-      chosenCat === "Aleatoria" ||
-      (!DEFAULT_CATEGORIES[chosenCat] && chosenCat !== ADULT_CATEGORY)
-    ) {
+    if (chosenCat === "Aleatoria" || !DEFAULT_CATEGORIES[chosenCat]) {
       chosenCat = catKeys[Math.floor(Math.random() * catKeys.length)] || "Comida";
     }
-    const pool =
-      chosenCat === ADULT_CATEGORY
-        ? ADULT_WORDS
-        : DEFAULT_CATEGORIES[chosenCat] || DEFAULT_CATEGORIES["Comida"]!;
+    const pool = DEFAULT_CATEGORIES[chosenCat] || DEFAULT_CATEGORIES["Comida"]!;
     const chosenWord = pool[Math.floor(Math.random() * pool.length)] || "Pizza";
     const decoyWord = room.undercoverMode ? getUndercoverWord(chosenWord, pool) : "";
 

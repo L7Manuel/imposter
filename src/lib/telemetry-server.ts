@@ -8,7 +8,6 @@ export interface TelemetryEventPayload {
   category?: string;
   playerCount?: number;
   impostorCount?: number;
-  isAdult?: boolean;
   isJester?: boolean;
   winner?: "innocents" | "impostors" | "jester";
   planId?: string;
@@ -352,9 +351,6 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
           { name: "Impostores", value: `${data.impostorCount ?? 1}`, inline: true },
           { name: "Dispositivo", value: `**${deviceStr}**`, inline: true },
         ];
-        if (data.isAdult) {
-          fields.push({ name: "Modo Picante", value: "Activado (+18)", inline: true });
-        }
         if (data.isJester) {
           fields.push({ name: "El Bufón", value: "En juego", inline: true });
         }

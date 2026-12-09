@@ -446,7 +446,6 @@ export function CeoPage() {
       localStorage.removeItem(STORAGE_KEYS.FOUNDER_CODE);
       localStorage.removeItem("impostor-pro-unlocked");
       localStorage.removeItem("impostor-ceo-admin");
-      localStorage.removeItem("impostor-adult-unlocked");
       localStorage.setItem("impostor-events", "false");
       localStorage.setItem("impostor-jester", "false");
       document.cookie = `${STORAGE_KEYS.CEO_TOKEN}=; path=/; max-age=0; SameSite=Lax`;

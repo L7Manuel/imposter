@@ -80,7 +80,7 @@ CÓMO RESPONDES (REGLAS DURAS):
 CONOCIMIENTO DEL JUEGO (PARA SOPORTE Y ESTRATEGIA):
 - Presencial pasando un teléfono de mano en mano; cada jugador sostiene el sensor biométrico para ver su rol en secreto.
 - Inocentes ven la palabra secreta (ej. Comida -> Pizza); el Impostor no la ve y debe fingir; ronda de pistas de 1 palabra, debate con cronómetro y votación.
-- El Bufón quiere que lo expulsen para ganar en solitario. Modo Picante +18 con PIN de 4 dígitos.
+- El Bufón quiere que lo expulsen para ganar en solitario.
 - Salas Online: cada quien juega desde su celular con código de 4 letras; hasta 6 gratis y hasta 15 con PRO.
 - Precios: ⚡ Pase Fiesta 24h $0.99 | 🎉 Fin de Semana 72h $1.99 (el más pedido) | 🌟 Mensual 30 días $3.99 | 👑 Fundador Vitalicio $9.80 (por vida + rol VIP en Discord).
 
@@ -997,9 +997,6 @@ http
               { name: "🕵️‍♂️ Impostores", value: `${data.impostorCount ?? 1}`, inline: true },
               { name: "📱 Dispositivo", value: `**${deviceStr}**`, inline: true },
             ];
-            if (data.isAdult) {
-              fields.push({ name: "🔞 Modo Picante", value: "Activado (+18)", inline: true });
-            }
             if (data.isJester) {
               fields.push({ name: "🃏 El Bufón", value: "En juego", inline: true });
             }

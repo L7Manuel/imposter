@@ -103,20 +103,14 @@ Los entornos serverless reinician su memoria RAM periódicamente; si los cupones
 
 ---
 
-## 🔞 Blindaje 8: Protección Anti-Fuerza Bruta en PIN Parental (+18)
-
-- Al llegar a **5 intentos fallidos consecutivos** en el teclado numérico de la categoría **Fiesta +18**, el teclado se bloquea automáticamente durante **60 segundos** con cuenta regresiva en vivo.
-
----
-
-## 🚦 Blindaje 9: Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pagos
+## 🚦 Blindaje 8: Anti-Spam Rate Limiting y Sanitización Anti-XSS en Pagos
 
 - **Límite Estricto**: Máximo **3 envíos de comprobantes cada 2 minutos** en `submitPaymentProofServerFn`.
 - **Purga de Caracteres Peligrosos**: Limpieza de `<` y `>` y validación alfanumérica estricta en referencias bancarias antes de guardar en `IMPOSTER_KV` o enviar embeds a Discord.
 
 ---
 
-## 🏗️ Blindaje 10: Secretos Exclusivamente Server-Only (`security.server.ts`)
+## 🏗️ Blindaje 9: Secretos Exclusivamente Server-Only (`security.server.ts`)
 
 ### **Amenaza mitigada**
 
@@ -130,7 +124,7 @@ Hasta `v2.0.2`, las sales (`CODE_SALT`, `VERIFY_SALT`), los sellos de firma (`PU
 
 ---
 
-## 🎟️ Blindaje 11: Canje Unificado y Endpoints Administrativos con Token CEO
+## 🎟️ Blindaje 10: Canje Unificado y Endpoints Administrativos con Token CEO
 
 ### **Amenaza mitigada**
 
@@ -145,7 +139,7 @@ Endpoints públicos sin autorización permitían borrar cupones usados, redirigi
 
 ---
 
-## 🎮 Blindaje 12: Salas Online con Filtrado por Rol y PRO Validado
+## 🎮 Blindaje 11: Salas Online con Filtrado por Rol y PRO Validado
 
 ### **Amenaza mitigada**
 
@@ -159,7 +153,7 @@ Cualquiera con el código de 4 letras de una sala podía sondear el estado y rec
 
 ---
 
-## 🚨 Blindaje 13: Expiración Real de los Pases de Pago
+## 🚨 Blindaje 12: Expiración Real de los Pases de Pago
 
 ### **Amenaza mitigada**
 

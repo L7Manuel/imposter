@@ -18,7 +18,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 | **Minijuego de Última Oportunidad (5 Palabras en Botones)**               |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **3 Categorías Esenciales (150 palabras)**                                |  🟢 **Normal (Gratis)**  |    ✅ **Activo**     |
 | **Categoría Criollo VE (50 palabras venezolanas)**                        |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
-| **8 Categorías Premium & Fiesta +18 (+410 palabras)**                     |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
+| **8 Categorías Premium PRO (+350 palabras)**                              |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Generador de Lotes de Cupones VIP desde /ceo (48h a 7 días)**           |     🛡️ **Admin CEO**     |    ✅ **Activo**     |
 | **Rol Especial: El Bufón**                                                |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
 | **Eventos Relámpago de Ronda y Ruleta de Retos**                          |    👑 **PRO (Pago)**     |    ✅ **Activo**     |
@@ -44,7 +44,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 1. **Tarjeta Roja Garantizada + Pista Camaleón**: El impostor siempre identifica claramente su rol con la tarjeta roja y, si la Pista Camaleón está activa, recibe una palabra señuelo para camuflarse en el debate.
 2. **Minijuego de 5 Opciones para el Impostor Descubierto**: Cuando el grupo atrapa al impostor, este puede robar la victoria eligiendo la palabra secreta correcta entre 5 opciones táctiles de la misma categoría.
 3. **Salas Online Multijugador (`OnlineRoomModal.tsx` & `room-server.ts`)**: Permite jugar a distancia sincronizando fases, cartas individuales y votaciones en tiempo real.
-4. **Ruleta de Retos de Fiesta**: Penitencias familiares en modo normal y retos picantes en modo PRO al finalizar cada partida.
+4. **Ruleta de Retos de Fiesta**: Penitencias familiares al finalizar cada partida, disponibles también en modo PRO.
 
 ### ✅ Bloque B: Monetización sin Fricción y Bóveda Permanente
 
@@ -63,7 +63,7 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 ### ✅ Bloque D: Rendimiento de Arranque y PWA (`v2.0.3`)
 
 11. **Cabecera en Dos Filas**: El título y el subtítulo quedan arriba y el dock (corona, QR, volumen, ajustes y marcador) pasa a una fila propia a ancho completo, eliminando el recorte horizontal en pantallas de 360 px.
-12. **Code-Splitting de Modales**: Las 7 ventanas (`Paywall`, `OnlineRoom`, `Settings`, `InstallPwa`, `AdultPin`, `Share` y `FounderPasses`) usan `React.lazy` + `Suspense`; el chunk de rutas baja de ~192 KB a ~103 KB.
+12. **Code-Splitting de Modales**: Las 6 ventanas (`Paywall`, `OnlineRoom`, `Settings`, `InstallPwa`, `Share` y `FounderPasses`) usan `React.lazy` + `Suspense`; el chunk de rutas baja de ~192 KB a ~103 KB.
 13. **Cronómetro Aislado en `PhaseDiscuss`**: El reloj del debate ya no provoca re-renders del orquestador principal cada segundo.
 14. **Animaciones Compuestas**: El láser del escáner usa `transform: translate3d` con `will-change`; `transition-all` se reemplazó por `transition` y el `backdrop-blur` quedó acotado a `sm:` y overlays críticos.
 15. **Fuentes Autoalojadas y Preload**: Bungee y Space Grotesk servidas desde `public/fonts` (4 woff2 con `unicode-range`), cero peticiones a Google Fonts.
@@ -109,6 +109,10 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 40. **Cupones Dinámicos y de Fábrica**: Generador de lotes personalizados (`VIP-XXXX-NN`), recarga de las 10 ranuras de fábrica, liberación de cupones consumidos y exportación CSV.
 41. **Telemetría y Auditoría Unificada**: Registro persistente en Cloudflare KV de todas las acciones sensibles del CEO (cobros, fundadores, cupones, llave maestra y métricas), con visor temporal y filtros por categoría.
 42. **Seguridad y Bóveda Criptográfica**: Generador y rotación en caliente de la Llave Maestra con SHA-256, desconexión instantánea de sesiones antiguas, respaldo automático en Discord y doble confirmación protegida.
+
+### ✅ Bloque J: Simplificación del Catálogo (2026-12-09)
+
+43. **Retiro total de la categoría Fiesta +18**: se eliminaron la categoría, sus 60 palabras, el modal de PIN parental, el control en Configuración, la tarjeta del mazo y los campos de telemetría asociados. El catálogo queda en **11 categorías oficiales (~550 palabras)**, enfocado en juego de fiesta para todos los públicos.
 
 ---
 
