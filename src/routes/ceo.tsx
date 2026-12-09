@@ -520,11 +520,11 @@ export function CeoPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl p-4 sm:p-6 select-none">
-      <header className="mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <header className="mb-5 flex flex-col gap-3 rounded-2xl border border-white/20 bg-amber-400/10 p-4 shadow-xl backdrop-blur sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Link
             to="/"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20 hover:text-white"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-900/30 bg-amber-400 text-slate-950 transition hover:bg-amber-300"
             title="Volver al juego"
           >
             <ArrowLeft size={16} />
@@ -536,7 +536,7 @@ export function CeoPage() {
                 CENTRO DE MANDO EJECUTIVO
               </h1>
             </div>
-            <p className="text-[11px] leading-snug text-white sm:text-xs">
+            <p className="text-[11px] leading-snug text-slate-200 sm:text-xs">
               Operaciones, finanzas, bóveda y telemetría de Imposter
             </p>
           </div>
@@ -545,7 +545,7 @@ export function CeoPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="min-h-9 rounded-xl border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25"
+            className="min-h-9 rounded-xl border border-amber-400/40 bg-amber-400/20 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/30"
           >
             Ir a Jugar
           </Link>
@@ -567,8 +567,8 @@ export function CeoPage() {
                 className={cn(
                   "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer lg:w-full lg:py-3",
                   isActive
-                    ? "border border-amber-400/60 bg-amber-500/30 text-amber-200 shadow-lg"
-                    : "border border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
+                    ? "border border-amber-400/70 bg-amber-400 text-slate-950 font-bold shadow-lg"
+                    : "border border-white/20 bg-slate-900/90 text-amber-100 hover:border-amber-400/40 hover:bg-slate-900 hover:text-amber-300",
                 )}
               >
                 <span className="flex items-center gap-2.5">
