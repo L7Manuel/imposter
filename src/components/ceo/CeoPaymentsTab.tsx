@@ -305,7 +305,7 @@ export function CeoPaymentsTab({
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:gap-3 lg:grid-cols-4">
         <CeoKpi
           label="Ingresos aprobados"
           value={formatUsd(approvedUsd)}
@@ -413,7 +413,7 @@ export function CeoPaymentsTab({
                     <span className="font-display text-base text-slate-950">
                       {payment.customerName}
                     </span>
-                    <span className="font-mono text-xs font-bold text-amber-400">
+                    <span className="font-mono text-xs font-bold text-amber-700">
                       {formatUsd(getPaymentAmountUsd(payment))}
                     </span>
                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] uppercase text-slate-700">
@@ -455,8 +455,8 @@ export function CeoPaymentsTab({
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         payment.status === "approved"
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                          : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                          : "border-rose-500/30 bg-rose-500/10 text-rose-700"
                       }`}
                     >
                       {paymentStatusLabel(payment.status)}
@@ -476,11 +476,11 @@ export function CeoPaymentsTab({
         subtitle="Datos que los clientes ven en el paywall. Valida antes de guardar."
         action={
           isDirty ? (
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
               Cambios sin guardar
             </span>
           ) : (
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
               Sincronizado
             </span>
           )
@@ -489,7 +489,7 @@ export function CeoPaymentsTab({
         <div className="space-y-5">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+              <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                 VES
               </span>
               <h4 className="font-display text-sm text-slate-950">PAGO MÓVIL (BOLÍVARES)</h4>
@@ -507,7 +507,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: Banesco (0134)"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -522,7 +522,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: 0414-1234567"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -537,7 +537,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: V-12345678"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -552,11 +552,11 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: Manuel Sanchez"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
               <label className="block sm:col-span-2">
-                <span className="mb-1 block text-xs font-bold text-amber-300">
+                <span className="mb-1 block text-xs font-bold text-amber-800">
                   Tasa de Cambio (Bs por cada $1 USD)
                 </span>
                 <input
@@ -573,7 +573,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: 901.61"
-                  className="w-full rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 font-mono text-sm font-bold text-amber-300 focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 font-mono text-sm font-bold text-amber-800 focus:border-amber-400 focus:outline-none"
                 />
               </label>
             </div>
@@ -582,10 +582,10 @@ export function CeoPaymentsTab({
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
               <div className="flex items-center gap-2">
-                <Coins size={15} className="text-amber-400" />
+                <Coins size={15} className="text-amber-700" />
                 <h4 className="font-display text-sm text-slate-950">BINANCE PAY</h4>
               </div>
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400">
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                 0% Comisión
               </span>
             </div>
@@ -602,7 +602,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: 123456789"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -617,7 +617,7 @@ export function CeoPaymentsTab({
                     })
                   }
                   placeholder="ej: ManuGamer"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
                 />
               </label>
             </div>
@@ -625,7 +625,7 @@ export function CeoPaymentsTab({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-              <CreditCard size={15} className="text-blue-400" />
+              <CreditCard size={15} className="text-blue-700" />
               <h4 className="font-display text-sm text-slate-950">
                 PASARELA INTERNACIONAL (TARJETAS)
               </h4>
@@ -639,13 +639,13 @@ export function CeoPaymentsTab({
                   updateConfig({ ...paymentConfig, internationalLink: event.target.value })
                 }
                 placeholder="https://whop.com/imposter"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-950 focus:border-amber-500 focus:outline-none"
               />
             </label>
           </div>
 
-          <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.03] p-4">
-            <h4 className="mb-3 flex items-center gap-1.5 font-display text-sm text-amber-300">
+          <div className="rounded-xl border border-amber-400/30 bg-amber-50/60 p-4">
+            <h4 className="mb-3 flex items-center gap-1.5 font-display text-sm text-amber-800">
               <DollarSign size={15} /> CONVERSIÓN EN VIVO PARA EL PAYWALL
             </h4>
             <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
@@ -657,13 +657,13 @@ export function CeoPaymentsTab({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="on-dark rounded-xl border border-slate-300 bg-black/75 p-3"
+                  className="rounded-xl border border-slate-300 bg-amber-50 p-3"
                 >
-                  <span className="block text-[11px] text-white/70">{item.label}</span>
-                  <span className="mt-0.5 block font-bold text-white">
+                  <span className="block text-[11px] text-slate-700">{item.label}</span>
+                  <span className="mt-0.5 block font-bold text-slate-950">
                     ${item.usd.toFixed(2)} USD
                   </span>
-                  <span className="mt-1.5 block font-mono text-sm font-bold text-amber-300">
+                  <span className="mt-1.5 block font-mono text-sm font-bold text-amber-800">
                     {formatBs(item.usd * tasa)}
                   </span>
                 </div>
@@ -673,10 +673,10 @@ export function CeoPaymentsTab({
 
           {configErrors.length > 0 ? (
             <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-700">
                 <AlertTriangle size={14} /> Corrige antes de guardar:
               </p>
-              <ul className="mt-1 list-inside list-disc text-[11px] text-rose-300/90">
+              <ul className="mt-1 list-inside list-disc text-[11px] text-rose-700">
                 {configErrors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
@@ -706,8 +706,8 @@ export function CeoPaymentsTab({
                 </CeoButton>
               ) : null}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400/90">
-              <Bell size={12} className="text-emerald-400" />
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+              <Bell size={12} className="text-emerald-700" />
               <span>Puente interno con Discord activo</span>
             </div>
           </div>
@@ -761,10 +761,10 @@ export function CeoPaymentsTab({
               key={category}
               className={`mt-2 text-[11px] font-medium ${
                 result.state === "error"
-                  ? "text-rose-300"
+                  ? "text-rose-700"
                   : result.routedCorrectly
-                    ? "text-emerald-300"
-                    : "text-amber-300"
+                    ? "text-emerald-700"
+                    : "text-amber-800"
               }`}
             >
               {category === "pagos"

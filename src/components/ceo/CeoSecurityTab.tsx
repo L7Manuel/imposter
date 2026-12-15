@@ -103,8 +103,8 @@ export function CeoSecurityTab({
         <div className="rounded-2xl bg-white shadow-sm border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
           <span className="block text-xs text-slate-700">{STAT_CARDS[0]!.label} de bóveda</span>
           <div className="mt-2 flex items-center gap-2">
-            <ShieldCheck size={20} className="text-emerald-400" />
-            <span className="font-display text-xl tracking-wide text-emerald-400">
+            <ShieldCheck size={20} className="text-emerald-700" />
+            <span className="font-display text-xl tracking-wide text-emerald-700">
               BLINDAJE ACTIVO
             </span>
           </div>
@@ -115,7 +115,7 @@ export function CeoSecurityTab({
 
         <div className="rounded-2xl bg-white shadow-sm border border-amber-400/30 bg-amber-500/[0.05] p-4">
           <span className="block text-xs text-slate-700">Llave maestra en vigor</span>
-          <span className="mt-2 block break-all font-mono text-lg font-bold text-amber-300">
+          <span className="mt-2 block break-all font-mono text-lg font-bold text-amber-800">
             {maskedKeyPreview}
           </span>
           <span className="mt-1 block text-[11px] text-slate-700">
@@ -125,7 +125,7 @@ export function CeoSecurityTab({
 
         <div className="rounded-2xl bg-white shadow-sm border border-sky-400/25 bg-sky-500/[0.05] p-4">
           <span className="block text-xs text-slate-700">Bóveda de cupones VIP</span>
-          <span className="mt-2 block font-display text-xl text-sky-300">
+          <span className="mt-2 block font-display text-xl text-sky-700">
             {decryptedCodes.length} / 10 descifrados
           </span>
           <span className="mt-1 block text-[11px] text-slate-700">
@@ -139,11 +139,11 @@ export function CeoSecurityTab({
       <div className="rounded-3xl bg-white shadow-sm border-2 border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-background to-emerald-500/5 p-6 shadow-2xl">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/20 text-amber-300 shadow-lg">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/20 text-amber-800 shadow-lg">
               <KeyRound size={24} />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-amber-800">
                 Rotación criptográfica SHA-256 en caliente
               </span>
               <h3 className="font-display text-2xl tracking-wide text-slate-950">
@@ -188,7 +188,7 @@ export function CeoSecurityTab({
               }}
               placeholder="CEO-XXXX-YYYY"
               maxLength={32}
-              className="min-w-0 flex-1 rounded-xl border-2 border-slate-900 bg-white px-3 py-3 text-center font-mono text-lg font-extrabold tracking-[0.14em] text-slate-950 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-300/40 sm:px-4 sm:text-xl"
+              className="min-w-0 flex-1 rounded-xl border-2 border-slate-900 bg-white px-3 py-3 text-center font-mono text-lg font-extrabold tracking-[0.14em] text-slate-950 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40 sm:px-4 sm:text-xl"
             />
             <CeoButton
               variant={

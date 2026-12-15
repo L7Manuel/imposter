@@ -253,7 +253,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:gap-3 lg:grid-cols-4">
         <CeoKpi
           label="Cupones dinámicos"
           value={customCoupons.length}
@@ -296,11 +296,11 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
           <select
             value={batchQuantity}
             onChange={(event) => setBatchQuantity(Number(event.target.value))}
-            className="cursor-pointer rounded-xl border border-slate-300 bg-white/10 px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-primary"
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-amber-500"
             title="Cantidad de cupones"
           >
             {[5, 10, 15, 20].map((quantity) => (
-              <option key={quantity} value={quantity} className="bg-slate-900">
+              <option key={quantity} value={quantity}>
                 {quantity} cupones
               </option>
             ))}
@@ -308,7 +308,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
           <select
             value={batchDuration}
             onChange={(event) => setBatchDuration(Number(event.target.value))}
-            className="cursor-pointer rounded-xl border border-slate-300 bg-white/10 px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-primary"
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-950 outline-none focus:border-amber-500"
             title="Duración de cada cupón"
           >
             {[
@@ -317,7 +317,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
               { value: 72, label: "72 horas" },
               { value: 168, label: "7 días" },
             ].map((option) => (
-              <option key={option.value} value={option.value} className="bg-slate-900">
+              <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
@@ -333,8 +333,8 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
         </div>
 
         {lastGenerated.length > 0 ? (
-          <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 p-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-primary">
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-800">
               Cupones recién generados (cópialos ya)
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -343,11 +343,11 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                   key={code}
                   type="button"
                   onClick={() => copyToClipboard(code, `new-${code}`)}
-                  className="cursor-pointer rounded-lg border border-primary/30 bg-black/40 px-2 py-1 font-mono text-[11px] font-bold text-slate-950 transition hover:border-primary"
+                  className="cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 font-mono text-[11px] font-bold text-slate-950 transition hover:border-amber-500"
                   title="Copiar"
                 >
                   {copiedKey === `new-${code}` ? (
-                    <Check size={11} className="inline text-emerald-400" />
+                    <Check size={11} className="inline text-emerald-700" />
                   ) : (
                     code
                   )}
@@ -452,7 +452,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     <span className="ml-2 text-[10px] text-slate-700">{coupon.durationHours}h</span>
                     <span
                       className={`ml-2 text-[10px] font-bold ${
-                        isUsed ? "text-rose-400" : "text-emerald-400"
+                        isUsed ? "text-rose-700" : "text-emerald-700"
                       }`}
                     >
                       {isUsed ? "Consumido" : "Disponible"}
@@ -477,7 +477,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                       href={buildTesterWhatsAppUrl(coupon.code, coupon.label, coupon.durationHours)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-400 transition hover:bg-emerald-500/20"
+                      className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-700 transition hover:bg-emerald-500/20"
                       title="Enviar por WhatsApp"
                     >
                       <MessageCircle size={13} />
@@ -541,7 +541,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                         value={editingNameInput}
                         onChange={(event) => setEditingNameInput(event.target.value)}
                         placeholder="Nombre..."
-                        className="w-28 rounded-lg border border-slate-300 bg-white/10 px-2 py-0.5 text-xs text-slate-950 focus:border-primary focus:outline-none"
+                        className="w-28 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-950 focus:border-amber-500 focus:outline-none"
                         autoFocus
                         onKeyDown={(event) => {
                           if (event.key === "Enter") handleSaveTesterName(num);
@@ -579,7 +579,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                   <div className="mt-1 flex items-center gap-2">
                     <span
                       className={`inline-block text-[10px] font-semibold ${
-                        isUsed ? "text-rose-400" : "text-emerald-400"
+                        isUsed ? "text-rose-700" : "text-emerald-700"
                       }`}
                     >
                       {isUsed ? "Consumido" : "Disponible"}
@@ -590,7 +590,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                       disabled={actionLoading !== null || !hash}
                       className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
                         isUsed
-                          ? "border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                          ? "border-amber-500/40 bg-amber-500/20 text-amber-800 hover:bg-amber-500/30"
                           : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                       }`}
                       title="Liberar / Recargar este cupón para nuevo uso"
@@ -605,7 +605,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     href={buildTesterWhatsAppUrl(code, assignedName)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-400 transition hover:bg-emerald-500/20"
+                    className="flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-emerald-700 transition hover:bg-emerald-500/20"
                     title="Enviar cupón por WhatsApp"
                   >
                     <MessageCircle size={14} />
@@ -619,7 +619,7 @@ Al tocar el enlace, se abrirá el juego y tu pase VIP de ${hours} horas quedará
                     title="Copiar código"
                   >
                     {copiedKey === `tester-${num}` ? (
-                      <Check size={14} className="text-emerald-400" />
+                      <Check size={14} className="text-emerald-700" />
                     ) : (
                       <Copy size={14} />
                     )}

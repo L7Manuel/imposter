@@ -77,7 +77,7 @@ function TrendBars({ metrics }: { metrics: GlobalMetrics }) {
   return (
     <div>
       <div className="overflow-x-auto pb-1">
-        <div className="flex h-28 min-w-[320px] items-end justify-between gap-1.5 sm:gap-2">
+        <div className="flex h-28 min-w-[260px] items-end justify-between gap-1.5 sm:min-w-[320px] sm:gap-2">
           {daily.map((day) => (
             <div key={day.date} className="flex min-w-0 flex-1 flex-col items-center gap-1">
               <div className="flex h-20 w-full items-end justify-center gap-0.5">
@@ -226,7 +226,7 @@ export function CeoOverviewTab({
             Estado del negocio, cobros y actividad del panel en una sola vista.
           </p>
         </div>
-        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <span className="min-w-0 text-[10px] leading-snug text-slate-700 sm:text-[11px]">
             Datos:{" "}
             <span className="break-all font-mono font-semibold text-slate-950">
@@ -263,7 +263,7 @@ export function CeoOverviewTab({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
         <CeoKpi
           label="Ingresos aprobados"
           value={formatUsd(revenueApproved)}
@@ -333,7 +333,7 @@ export function CeoOverviewTab({
           >
             {alerts.length === 0 ? (
               <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-6 text-center">
-                <CheckCircle2 size={22} className="mx-auto mb-2 text-emerald-400" />
+                <CheckCircle2 size={22} className="mx-auto mb-2 text-emerald-700" />
                 <p className="text-sm font-semibold text-slate-950">Todo al día</p>
                 <p className="text-xs font-medium text-slate-700">
                   No hay cobros, fundadores ni cupones esperando acción.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -55,18 +55,18 @@ const ACTION_COPY: Record<
   activate: {
     title: "Confirmar Pase Fundador",
     description:
-      "Se marcará como canjeado manualmente. Úsalo solo si verificaste el pago por fuera del panel.",
+      "Se marcarÃ¡ como canjeado manualmente. Ãšsalo solo si verificaste el pago por fuera del panel.",
     confirm: "Confirmar fundador",
   },
   reset: {
     title: "Liberar Pase Fundador",
-    description: "El código volverá a quedar disponible para que el cliente lo canjee de nuevo.",
-    confirm: "Liberar código",
+    description: "El cÃ³digo volverÃ¡ a quedar disponible para que el cliente lo canjee de nuevo.",
+    confirm: "Liberar cÃ³digo",
   },
   delete: {
     title: "Eliminar Fundador",
     description:
-      "Se borrará el registro y sus 5 pases de invitación. Esta acción no se puede deshacer.",
+      "Se borrarÃ¡ el registro y sus 5 pases de invitaciÃ³n. Esta acciÃ³n no se puede deshacer.",
     confirm: "Eliminar definitivamente",
     requireText: "ELIMINAR",
   },
@@ -74,26 +74,26 @@ const ACTION_COPY: Record<
 
 function buildFounderWhatsAppUrl(code: string, name: string): string {
   const directUrl = `https://imposter.manu-07games.workers.dev/?code=${code}`;
-  const text = `¡Hola ${name || ""}! Aquí tienes tu Pase Fundador Vitalicio oficial para Imposter.
+  const text = `Â¡Hola ${name || ""}! AquÃ­ tienes tu Pase Fundador Vitalicio oficial para Imposter.
 
-Código Exclusivo: ${code}
-Actívalo en 1 toque aquí: ${directUrl}
+CÃ³digo Exclusivo: ${code}
+ActÃ­valo en 1 toque aquÃ­: ${directUrl}
 
-Al abrir el enlace y pulsar "Activar", tendrás acceso ilimitado permanente en tu teléfono y 5 Pases Fiesta de 24h para regalar a tus amigos.
+Al abrir el enlace y pulsar "Activar", tendrÃ¡s acceso ilimitado permanente en tu telÃ©fono y 5 Pases Fiesta de 24h para regalar a tus amigos.
 
-Únete a nuestro canal VIP en Discord:
+Ãšnete a nuestro canal VIP en Discord:
 https://discord.gg/9W92kXn4kS`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 function buildGuestPassWhatsAppUrl(passCode: string, founderName: string): string {
   const directUrl = `https://imposter.manu-07games.workers.dev/?code=${passCode}`;
-  const text = `¡Hola! ${founderName || "Un Miembro Fundador"} te acaba de regalar un Pase Fiesta Oficial de 24 Horas para Imposter.
+  const text = `Â¡Hola! ${founderName || "Un Miembro Fundador"} te acaba de regalar un Pase Fiesta Oficial de 24 Horas para Imposter.
 
-Código de Fiesta: ${passCode}
-Actívalo en 1 toque aquí: ${directUrl}
+CÃ³digo de Fiesta: ${passCode}
+ActÃ­valo en 1 toque aquÃ­: ${directUrl}
 
-¡Todo desbloqueado para la fiesta de hoy!`;
+Â¡Todo desbloqueado para la fiesta de hoy!`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
@@ -147,7 +147,7 @@ export function CeoFoundersTab({
 
   const handleIssueFounder = async () => {
     if (!token) {
-      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      setFeedback({ type: "error", text: "SesiÃ³n CEO no vÃ¡lida. Vuelve a iniciar sesiÃ³n." });
       return;
     }
     setIsIssuing(true);
@@ -163,7 +163,7 @@ export function CeoFoundersTab({
         setFounders((prev) => [...prev, res.founder!]);
         setFeedback({
           type: "success",
-          text: `Pase Fundador #${res.founder.number} emitido. Código listo para enviar.`,
+          text: `Pase Fundador #${res.founder.number} emitido. CÃ³digo listo para enviar.`,
         });
         onChanged?.();
       } else {
@@ -181,7 +181,7 @@ export function CeoFoundersTab({
     action: PendingFounderAction,
   ): Promise<void> => {
     if (!token) {
-      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      setFeedback({ type: "error", text: "SesiÃ³n CEO no vÃ¡lida. Vuelve a iniciar sesiÃ³n." });
       return;
     }
     setActionLoading(`${action}-${founder.number}`);
@@ -237,18 +237,18 @@ export function CeoFoundersTab({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl bg-white shadow-sm border border-slate-200 p-4">
           <span className="text-xs text-slate-700">Pases Fundador Emitidos</span>
-          <span className="mt-2 block font-display text-3xl text-amber-400">{totalFounders}</span>
+          <span className="mt-2 block font-display text-3xl text-amber-700">{totalFounders}</span>
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-slate-200 p-4">
           <span className="text-xs text-slate-700">Fundadores Activos</span>
-          <span className="mt-2 block font-display text-3xl text-emerald-400">
+          <span className="mt-2 block font-display text-3xl text-emerald-700">
             {activeFounders}
           </span>
           <span className="text-[11px] text-slate-700">{pendingFounders} sin canjear</span>
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-slate-200 p-4">
-          <span className="text-xs text-slate-700">Pases de Invitación Usados</span>
-          <span className="mt-2 block font-display text-3xl text-blue-400">
+          <span className="text-xs text-slate-700">Pases de InvitaciÃ³n Usados</span>
+          <span className="mt-2 block font-display text-3xl text-blue-700">
             {totalGuestPassesUsed} / {totalFounders * 5}
           </span>
         </div>
@@ -260,12 +260,12 @@ export function CeoFoundersTab({
         icon={<UserPlus size={16} />}
         tone="amber"
         title="EMITIR NUEVO PASE FUNDADOR"
-        subtitle="Genera un código vitalicio y sus 5 pases de invitación para enviarlo por WhatsApp."
+        subtitle="Genera un cÃ³digo vitalicio y sus 5 pases de invitaciÃ³n para enviarlo por WhatsApp."
       >
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <input
             type="text"
-            placeholder="Nombre del Fundador (ej: Carlos Gómez)"
+            placeholder="Nombre del Fundador (ej: Carlos GÃ³mez)"
             value={newFounderName}
             onChange={(event) => setNewFounderName(event.target.value)}
             className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 placeholder:text-slate-700/60 focus:border-amber-400 focus:outline-none"
@@ -284,7 +284,7 @@ export function CeoFoundersTab({
         {issuedFounder ? (
           <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-300">
+              <span className="text-xs font-semibold text-amber-800">
                 Pase #{issuedFounder.number} emitido para {issuedFounder.name}
               </span>
               <div className="flex items-center gap-2">
@@ -293,7 +293,7 @@ export function CeoFoundersTab({
                   size="sm"
                   icon={
                     copiedKey === `issued-${issuedFounder.number}` ? (
-                      <Check size={12} className="text-emerald-400" />
+                      <Check size={12} className="text-emerald-700" />
                     ) : (
                       <Copy size={12} />
                     )
@@ -314,7 +314,7 @@ export function CeoFoundersTab({
                 </a>
               </div>
             </div>
-            <p className="rounded-lg border border-amber-500/20 bg-black/40 py-2 text-center font-mono text-xl font-bold tracking-wider text-amber-400">
+            <p className="rounded-lg border border-amber-500/20 bg-amber-50 py-2 text-center font-mono text-xl font-bold tracking-wider text-amber-700">
               {issuedFounder.code}
             </p>
           </div>
@@ -352,7 +352,7 @@ export function CeoFoundersTab({
           <CeoSearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Buscar por nombre, código o número…"
+            placeholder="Buscar por nombre, cÃ³digo o nÃºmeroâ€¦"
           />
           <div className="flex flex-wrap gap-1.5">
             <CeoFilterChip
@@ -388,11 +388,11 @@ export function CeoFoundersTab({
         ) : filteredFounders.length === 0 ? (
           <CeoEmptyState
             icon={<Search size={22} />}
-            title={founders.length === 0 ? "Aún no hay fundadores" : "Sin resultados"}
+            title={founders.length === 0 ? "AÃºn no hay fundadores" : "Sin resultados"}
             text={
               founders.length === 0
                 ? "Emite el primer Pase Fundador con el formulario de arriba."
-                : "Prueba con otro nombre, código o filtro."
+                : "Prueba con otro nombre, cÃ³digo o filtro."
             }
           />
         ) : (
@@ -410,16 +410,16 @@ export function CeoFoundersTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 font-display text-lg text-amber-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 font-display text-lg text-amber-700">
                         #{founder.number}
                       </div>
                       <div>
                         <h4 className="font-display text-base text-slate-950">{founder.name}</h4>
-                        <p className="font-mono text-xs text-amber-400">{founder.code}</p>
+                        <p className="font-mono text-xs text-amber-700">{founder.code}</p>
                         <p className="text-[10px] text-slate-700">
                           Emitido{" "}
-                          {formatDateShort(new Date(founder.issuedAt).toISOString().slice(0, 10))} ·{" "}
-                          {timeAgo(founder.issuedAt)}
+                          {formatDateShort(new Date(founder.issuedAt).toISOString().slice(0, 10))}{" "}
+                          Â· {timeAgo(founder.issuedAt)}
                         </p>
                       </div>
                     </div>
@@ -456,11 +456,11 @@ export function CeoFoundersTab({
                       </span>
 
                       <CeoIconButton
-                        label="Copiar código"
+                        label="Copiar cÃ³digo"
                         onClick={() => copyToClipboard(founder.code, `fndr-${founder.number}`)}
                       >
                         {copiedKey === `fndr-${founder.number}` ? (
-                          <Check size={14} className="text-emerald-400" />
+                          <Check size={14} className="text-emerald-700" />
                         ) : (
                           <Copy size={14} />
                         )}
@@ -472,7 +472,7 @@ export function CeoFoundersTab({
                         rel="noopener noreferrer"
                         title="Enviar por WhatsApp"
                         aria-label="Enviar por WhatsApp"
-                        className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-400 transition hover:bg-emerald-600/30"
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-700 transition hover:bg-emerald-600/30"
                       >
                         <Send size={14} />
                       </a>
@@ -497,13 +497,13 @@ export function CeoFoundersTab({
                   {isExpanded ? (
                     <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3">
                       <span className="text-[11px] font-semibold text-slate-700">
-                        5 pases de invitación de 24h de {founder.name}:
+                        5 pases de invitaciÃ³n de 24h de {founder.name}:
                       </span>
                       <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {founder.guestPasses.map((pass) => (
                           <div
                             key={pass.passIndex}
-                            className="flex items-center justify-between rounded-lg border border-slate-200 bg-black/30 p-2.5 text-xs"
+                            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
                           >
                             <div>
                               <div className="flex items-center gap-1.5">
@@ -517,8 +517,8 @@ export function CeoFoundersTab({
                               <span
                                 className={`mt-0.5 block text-[10px] font-medium ${
                                   pass.redeemedAt !== null
-                                    ? "text-emerald-400"
-                                    : "text-amber-400/80"
+                                    ? "text-emerald-700"
+                                    : "text-amber-700/80"
                                 }`}
                               >
                                 {pass.redeemedAt !== null
@@ -537,7 +537,7 @@ export function CeoFoundersTab({
                                 }
                               >
                                 {copiedKey === `pass-${founder.number}-${pass.passIndex}` ? (
-                                  <Check size={12} className="text-emerald-400" />
+                                  <Check size={12} className="text-emerald-700" />
                                 ) : (
                                   <Copy size={12} />
                                 )}
@@ -548,7 +548,7 @@ export function CeoFoundersTab({
                                 rel="noopener noreferrer"
                                 title="Enviar pase por WhatsApp"
                                 aria-label="Enviar pase por WhatsApp"
-                                className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-400 transition hover:bg-emerald-600/30"
+                                className="rounded-lg border border-emerald-500/30 bg-emerald-600/20 p-1.5 text-emerald-700 transition hover:bg-emerald-600/30"
                               >
                                 <Send size={12} />
                               </a>
@@ -574,7 +574,7 @@ export function CeoFoundersTab({
               {ACTION_COPY[pendingAction.action].description}
               <br />
               <strong className="text-slate-950">
-                Fundador #{pendingAction.founder.number} · {pendingAction.founder.name}
+                Fundador #{pendingAction.founder.number} Â· {pendingAction.founder.name}
               </strong>
             </span>
           ) : null

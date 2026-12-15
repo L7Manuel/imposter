@@ -75,6 +75,17 @@ export function CeoPage() {
   });
   const [activeTab, setActiveTab] = useState<CeoTabId>("resumen");
 
+  // Forzar tema claro a nivel <html> para que las variables CSS y el fondo del body
+  // se apliquen correctamente (el CEO es light-only).
+  useEffect(() => {
+    const prev = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", "light");
+    return () => {
+      if (prev) document.documentElement.setAttribute("data-theme", prev);
+      else document.documentElement.removeAttribute("data-theme");
+    };
+  }, []);
+
   const [loginInput, setLoginInput] = useState("");
   const [loginError, setLoginError] = useState("");
 
@@ -483,7 +494,7 @@ export function CeoPage() {
               placeholder="Clave Maestra CEO..."
               value={loginInput}
               onChange={(event) => setLoginInput(event.target.value)}
-              className="w-full rounded-xl border-2 border-slate-900 bg-white px-3.5 py-3 text-center text-sm text-slate-950 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-300/40"
+              className="w-full rounded-xl border-2 border-slate-900 bg-white px-3.5 py-3 text-center text-sm text-slate-950 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
             />
             {loginError ? <p className="text-xs text-destructive">{loginError}</p> : null}
             <button
@@ -519,182 +530,183 @@ export function CeoPage() {
   ];
 
   return (
-    <main
-      data-theme="light"
-      className="mx-auto min-h-screen w-full max-w-7xl p-4 sm:p-6 select-none"
-    >
-      <header className="mb-5 flex flex-col gap-3 rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-xl sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <Link
-            to="/"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-slate-900 bg-slate-900 text-white transition hover:bg-slate-800"
-            title="Volver al juego"
-          >
-            <ArrowLeft size={16} />
-          </Link>
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <Crown size={18} className="shrink-0 text-amber-600 sm:size-5" />
-              <h1 className="break-words font-display text-base leading-tight tracking-wide text-slate-950 sm:text-2xl sm:tracking-wider">
-                CENTRO DE MANDO EJECUTIVO
-              </h1>
+    <main data-theme="light" className="min-h-screen w-full bg-slate-100 p-4 sm:p-6 select-none">
+      <div className="mx-auto w-full max-w-7xl">
+        <header className="mb-5 flex flex-col gap-3 rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-xl sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <Link
+              to="/"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-slate-900 bg-slate-900 text-white transition hover:bg-slate-800"
+              title="Volver al juego"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <Crown size={18} className="shrink-0 text-amber-600 sm:size-5" />
+                <h1 className="break-words font-display text-base leading-tight tracking-wide text-slate-950 sm:text-2xl sm:tracking-wider">
+                  CENTRO DE MANDO EJECUTIVO
+                </h1>
+              </div>
+              <p className="text-[11px] leading-snug text-slate-700 sm:text-xs">
+                Operaciones, finanzas, bóveda y telemetría de Imposter
+              </p>
             </div>
-            <p className="text-[11px] leading-snug text-slate-700 sm:text-xs">
-              Operaciones, finanzas, bóveda y telemetría de Imposter
-            </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            className="min-h-9 rounded-xl border-2 border-slate-900 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-200"
-          >
-            Ir a Jugar
-          </Link>
-          <CeoButton variant="danger" size="sm" onClick={handleLogout}>
-            Salir Modo CEO
-          </CeoButton>
-        </div>
-      </header>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="min-h-9 rounded-xl border-2 border-slate-900 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-200"
+            >
+              Ir a Jugar
+            </Link>
+            <CeoButton variant="danger" size="sm" onClick={handleLogout}>
+              Salir Modo CEO
+            </CeoButton>
+          </div>
+        </header>
 
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <aside className="-mx-1 flex flex-row gap-1.5 overflow-x-auto px-1 pb-2 smooth-scroll lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={cn(
-                  "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer lg:w-full lg:py-3",
-                  isActive
-                    ? "on-dark border-2 border-slate-900 bg-slate-900 text-amber-300 font-bold shadow-lg"
-                    : "border-2 border-slate-300 bg-white text-slate-900 hover:border-slate-900 hover:bg-slate-50",
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  {item.icon}
-                  <span>{item.label}</span>
-                </span>
-                {typeof item.badge === "number" && item.badge > 0 ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                      isActive ? "bg-amber-400 text-slate-950" : "bg-amber-500/20 text-amber-300",
-                    )}
-                  >
-                    {item.badge}
+        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+          <aside className="-mx-1 flex flex-row gap-1.5 overflow-x-auto px-1 pb-2 smooth-scroll lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={cn(
+                    "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer lg:w-full lg:py-3",
+                    isActive
+                      ? "on-dark border-2 border-slate-900 bg-slate-900 text-amber-100 font-bold shadow-lg"
+                      : "border-2 border-slate-300 bg-white text-slate-900 hover:border-slate-900 hover:bg-slate-50",
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {item.icon}
+                    <span>{item.label}</span>
                   </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </aside>
+                  {typeof item.badge === "number" && item.badge > 0 ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                        isActive
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-amber-100 text-amber-800 border border-amber-300",
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </aside>
 
-        <div className="min-w-0 flex-1">
-          {activeTab === "resumen" && (
-            <CeoOverviewTab
-              metrics={metrics}
-              payments={payments}
-              founders={founders}
-              customCoupons={customCoupons}
-              usedCoupons={usedCoupons}
-              auditLog={auditLog}
-              keyMeta={{ keyVersion, rotatedAt, maskedPreview: maskedKeyPreview }}
-              isLoading={isLoadingFounders || isLoadingPayments || isLoadingMetrics}
-              onRefresh={() => void refreshOverviewData(token, false)}
-              onNavigate={(tab: CeoTabId) => setActiveTab(tab)}
-            />
-          )}
+          <div className="min-w-0 flex-1">
+            {activeTab === "resumen" && (
+              <CeoOverviewTab
+                metrics={metrics}
+                payments={payments}
+                founders={founders}
+                customCoupons={customCoupons}
+                usedCoupons={usedCoupons}
+                auditLog={auditLog}
+                keyMeta={{ keyVersion, rotatedAt, maskedPreview: maskedKeyPreview }}
+                isLoading={isLoadingFounders || isLoadingPayments || isLoadingMetrics}
+                onRefresh={() => void refreshOverviewData(token, false)}
+                onNavigate={(tab: CeoTabId) => setActiveTab(tab)}
+              />
+            )}
 
-          {activeTab === "fundadores" && (
-            <CeoFoundersTab
-              token={token}
-              founders={founders}
-              setFounders={setFounders}
-              isLoadingFounders={isLoadingFounders}
-              fetchFounders={fetchFounders}
-              copiedKey={copiedKey}
-              copyToClipboard={copyToClipboard}
-              onChanged={() => void refreshOverviewData(token, true)}
-            />
-          )}
+            {activeTab === "fundadores" && (
+              <CeoFoundersTab
+                token={token}
+                founders={founders}
+                setFounders={setFounders}
+                isLoadingFounders={isLoadingFounders}
+                fetchFounders={fetchFounders}
+                copiedKey={copiedKey}
+                copyToClipboard={copyToClipboard}
+                onChanged={() => void refreshOverviewData(token, true)}
+              />
+            )}
 
-          {activeTab === "cobros" && (
-            <CeoPaymentsTab
-              token={token}
-              payments={payments}
-              setPayments={setPayments}
-              isLoadingPayments={isLoadingPayments}
-              fetchPayments={fetchPayments}
-              paymentConfig={paymentConfig}
-              setPaymentConfig={setPaymentConfig}
-              onChanged={() => void refreshOverviewData(token, true)}
-            />
-          )}
+            {activeTab === "cobros" && (
+              <CeoPaymentsTab
+                token={token}
+                payments={payments}
+                setPayments={setPayments}
+                isLoadingPayments={isLoadingPayments}
+                fetchPayments={fetchPayments}
+                paymentConfig={paymentConfig}
+                setPaymentConfig={setPaymentConfig}
+                onChanged={() => void refreshOverviewData(token, true)}
+              />
+            )}
 
-          {activeTab === "cupones" && (
-            <CeoTestersTab
-              token={token}
-              decryptedCodes={decryptedCodes}
-              usedCoupons={usedCoupons}
-              couponNames={couponNames}
-              setCouponNames={setCouponNames}
-              fetchTesterStatuses={async () => {
-                await fetchPayments(token, false, true);
-              }}
-              copiedKey={copiedKey}
-              copyToClipboard={copyToClipboard}
-              customCoupons={customCoupons}
-              isLoadingCoupons={isLoadingCoupons}
-              refreshCoupons={refreshCustomCoupons}
-              onChanged={() => void refreshOverviewData(token, true)}
-            />
-          )}
+            {activeTab === "cupones" && (
+              <CeoTestersTab
+                token={token}
+                decryptedCodes={decryptedCodes}
+                usedCoupons={usedCoupons}
+                couponNames={couponNames}
+                setCouponNames={setCouponNames}
+                fetchTesterStatuses={async () => {
+                  await fetchPayments(token, false, true);
+                }}
+                copiedKey={copiedKey}
+                copyToClipboard={copyToClipboard}
+                customCoupons={customCoupons}
+                isLoadingCoupons={isLoadingCoupons}
+                refreshCoupons={refreshCustomCoupons}
+                onChanged={() => void refreshOverviewData(token, true)}
+              />
+            )}
 
-          {activeTab === "metricas" && (
-            <CeoMetricsTab
-              token={token}
-              metrics={metrics}
-              isLoadingMetrics={isLoadingMetrics}
-              fetchMetrics={fetchMetrics}
-            />
-          )}
+            {activeTab === "metricas" && (
+              <CeoMetricsTab
+                token={token}
+                metrics={metrics}
+                isLoadingMetrics={isLoadingMetrics}
+                fetchMetrics={fetchMetrics}
+              />
+            )}
 
-          {activeTab === "seguridad" && (
-            <CeoSecurityTab
-              token={token}
-              keyVersion={keyVersion}
-              maskedKeyPreview={maskedKeyPreview}
-              rotatedAt={rotatedAt}
-              decryptedCodes={decryptedCodes}
-              candidateMasterKey={candidateMasterKey}
-              setCandidateMasterKey={setCandidateMasterKey}
-              hasCopiedCandidate={hasCopiedCandidate}
-              setHasCopiedCandidate={setHasCopiedCandidate}
-              isRotatingKey={isRotatingKey}
-              keyVaultFeedback={keyVaultFeedback}
-              setKeyVaultFeedback={setKeyVaultFeedback}
-              copiedKey={copiedKey}
-              copyToClipboard={copyToClipboard}
-              auditLog={auditLog}
-              onGenerateCandidate={async () => {
-                try {
-                  const res = await generateCeoCandidateKeyServerFn({
-                    data: { ceoToken: token ?? undefined },
-                  });
-                  if (res.success && res.key) setCandidateMasterKey(res.key);
-                } catch {
-                  /* ignore */
-                }
-              }}
-              onActivate={handleActivateNewMasterKey}
-              onResetFactory={handleResetFactoryMasterKey}
-              onLogout={handleLogout}
-            />
-          )}
+            {activeTab === "seguridad" && (
+              <CeoSecurityTab
+                token={token}
+                keyVersion={keyVersion}
+                maskedKeyPreview={maskedKeyPreview}
+                rotatedAt={rotatedAt}
+                decryptedCodes={decryptedCodes}
+                candidateMasterKey={candidateMasterKey}
+                setCandidateMasterKey={setCandidateMasterKey}
+                hasCopiedCandidate={hasCopiedCandidate}
+                setHasCopiedCandidate={setHasCopiedCandidate}
+                isRotatingKey={isRotatingKey}
+                keyVaultFeedback={keyVaultFeedback}
+                setKeyVaultFeedback={setKeyVaultFeedback}
+                copiedKey={copiedKey}
+                copyToClipboard={copyToClipboard}
+                auditLog={auditLog}
+                onGenerateCandidate={async () => {
+                  try {
+                    const res = await generateCeoCandidateKeyServerFn({
+                      data: { ceoToken: token ?? undefined },
+                    });
+                    if (res.success && res.key) setCandidateMasterKey(res.key);
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+                onActivate={handleActivateNewMasterKey}
+                onResetFactory={handleResetFactoryMasterKey}
+                onLogout={handleLogout}
+              />
+            )}
+          </div>
         </div>
       </div>
     </main>

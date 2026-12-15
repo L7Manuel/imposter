@@ -128,7 +128,10 @@ export function CeoMetricsTab({
       if (res && "error" in res && res.error) {
         setFeedback({ type: "error", text: res.error });
       } else {
-        setFeedback({ type: "success", text: "Métricas reiniciadas. La acción quedó auditada." });
+        setFeedback({
+          type: "success",
+          text: "Métricas reiniciadas. La acción quedó auditada.",
+        });
         await fetchMetrics(true);
       }
     } catch {
@@ -180,7 +183,7 @@ export function CeoMetricsTab({
         </CeoBadge>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
         <CeoKpi
           label="Partidas iniciadas"
           value={formatNumber(metrics.totalRoundsStarted)}
@@ -247,19 +250,19 @@ export function CeoMetricsTab({
                 label: "Android",
                 value: d.android,
                 icon: <Smartphone size={14} />,
-                tone: "text-emerald-400",
+                tone: "text-emerald-700",
               },
               {
                 label: "iPhone",
                 value: d.ios,
                 icon: <Smartphone size={14} />,
-                tone: "text-blue-400",
+                tone: "text-blue-700",
               },
               {
                 label: "PC / Desktop",
                 value: d.desktop,
                 icon: <Monitor size={14} />,
-                tone: "text-purple-400",
+                tone: "text-purple-700",
               },
             ].map((device) => (
               <div
@@ -299,7 +302,7 @@ export function CeoMetricsTab({
                   className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
                 >
                   <span className="font-medium text-slate-950">{category}</span>
-                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">
+                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-bold text-amber-800">
                     {count}
                   </span>
                 </div>

@@ -1,4 +1,4 @@
-import {
+﻿import {
   useEffect,
   useId,
   useRef,
@@ -31,20 +31,20 @@ export type CeoTone = "amber" | "emerald" | "rose" | "blue" | "purple" | "neutra
 export type CeoFeedbackState = { type: "success" | "error" | "info"; text: string } | null;
 
 const TONE_TEXT: Record<CeoTone, string> = {
-  amber: "text-amber-300",
-  emerald: "text-emerald-300",
-  rose: "text-rose-300",
-  blue: "text-blue-300",
-  purple: "text-purple-300",
+  amber: "text-amber-700",
+  emerald: "text-emerald-700",
+  rose: "text-rose-700",
+  blue: "text-blue-700",
+  purple: "text-purple-700",
   neutral: "text-slate-700",
 };
 
 const TONE_BG: Record<CeoTone, string> = {
-  amber: "bg-amber-100 border-amber-500/50",
-  emerald: "bg-emerald-100 border-emerald-500/50",
-  rose: "bg-rose-100 border-rose-500/50",
-  blue: "bg-blue-100 border-blue-500/50",
-  purple: "bg-purple-100 border-purple-500/50",
+  amber: "bg-amber-50 border-amber-300",
+  emerald: "bg-emerald-50 border-emerald-300",
+  rose: "bg-rose-50 border-rose-300",
+  blue: "bg-blue-50 border-blue-300",
+  purple: "bg-purple-50 border-purple-300",
   neutral: "bg-slate-50 border-slate-300",
 };
 
@@ -73,7 +73,7 @@ export function CeoSection({
       )}
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:mb-4 sm:gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
           {icon ? (
             <span
               className={cn(
@@ -94,7 +94,7 @@ export function CeoSection({
             ) : null}
           </div>
         </div>
-        {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
+        {action ? <div className="flex min-w-0 flex-wrap items-center gap-2">{action}</div> : null}
       </div>
       {children}
     </section>
@@ -171,7 +171,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   secondary: "bg-white text-slate-900 hover:bg-slate-100 border-2 border-slate-900",
   contrast: "bg-slate-900 text-white hover:bg-slate-800 border-2 border-slate-900",
   success: "bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500/40",
-  danger: "bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30",
+  danger: "bg-rose-50 text-rose-700 hover:bg-rose-100 border-2 border-rose-300",
   ghost:
     "bg-transparent text-slate-800 hover:text-slate-950 hover:bg-slate-100 border border-transparent",
 };
@@ -242,10 +242,10 @@ export function CeoFeedbackBanner({
   if (!feedback) return null;
   const toneClass =
     feedback.type === "success"
-      ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-50"
+      ? "border-emerald-400 bg-emerald-50 text-emerald-900"
       : feedback.type === "error"
-        ? "border-rose-400/50 bg-rose-500/20 text-rose-50"
-        : "border-sky-400/50 bg-sky-500/20 text-sky-50";
+        ? "border-rose-400 bg-rose-50 text-rose-900"
+        : "border-sky-400 bg-sky-50 text-sky-900";
   return (
     <div
       role="status"
@@ -342,13 +342,13 @@ export function CeoFilterChip({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition cursor-pointer",
         active
-          ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+          ? "border-amber-400 bg-amber-100 text-amber-900"
           : "border-2 border-slate-300 bg-white text-slate-800 hover:text-slate-950 hover:border-slate-900",
       )}
     >
       {children}
       {typeof count === "number" ? (
-        <span className="rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-bold">
+        <span className="rounded-full bg-slate-900/10 text-slate-800 px-1.5 py-0.5 text-[10px] font-bold">
           {count}
         </span>
       ) : null}
@@ -415,34 +415,34 @@ export function CeoConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-2xl border border-slate-300 bg-[oklch(0.18_0.03_250)] p-5 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border-2 border-slate-900 bg-white p-5 shadow-2xl"
       >
         <div className="flex items-start gap-3">
           <span
             className={cn(
               "rounded-xl border p-2",
               tone === "danger"
-                ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-300",
+                ? "border-rose-300 bg-rose-50 text-rose-700"
+                : "border-amber-300 bg-amber-50 text-amber-700",
             )}
           >
             <AlertTriangle size={20} />
           </span>
           <div className="min-w-0">
-            <h3 id={titleId} className="font-display text-base text-slate-50">
+            <h3 id={titleId} className="font-display text-base text-slate-950">
               {title}
             </h3>
             {description ? (
-              <div className="mt-1 text-xs leading-relaxed text-slate-300">{description}</div>
+              <div className="mt-1 text-xs leading-relaxed text-slate-700">{description}</div>
             ) : null}
           </div>
         </div>
 
         {requiresMatch ? (
           <div className="mt-4">
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
               Escribe{" "}
-              <span className={tone === "danger" ? "text-rose-300" : "text-amber-300"}>
+              <span className={tone === "danger" ? "text-rose-700" : "text-amber-700"}>
                 {requireText}
               </span>{" "}
               para continuar
@@ -489,16 +489,16 @@ function AuditIcon({ action }: { action: CeoAuditEntry["action"] }) {
 }
 
 const AUDIT_ICON_TONE: Record<string, string> = {
-  emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  amber: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  rose: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-  blue: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+  emerald: "border-emerald-300 bg-emerald-50 text-emerald-700",
+  amber: "border-amber-300 bg-amber-50 text-amber-700",
+  rose: "border-rose-300 bg-rose-50 text-rose-700",
+  blue: "border-blue-300 bg-blue-50 text-blue-700",
 };
 
 export function CeoAuditList({
   entries,
   limit = 8,
-  emptyText = "Sin acciones registradas todavía.",
+  emptyText = "Sin acciones registradas todavÃ­a.",
 }: {
   entries: CeoAuditEntry[];
   limit?: number;
@@ -529,10 +529,10 @@ export function CeoAuditList({
               {entry.detail ? (
                 <p className="mt-0.5 truncate text-[11px] text-slate-700">{entry.detail}</p>
               ) : null}
-              <div className="mt-0.5 flex items-center gap-2 text-[10px] font-mono text-slate-700">
-                <span>{formatDateTime(entry.at)}</span>
-                <span>·</span>
-                <span>{entry.device}</span>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-mono text-slate-700">
+                <span className="break-words">{formatDateTime(entry.at)}</span>
+                <span>Â·</span>
+                <span className="break-words">{entry.device}</span>
               </div>
             </div>
           </div>
@@ -580,7 +580,7 @@ export function CeoInlineLink({ children, onClick }: { children: ReactNode; onCl
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-9 items-center gap-0.5 py-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+      className="inline-flex min-h-9 items-center gap-0.5 py-1 text-[11px] font-semibold text-amber-700 hover:text-amber-800 cursor-pointer"
     >
       {children}
       <ChevronRight size={12} />
