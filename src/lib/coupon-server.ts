@@ -436,7 +436,9 @@ function getServerPaymentsMap(): Map<string, PendingPayment> {
   return globalThis.__imposterPendingPayments;
 }
 
-export async function sendDiscordWebhookEmbed({
+export type DiscordDeliveryRoute = "payments" | "founder" | "atlas" | "general" | "none";
+
+async function deliverDiscordEmbed({
   webhookUrl = "",
   category = "pagos",
   title,
@@ -452,7 +454,7 @@ export async function sendDiscordWebhookEmbed({
   description: string;
   color?: number;
   fields?: Array<{ name: string; value: string; inline?: boolean }>;
-}): Promise<boolean> {
+}): Promise<DiscordDeliveryRoute> {
   const generalUrl =
     webhookUrl ||
     globalThis.__imposterDiscordWebhookUrl ||
@@ -515,31 +517,44 @@ export async function sendDiscordWebhookEmbed({
     }
   };
 
-  let delivered = false;
   if (category === "fundador") {
     // 1. Webhook dedicado de fundadores (secreto DISCORD_FOUNDER_WEBHOOK_URL).
-    delivered = await postToWebhook(founderUrl);
+    if (await postToWebhook(founderUrl)) return "founder";
     // 2. Atlas (si lo soporta) puede rutear category:"fundador" al canal fundador.
-    if (!delivered) delivered = await relayToAtlas("fundador");
+    if (await relayToAtlas("fundador")) return "atlas";
     // 3. Fallback: canal de pagos para no perder la notificacion.
-    if (!delivered) delivered = await postToWebhook(paymentsUrl);
-    if (!delivered) delivered = await postToWebhook(generalUrl);
-    return delivered;
+    if (await postToWebhook(paymentsUrl)) return "payments";
+    if (await postToWebhook(generalUrl)) return "general";
+    return "none";
   }
 
   if (category === "pagos") {
     // 1. Webhook dedicado de pagos (secreto DISCORD_PAYMENTS_WEBHOOK_URL).
-    delivered = await postToWebhook(paymentsUrl);
+    if (await postToWebhook(paymentsUrl)) return "payments";
     // 2. Atlas crea/usa #pagos-imposter y publica ahi (ruteo correcto garantizado).
-    if (!delivered) delivered = await relayToAtlas("pagos");
+    if (await relayToAtlas("pagos")) return "atlas";
     // 3. Ultimo recurso: el webhook general (mejor llegar a metricas que perder la notificacion).
-    if (!delivered) delivered = await postToWebhook(generalUrl);
-    return delivered;
+    if (await postToWebhook(generalUrl)) return "general";
+    return "none";
   }
 
-  delivered = await postToWebhook(generalUrl);
-  if (!delivered) delivered = await relayToAtlas("metricas");
-  return delivered;
+  if (await postToWebhook(generalUrl)) return "general";
+  if (await relayToAtlas("metricas")) return "atlas";
+  return "none";
+}
+
+/** Env?a un embed y devuelve solo si se entreg? (compatibilidad). */
+export async function sendDiscordWebhookEmbed(
+  input: Parameters<typeof deliverDiscordEmbed>[0],
+): Promise<boolean> {
+  return (await deliverDiscordEmbed(input)) !== "none";
+}
+
+/** Igual, pero devuelve por qu? ruta se entreg? (diagn?stico del panel CEO). */
+export async function sendDiscordWebhookEmbedWithRoute(
+  input: Parameters<typeof deliverDiscordEmbed>[0],
+): Promise<DiscordDeliveryRoute> {
+  return deliverDiscordEmbed(input);
 }
 
 /**
@@ -935,7 +950,7 @@ export const testDiscordWebhookServerFn = createServerFn({ method: "POST" })
         : category === "metricas"
           ? "#metricas"
           : "#pagos-imposter";
-    const ok = await sendDiscordWebhookEmbed({
+    const route = await sendDiscordWebhookEmbedWithRoute({
       webhookUrl: url,
       category,
       title: "Conexion de Imposter verificada",
@@ -946,12 +961,25 @@ export const testDiscordWebhookServerFn = createServerFn({ method: "POST" })
         { name: "Estado", value: "En linea y monitoreando", inline: true },
       ],
     });
+    const expectedRoute =
+      category === "fundador" ? "founder" : category === "pagos" ? "payments" : "general";
+    const routeLabel: Record<string, string> = {
+      payments: "webhook de #pagos-imposter",
+      founder: "webhook de #fundador",
+      atlas: "Atlas",
+      general: "webhook general (#metricas)",
+      none: "sin entrega",
+    };
     return {
-      success: ok,
+      success: route !== "none",
       category,
-      error: ok
-        ? null
-        : "No se pudo entregar la alerta. Verifica tu enlace de Webhook o que el bot Atlas este activo.",
+      route,
+      routedCorrectly: route === expectedRoute,
+      routeLabel: routeLabel[route] ?? route,
+      error:
+        route === "none"
+          ? "No se pudo entregar la alerta. Verifica tu enlace de Webhook o que el bot Atlas este activo."
+          : null,
     };
   });
 

@@ -14,7 +14,11 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { reviewPaymentServerFn, savePaymentConfigServerFn } from "@/lib/coupon-server";
+import {
+  reviewPaymentServerFn,
+  savePaymentConfigServerFn,
+  testDiscordWebhookServerFn,
+} from "@/lib/coupon-server";
 import { PaymentConfig, PendingPayment } from "@/lib/payment-config";
 import { STORAGE_KEYS } from "@/lib/security";
 import {
@@ -55,6 +59,12 @@ export interface CeoPaymentsTabProps {
 }
 
 type PaymentFilter = "all" | "pending" | "approved" | "rejected";
+
+interface ChannelTestResult {
+  state: "loading" | "ok" | "error";
+  routedCorrectly?: boolean;
+  routeLabel?: string;
+}
 
 const FILTER_LABELS: Record<PaymentFilter, string> = {
   all: "Todos",
@@ -101,7 +111,33 @@ export function CeoPaymentsTab({
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [configErrors, setConfigErrors] = useState<string[]>([]);
   const [isDirty, setIsDirty] = useState(false);
+  const [channelTests, setChannelTests] = useState<
+    Partial<Record<"pagos" | "fundador" | "metricas", ChannelTestResult>>
+  >({});
   const baselineRef = useRef(JSON.stringify(paymentConfig));
+
+  const handleTestChannel = async (category: "pagos" | "fundador" | "metricas") => {
+    if (!token) {
+      setFeedback({ type: "error", text: "Sesión CEO no válida. Vuelve a iniciar sesión." });
+      return;
+    }
+    setChannelTests((prev) => ({ ...prev, [category]: { state: "loading" } }));
+    try {
+      const res = await testDiscordWebhookServerFn({ data: { ceoToken: token, category } });
+      setChannelTests((prev) => ({
+        ...prev,
+        [category]: res.success
+          ? {
+              state: "ok",
+              routedCorrectly: Boolean(res.routedCorrectly),
+              routeLabel: res.routeLabel ?? "",
+            }
+          : { state: "error" },
+      }));
+    } catch {
+      setChannelTests((prev) => ({ ...prev, [category]: { state: "error" } }));
+    }
+  };
 
   useEffect(() => {
     if (!isDirty) baselineRef.current = JSON.stringify(paymentConfig);
@@ -676,6 +712,78 @@ export function CeoPaymentsTab({
             </div>
           </div>
         </div>
+      </CeoSection>
+
+      <CeoSection
+        icon={<Bell size={16} />}
+        tone="blue"
+        title="DIAGNÓSTICO DISCORD"
+        subtitle="Envía un mensaje de prueba a cada canal y confirma por dónde se entregó."
+      >
+        <div className="flex flex-wrap gap-2">
+          {(["pagos", "fundador", "metricas"] as const).map((category) => {
+            const result = channelTests[category];
+            const channel =
+              category === "pagos"
+                ? "#pagos-imposter"
+                : category === "fundador"
+                  ? "#fundador"
+                  : "#métricas";
+            return (
+              <CeoButton
+                key={category}
+                size="sm"
+                variant={
+                  result?.state === "ok"
+                    ? "success"
+                    : result?.state === "error"
+                      ? "danger"
+                      : "secondary"
+                }
+                loading={result?.state === "loading"}
+                onClick={() => void handleTestChannel(category)}
+              >
+                {result?.state === "ok" ? (
+                  <CheckCircle2 size={13} />
+                ) : result?.state === "error" ? (
+                  <XCircle size={13} />
+                ) : (
+                  <Bell size={13} />
+                )}
+                Probar {channel}
+              </CeoButton>
+            );
+          })}
+        </div>
+        {Object.entries(channelTests).map(([category, result]) =>
+          result?.state === "ok" || result?.state === "error" ? (
+            <p
+              key={category}
+              className={`mt-2 text-[11px] font-medium ${
+                result.state === "error"
+                  ? "text-rose-300"
+                  : result.routedCorrectly
+                    ? "text-emerald-300"
+                    : "text-amber-300"
+              }`}
+            >
+              {category === "pagos"
+                ? "#pagos-imposter"
+                : category === "fundador"
+                  ? "#fundador"
+                  : "#métricas"}
+              :
+              {result.state === "error"
+                ? " no se pudo entregar."
+                : result.routedCorrectly
+                  ? ` entregado por ${result.routeLabel}.`
+                  : ` ⚠️ entregado por fallback (${result.routeLabel}), revisa ese webhook.`}
+            </p>
+          ) : null,
+        )}
+        <p className="mt-2 text-[11px] leading-snug text-slate-700">
+          Si una prueba llega por fallback, el webhook de ese canal está vacío o mal copiado.
+        </p>
       </CeoSection>
 
       <CeoConfirmDialog
