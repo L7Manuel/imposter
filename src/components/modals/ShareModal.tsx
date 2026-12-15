@@ -1,6 +1,8 @@
 import React from "react";
 import { QrCode, X, Copy, Share2, Smartphone } from "lucide-react";
 
+import { QrCode as QrCodeImage } from "@/components/QrCode";
+
 export interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -45,14 +47,11 @@ export function ShareModal({
 
         {/* QR Frame */}
         <div className="rounded-2xl bg-white p-3.5 shadow-xl">
-          <img
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(
-              shareUrl,
-            )}`}
-            alt="Código QR del juego Imposter"
-            width={180}
-            height={180}
-            className="h-44 w-44 rounded-lg object-contain"
+          <QrCodeImage
+            value={shareUrl}
+            size={176}
+            className="rounded-lg"
+            label="Código QR del juego Imposter"
           />
         </div>
 

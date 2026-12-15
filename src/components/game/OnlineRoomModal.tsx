@@ -33,6 +33,56 @@ import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
 import { useVoiceChat } from "@/lib/use-voice-chat";
 import { VoiceChatBar } from "@/components/game/VoiceChatBar";
+import { QrCode as QrCodeImage } from "@/components/QrCode";
+
+/**
+ * Fila de jugador del lobby, memoizada: el polling de la sala (1,5 s) no
+ * vuelve a renderizar cada fila si sus datos no cambiaron.
+ */
+const RoomPlayerRow = React.memo(function RoomPlayerRow({
+  player,
+  index,
+  isSelf,
+  canKick,
+  onKick,
+}: {
+  player: OnlineRoomView["players"][number];
+  index: number;
+  isSelf: boolean;
+  canKick: boolean;
+  onKick: (id: string) => void;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-between rounded-xl px-3 py-2 border text-xs ${
+        isSelf
+          ? "bg-accent/15 border-accent/40 text-foreground font-bold"
+          : "bg-white/5 border-white/10 text-foreground/90"
+      }`}
+    >
+      <span className="truncate">
+        {index + 1}. {player.name}
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5">
+        {player.isHost && (
+          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+            Host
+          </span>
+        )}
+        {canKick && (
+          <button
+            type="button"
+            title="Expulsar de la sala"
+            onClick={() => onKick(player.id)}
+            className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-bold text-destructive hover:bg-destructive/30 transition cursor-pointer"
+          >
+            Expulsar
+          </button>
+        )}
+      </span>
+    </div>
+  );
+});
 
 export interface OnlineRoomModalProps {
   isOpen: boolean;
@@ -64,20 +114,12 @@ function getOrCreateClientPlayerId(): string {
 }
 
 /**
- * Genera una matriz visual determinista estilo QR a partir del código de sala para escaneo / identificación visual.
+ * QR de la sala generado localmente (sin red): identifica el enlace de invitación al instante.
  */
 function RoomVisualQr({ url, code }: { url: string; code: string }) {
-  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(
-    url,
-  )}`;
   return (
-    <div className="mx-auto flex flex-col items-center gap-2 rounded-2xl bg-white p-3 shadow-xl w-fit">
-      <img
-        src={qrApiUrl}
-        alt={`QR Sala ${code}`}
-        className="h-36 w-36 rounded-lg object-contain"
-        loading="eager"
-      />
+    <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-2xl bg-white p-3 shadow-xl">
+      <QrCodeImage value={url} size={144} className="rounded-lg" label={`QR de la sala ${code}`} />
       <span className="font-mono text-[10px] font-bold tracking-widest text-slate-900 uppercase">
         SALA: {code}
       </span>
@@ -139,6 +181,8 @@ export function OnlineRoomModal({
             : { code, playerId, sinceUpdatedAt: roomUpdatedAtRef.current };
         const res = await getOnlineRoomStateServerFn({ data: payload });
         if (res.success && !res.unchanged && res.room) {
+          // Defensivo: si la sala no cambió (mismo updatedAt), no re-renderizar todo el modal.
+          if (res.room.updatedAt === roomUpdatedAtRef.current) return;
           roomUpdatedAtRef.current = res.room.updatedAt;
           setRoom(res.room);
         } else if (!res.success) {
@@ -208,23 +252,22 @@ export function OnlineRoomModal({
       }
     },
   });
+  const { joined: voiceJoined, leave: leaveVoice } = voice;
 
   // Si la sala desaparece o el jugador fue expulsado, se libera el micrófono.
   useEffect(() => {
     if (!room) {
-      if (voice.joined) void voice.leave();
+      if (voiceJoined) void leaveVoice();
       return;
     }
     if (!room.players.some((player) => player.id === playerId)) {
-      void voice.leave();
+      void leaveVoice();
       setRoom(null);
       if (typeof window !== "undefined") {
         sessionStorage.removeItem("impostor-active-online-room");
       }
     }
-  }, [room, playerId, voice.joined, voice.leave]);
-
-  if (!isOpen) return null;
+  }, [room, playerId, voiceJoined, leaveVoice]);
 
   const isHost = room ? room.hostId === playerId : false;
   const myPlayerIndex = room ? room.players.findIndex((p) => p.id === playerId) : -1;
@@ -360,26 +403,36 @@ export function OnlineRoomModal({
   };
 
   // P1-8: salir de la sala (o el anfitrión expulsa a alguien) avisando al servidor.
-  const handleLeaveRoom = async (targetPlayerId?: string) => {
-    if (!room) return;
-    playPop(soundEnabled);
-    if (!targetPlayerId || targetPlayerId === playerId) {
-      await voice.leave();
-    }
-    try {
-      await leaveOnlineRoomServerFn({
-        data: { code: room.code, playerId, targetPlayerId: targetPlayerId },
-      });
-    } catch {
-      /* sin conexión: la sala expira sola por TTL */
-    }
-    if (typeof window !== "undefined") {
-      sessionStorage.removeItem("impostor-active-online-room");
-    }
-    roomUpdatedAtRef.current = 0;
-    setRoom(null);
-    setErrorMsg("");
-  };
+  const handleLeaveRoom = useCallback(
+    async (targetPlayerId?: string) => {
+      if (!room) return;
+      playPop(soundEnabled);
+      if (!targetPlayerId || targetPlayerId === playerId) {
+        await leaveVoice();
+      }
+      try {
+        await leaveOnlineRoomServerFn({
+          data: { code: room.code, playerId, targetPlayerId: targetPlayerId },
+        });
+      } catch {
+        /* sin conexión: la sala expira sola por TTL */
+      }
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("impostor-active-online-room");
+      }
+      roomUpdatedAtRef.current = 0;
+      setRoom(null);
+      setErrorMsg("");
+    },
+    [room, playerId, soundEnabled, leaveVoice, playPop],
+  );
+
+  const handleKickPlayer = useCallback(
+    (targetPlayerId: string) => {
+      void handleLeaveRoom(targetPlayerId);
+    },
+    [handleLeaveRoom],
+  );
 
   const handleShareInvite = async () => {
     if (!room) return;
@@ -407,6 +460,8 @@ export function OnlineRoomModal({
 
   const isMyRoleImpostor = room ? room.selfIsImpostor : false;
   const isMyRoleJester = room ? room.selfIsJester : false;
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 sm:backdrop-blur-md p-4 animate-in fade-in duration-150">
@@ -592,38 +647,14 @@ export function OnlineRoomModal({
 
                 <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                   {room.players.map((p, idx) => (
-                    <div
+                    <RoomPlayerRow
                       key={p.id}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2 border text-xs ${
-                        p.id === playerId
-                          ? "bg-accent/15 border-accent/40 text-foreground font-bold"
-                          : "bg-white/5 border-white/10 text-foreground/90"
-                      }`}
-                    >
-                      <span className="truncate">
-                        {idx + 1}. {p.name}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {p.isHost && (
-                          <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                            Host
-                          </span>
-                        )}
-                        {isHost && p.id !== playerId && (
-                          <button
-                            type="button"
-                            title="Expulsar de la sala"
-                            onClick={() => {
-                              playPop(soundEnabled);
-                              void handleLeaveRoom(p.id);
-                            }}
-                            className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-bold text-destructive hover:bg-destructive/30 transition cursor-pointer"
-                          >
-                            Expulsar
-                          </button>
-                        )}
-                      </span>
-                    </div>
+                      player={p}
+                      index={idx}
+                      isSelf={p.id === playerId}
+                      canKick={isHost && p.id !== playerId}
+                      onKick={handleKickPlayer}
+                    />
                   ))}
                 </div>
               </div>

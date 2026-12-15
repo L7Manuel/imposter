@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   Trophy,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ConfettiCanvas } from "@/lib/confetti";
 import { PARTY_PENALTIES } from "@/data/categories";
+import { trackGameEvent } from "@/lib/telemetry";
 
 export interface PhaseResultProps {
   roundWinner: "innocents" | "impostors" | "jester" | null;
@@ -41,6 +42,10 @@ export interface PhaseResultProps {
   onResetNightStats?: () => void;
   /** Cantidad de jugadores de la mesa (para la tarjeta compartible). */
   playerCount?: number | undefined;
+  /** Upsell post-victoria: se muestra solo a jugadores sin PRO. */
+  showProUpsell?: boolean;
+  onOpenPaywall?: () => void;
+  onDismissUpsell?: () => void;
 }
 
 export function PhaseResult({
@@ -67,10 +72,21 @@ export function PhaseResult({
   nightStats,
   onResetNightStats,
   playerCount = 0,
+  showProUpsell = false,
+  onOpenPaywall,
+  onDismissUpsell,
 }: PhaseResultProps) {
   const [selectedPenalty, setSelectedPenalty] = useState<string | null>(null);
   const [isSpinningPenalty, setIsSpinningPenalty] = useState(false);
   const [copiedStory, setCopiedStory] = useState(false);
+  const upsellTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (showProUpsell && !upsellTrackedRef.current) {
+      upsellTrackedRef.current = true;
+      void trackGameEvent({ type: "upsell_shown" });
+    }
+  }, [showProUpsell]);
 
   const handleSpinPenalty = () => {
     playPop(soundEnabled);
@@ -479,6 +495,48 @@ export function PhaseResult({
             El marcador suma todas las rondas de la noche en este teléfono. Desafía a la mesa:
             ¿quién llega a 5 victorias como Impostor?
           </p>
+        </div>
+      )}
+
+      {/* Upsell post-victoria (solo no-PRO, discreto) */}
+      {showProUpsell && onOpenPaywall && (
+        <div className="w-full max-w-xs rounded-3xl border-2 border-amber-400/40 bg-gradient-to-br from-amber-500/15 via-slate-950/40 to-transparent p-4 text-left shadow-xl">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-display text-sm tracking-wide text-amber-200">
+                ¿Les gustó la partida?
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-100/90">
+                Desbloqueá el <span className="font-semibold text-amber-200">Party Pass PRO</span>:
+                más categorías, modos y salas grandes para la próxima ronda.
+              </p>
+            </div>
+            {onDismissUpsell && (
+              <button
+                type="button"
+                onClick={() => {
+                  playPop(soundEnabled);
+                  void trackGameEvent({ type: "upsell_dismissed" });
+                  onDismissUpsell();
+                }}
+                className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-200/80 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                aria-label="Cerrar sugerencia"
+              >
+                Ahora no
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playPop(soundEnabled);
+              void trackGameEvent({ type: "upsell_clicked", planId: "party_pass" });
+              onOpenPaywall();
+            }}
+            className="mt-3 w-full rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950 shadow transition hover:brightness-110 active:scale-95 cursor-pointer"
+          >
+            Ver Party Pass
+          </button>
         </div>
       )}
 

@@ -370,7 +370,7 @@ export function CeoPaymentsTab({
             {filteredPayments.map((payment) => (
               <div
                 key={payment.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300"
+                className="cv-auto-row flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

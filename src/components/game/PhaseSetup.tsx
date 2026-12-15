@@ -283,7 +283,7 @@ export function PhaseSetup({
                 return (
                   <div
                     key={i}
-                    className="flex items-center gap-2.5 rounded-2xl bg-background/70 px-3 py-2.5 border border-white/10 transition focus-within:border-primary/50 hover:border-white/20"
+                    className="cv-auto-row flex items-center gap-2.5 rounded-2xl bg-background/70 px-3 py-2.5 border border-white/10 transition focus-within:border-primary/50 hover:border-white/20"
                   >
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${badge.bg} ${badge.text} border ${badge.border} shadow-sm`}
@@ -696,7 +696,7 @@ export function PhaseSetup({
                       playPop(soundEnabled);
                       setCategory(c);
                     }}
-                    className={`relative flex flex-col items-center justify-center rounded-2xl p-3.5 text-center transition duration-150 cursor-pointer border overflow-hidden ${
+                    className={`cv-auto-row relative flex flex-col items-center justify-center rounded-2xl p-3.5 text-center transition duration-150 cursor-pointer border overflow-hidden ${
                       isSelected
                         ? "bg-primary text-primary-foreground font-bold shadow-lg ring-2 ring-primary/50 border-primary scale-[1.02]"
                         : isLockedByPro

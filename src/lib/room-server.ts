@@ -255,7 +255,10 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
       ],
       voiceParticipants: [],
       voiceMuted: [],
-      impostorCount: data.impostorCount || 1,
+      impostorCount:
+        typeof data.impostorCount === "number" && Number.isFinite(data.impostorCount)
+          ? Math.max(1, Math.floor(data.impostorCount))
+          : 1,
       minutes: data.minutes || 3,
       category: data.category || "Aleatoria",
       playedCategory: "Comida",
@@ -367,7 +370,9 @@ export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })
       room.jesterEnabled = false;
     }
     if (data.category) room.category = data.category;
-    if (typeof data.impostorCount === "number") room.impostorCount = data.impostorCount;
+    if (typeof data.impostorCount === "number" && Number.isFinite(data.impostorCount)) {
+      room.impostorCount = Math.max(1, Math.floor(data.impostorCount));
+    }
     if (typeof data.minutes === "number") room.minutes = data.minutes;
     if (typeof data.undercoverMode === "boolean") room.undercoverMode = data.undercoverMode;
     if (typeof data.jesterEnabled === "boolean") {

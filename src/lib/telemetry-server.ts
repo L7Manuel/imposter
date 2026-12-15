@@ -4,7 +4,14 @@ import { recordCeoAudit } from "@/lib/ceo-audit.server";
 
 export interface TelemetryEventPayload {
   eventId?: string;
-  type: "round_start" | "round_finish" | "pwa_install" | "paywall_view";
+  type:
+    | "round_start"
+    | "round_finish"
+    | "pwa_install"
+    | "paywall_view"
+    | "upsell_shown"
+    | "upsell_clicked"
+    | "upsell_dismissed";
   category?: string;
   playerCount?: number;
   impostorCount?: number;
@@ -422,6 +429,25 @@ export const reportTelemetryServerFn = createServerFn({ method: "POST" })
       store.recentEvents.unshift({
         id: data.eventId || Math.random().toString(36).slice(2, 9),
         type: "paywall_view",
+        timestamp: Date.now(),
+        summary,
+        device: deviceStr,
+      });
+      store.recentEvents.length = Math.min(store.recentEvents.length, MAX_RECENT_EVENTS);
+    } else if (
+      data.type === "upsell_shown" ||
+      data.type === "upsell_clicked" ||
+      data.type === "upsell_dismissed"
+    ) {
+      const summary =
+        data.type === "upsell_shown"
+          ? "Upsell post-victoria mostrado"
+          : data.type === "upsell_clicked"
+            ? "Upsell post-victoria: click en Ver Party Pass"
+            : "Upsell post-victoria: cerrado (Ahora no)";
+      store.recentEvents.unshift({
+        id: data.eventId || Math.random().toString(36).slice(2, 9),
+        type: data.type,
         timestamp: Date.now(),
         summary,
         device: deviceStr,

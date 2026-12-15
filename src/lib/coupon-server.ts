@@ -452,10 +452,10 @@ export async function sendDiscordWebhookEmbed({
   color = 0xf59e0b,
   fields = [],
 }: {
-  /** Webhook explícito (ej. el que el CEO configuró). Vacío = usar los del sistema. */
+  /** Webhook explicito (ej. el que el CEO configuro). Vacio = usar los del sistema. */
   webhookUrl?: string;
-  /** "pagos" (monetización y cambios de datos) va al canal de pagos vía Atlas; "metricas" al de telemetría. */
-  category?: "pagos" | "metricas";
+  /** "pagos" = cobros/comercio general (#pagos-imposter). "fundador" = eventos de fundadores/pases VIP. "metricas" = telemetria. */
+  category?: "pagos" | "metricas" | "fundador";
   title: string;
   description: string;
   color?: number;
@@ -469,6 +469,8 @@ export async function sendDiscordWebhookEmbed({
     "";
   const paymentsUrl =
     (typeof process !== "undefined" && process.env?.["DISCORD_PAYMENTS_WEBHOOK_URL"]) || "";
+  const founderUrl =
+    (typeof process !== "undefined" && process.env?.["DISCORD_FOUNDER_WEBHOOK_URL"]) || "";
 
   const postToWebhook = async (url: string): Promise<boolean> => {
     if (!url || !url.startsWith("https://discord.com/api/webhooks/")) return false;
@@ -485,7 +487,7 @@ export async function sendDiscordWebhookEmbed({
               description,
               color,
               fields,
-              footer: { text: "Imposter Monetization Engine — Cloudflare Edge" },
+              footer: { text: "Imposter Monetization Engine - Cloudflare Edge" },
               timestamp: new Date().toISOString(),
             },
           ],
@@ -498,7 +500,9 @@ export async function sendDiscordWebhookEmbed({
     }
   };
 
-  const relayToAtlas = async (atlasCategory: "pagos" | "metricas"): Promise<boolean> => {
+  const relayToAtlas = async (
+    atlasCategory: "pagos" | "metricas" | "fundador",
+  ): Promise<boolean> => {
     try {
       const atlasRes = await fetch("https://atlas-bot-2xh4.onrender.com/api/telemetry", {
         method: "POST",
@@ -520,12 +524,23 @@ export async function sendDiscordWebhookEmbed({
   };
 
   let delivered = false;
+  if (category === "fundador") {
+    // 1. Webhook dedicado de fundadores (secreto DISCORD_FOUNDER_WEBHOOK_URL).
+    delivered = await postToWebhook(founderUrl);
+    // 2. Atlas (si lo soporta) puede rutear category:"fundador" al canal fundador.
+    if (!delivered) delivered = await relayToAtlas("fundador");
+    // 3. Fallback: canal de pagos para no perder la notificacion.
+    if (!delivered) delivered = await postToWebhook(paymentsUrl);
+    if (!delivered) delivered = await postToWebhook(generalUrl);
+    return delivered;
+  }
+
   if (category === "pagos") {
-    // 1. Webhook dedicado de pagos (si el CEO lo define como secreto en el Worker).
+    // 1. Webhook dedicado de pagos (secreto DISCORD_PAYMENTS_WEBHOOK_URL).
     delivered = await postToWebhook(paymentsUrl);
-    // 2. Atlas crea/usa #pagos-imposter y publica ahí (ruteo correcto garantizado).
+    // 2. Atlas crea/usa #pagos-imposter y publica ahi (ruteo correcto garantizado).
     if (!delivered) delivered = await relayToAtlas("pagos");
-    // 3. Último recurso: el webhook general (mejor llegar a métricas que perder la notificación).
+    // 3. Ultimo recurso: el webhook general (mejor llegar a metricas que perder la notificacion).
     if (!delivered) delivered = await postToWebhook(generalUrl);
     return delivered;
   }
@@ -536,8 +551,8 @@ export async function sendDiscordWebhookEmbed({
 }
 
 /**
- * Valida la sesión del CEO en el servidor leyendo la cookie segura o el token cliente (Zero-Flicker SSR & SPA).
- * Permite precargar fundadores, pagos y configuración desde el primer frame sin parpadeos.
+ * Valida la sesion del CEO en el servidor leyendo la cookie segura o el token cliente (Zero-Flicker SSR & SPA).
+ * Permite precargar fundadores, pagos y configuracion desde el primer frame sin parpadeos.
  */
 export const checkCeoAuthServerFn = createServerFn({ method: "GET" })
   .validator((input?: { clientToken?: string }) => input)
@@ -899,11 +914,17 @@ export const getCouponServerStatusServerFn = createServerFn({ method: "POST" })
   });
 
 export const testDiscordWebhookServerFn = createServerFn({ method: "POST" })
-  .validator((input: { ceoToken?: string | undefined; webhookUrl?: string | undefined }) => input)
+  .validator(
+    (input: {
+      ceoToken?: string | undefined;
+      webhookUrl?: string | undefined;
+      category?: "pagos" | "fundador" | "metricas" | undefined;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     await ensureVaultHydrated();
     if (!isServerCeoTokenValid(data.ceoToken)) {
-      return { success: false, error: "No autorizado. Clave CEO no válida." };
+      return { success: false, error: "No autorizado. Clave CEO no valida." };
     }
     const url = (data.webhookUrl || "").trim();
     if (url && !url.startsWith("https://discord.com/api/webhooks/")) {
@@ -912,24 +933,33 @@ export const testDiscordWebhookServerFn = createServerFn({ method: "POST" })
         error: "Si ingresas un Webhook manual, debe comenzar con https://discord.com/api/webhooks/",
       };
     }
+    const category = data.category ?? "pagos";
     if (url) {
       globalThis.__imposterDiscordWebhookUrl = url;
     }
+    const channelLabel =
+      category === "fundador"
+        ? "#fundador"
+        : category === "metricas"
+          ? "#metricas"
+          : "#pagos-imposter";
     const ok = await sendDiscordWebhookEmbed({
       webhookUrl: url,
-      title: "👑 ¡Conexión de Imposter Verificada Exitosamente!",
-      description:
-        "Las notificaciones en tiempo real para tu juego **Imposter** están activas. Recibirás aquí un aviso instantáneo cada vez que un cliente pague, un fundador active su pase o un tester canjee un cupón.",
+      category,
+      title: "Conexion de Imposter verificada",
+      description: `Prueba de enrutado para el canal ${channelLabel}. Si este mensaje llego al canal correcto, la ruta esta bien configurada.`,
       fields: [
-        { name: "Plataforma", value: "Cloudflare Workers / Atlas Bridge", inline: true },
-        { name: "Estado", value: "🟢 En Línea y Monitoreando", inline: true },
+        { name: "Canal destino", value: channelLabel, inline: true },
+        { name: "Categoria", value: category, inline: true },
+        { name: "Estado", value: "En linea y monitoreando", inline: true },
       ],
     });
     return {
       success: ok,
+      category,
       error: ok
         ? null
-        : "No se pudo entregar la alerta. Verifica tu enlace de Webhook o que el bot Atlas esté activo.",
+        : "No se pudo entregar la alerta. Verifica tu enlace de Webhook o que el bot Atlas este activo.",
     };
   });
 
@@ -1100,6 +1130,7 @@ export const submitPaymentProofServerFn = createServerFn({ method: "POST" })
       // Alerta VIP destacada para el Pase Fundador
       await sendDiscordWebhookEmbed({
         webhookUrl: "",
+        category: "fundador",
         title: "👑 ¡SOLICITUD DE PASE FUNDADOR VITALICIO ($9.80)! 🎉",
         description: `¡Un cliente VIP ha transferido para adquirir la **Edición Fundador Vitalicio** y recibir acceso permanente y rol en Discord!`,
         color: 0xf59e0b,
@@ -1168,7 +1199,7 @@ const PLAN_DURATION_HOURS: Record<string, number | null> = {
  * El vencimiento se ancla a `approvedAt` —nunca a "ahora"— para que consultar
  * el estado repetidamente no renueve el pase.
  */
-function ensurePaymentEntitlement(payment: PendingPayment): boolean {
+export function ensurePaymentEntitlement(payment: PendingPayment): boolean {
   if (payment.proToken) return false;
   const hours = PLAN_DURATION_HOURS[payment.plan] ?? null;
   const base = payment.approvedAt ?? payment.createdAt ?? Date.now();
@@ -1292,6 +1323,7 @@ export const reviewPaymentServerFn = createServerFn({ method: "POST" })
 
         await sendDiscordWebhookEmbed({
           webhookUrl: "",
+          category: "fundador",
           title: "👑 ¡PASE FUNDADOR VITALICIO APROBADO! 🌟",
           description: `El pago de **${payment.customerName}** (Ref: #${payment.reference}) ha sido **APROBADO** por el CEO. Su acceso vitalicio permanente y sus **5 Pases de Invitación** (Fundador #${payment.founderNumber}) ya se entregaron automáticamente en su dispositivo.`,
           color: 0x10b981,
@@ -1341,6 +1373,7 @@ export const reviewPaymentServerFn = createServerFn({ method: "POST" })
       await persistVaultSnapshot();
       await sendDiscordWebhookEmbed({
         webhookUrl: "",
+        category: isFounder ? "fundador" : "pagos",
         title: "❌ Pago Rechazado",
         description: `El pago de **${payment.customerName}** (Ref: #${payment.reference}) fue marcado como rechazado por el CEO.`,
         color: 0xf43f5e,
@@ -1546,7 +1579,7 @@ interface FounderRedemptionResult {
  * y el canje unificado redeemAccessCodeServerFn). Emite el registro en la bóveda
  * y notifica a Discord.
  */
-async function applyFounderRedemption(
+export async function applyFounderRedemption(
   code: string,
   founderName?: string,
 ): Promise<FounderRedemptionResult> {
@@ -1591,6 +1624,7 @@ async function applyFounderRedemption(
 
   await sendDiscordWebhookEmbed({
     webhookUrl: "",
+    category: "fundador",
     title: "👑 ¡NUEVO MIEMBRO FUNDADOR VITALICIO ACTIVADO! 🎉",
     description: `¡Un cliente VIP acaba de activar su **Pase Fundador Vitalicio ($9.80)**!`,
     color: 0xf59e0b,
@@ -1676,7 +1710,7 @@ interface GuestPassRedemptionResult {
  * Lógica compartida del canje de un Pase de Invitado 24h (consumeGuestPassServerFn
  * y el canje unificado). Marca el pase como usado en la bóveda y notifica a Discord.
  */
-async function applyGuestPassRedemption(
+export async function applyGuestPassRedemption(
   passCode: string,
   guestName?: string,
 ): Promise<GuestPassRedemptionResult> {
@@ -1720,6 +1754,7 @@ async function applyGuestPassRedemption(
 
   await sendDiscordWebhookEmbed({
     webhookUrl: "",
+    category: "fundador",
     title: "🎟️ ¡PASE DE EMBAJADOR CANJEADO EN VIVO!",
     description: `Un jugador acaba de canjear un **Pase Fiesta 24h** regalado por un Miembro Fundador.`,
     color: 0x10b981,

@@ -35,6 +35,7 @@ import {
 } from "@/lib/coupon-server";
 import type { RedeemAccessCodeResult } from "@/lib/coupon-server";
 import { trackGameEvent, initOfflineTelemetrySync } from "@/lib/telemetry";
+import { whenIdle } from "@/lib/idle";
 import {
   PaymentConfig,
   DEFAULT_PAYMENT_CONFIG,
@@ -57,24 +58,25 @@ import {
 } from "@/lib/audio-effects";
 
 // Los modales se cargan bajo demanda: no forman parte del arranque ni de la hidratación.
-const FounderPassesModal = lazy(() =>
-  import("@/components/modals/FounderPassesModal").then((m) => ({ default: m.FounderPassesModal })),
-);
-const InstallPwaModal = lazy(() =>
-  import("@/components/modals/InstallPwaModal").then((m) => ({ default: m.InstallPwaModal })),
-);
-const PaywallModal = lazy(() =>
-  import("@/components/modals/PaywallModal").then((m) => ({ default: m.PaywallModal })),
-);
-const SettingsModal = lazy(() =>
-  import("@/components/modals/SettingsModal").then((m) => ({ default: m.SettingsModal })),
-);
-const ShareModal = lazy(() =>
-  import("@/components/modals/ShareModal").then((m) => ({ default: m.ShareModal })),
-);
-const OnlineRoomModal = lazy(() =>
-  import("@/components/game/OnlineRoomModal").then((m) => ({ default: m.OnlineRoomModal })),
-);
+const importFounderPassesModal = () =>
+  import("@/components/modals/FounderPassesModal").then((m) => ({ default: m.FounderPassesModal }));
+const importInstallPwaModal = () =>
+  import("@/components/modals/InstallPwaModal").then((m) => ({ default: m.InstallPwaModal }));
+const importPaywallModal = () =>
+  import("@/components/modals/PaywallModal").then((m) => ({ default: m.PaywallModal }));
+const importSettingsModal = () =>
+  import("@/components/modals/SettingsModal").then((m) => ({ default: m.SettingsModal }));
+const importShareModal = () =>
+  import("@/components/modals/ShareModal").then((m) => ({ default: m.ShareModal }));
+const importOnlineRoomModal = () =>
+  import("@/components/game/OnlineRoomModal").then((m) => ({ default: m.OnlineRoomModal }));
+
+const FounderPassesModal = lazy(importFounderPassesModal);
+const InstallPwaModal = lazy(importInstallPwaModal);
+const PaywallModal = lazy(importPaywallModal);
+const SettingsModal = lazy(importSettingsModal);
+const ShareModal = lazy(importShareModal);
+const OnlineRoomModal = lazy(importOnlineRoomModal);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -240,6 +242,7 @@ function Game() {
   const [isCeoAdmin, setIsCeoAdmin] = useState<boolean>(false);
   const [ceoSimulateFree, setCeoSimulateFree] = useState<boolean>(false);
   const [showProModal, setShowProModal] = useState<boolean>(false);
+  const [upsellDismissed, setUpsellDismissed] = useState<boolean>(false);
   const [founderNumber, setFounderNumber] = useState<number | null>(null);
   const [showFounderPassesModal, setShowFounderPassesModal] = useState<boolean>(false);
   const [founderGuestPasses, setFounderGuestPasses] = useState<
@@ -385,8 +388,12 @@ function Game() {
       const savedCount = localStorage.getItem("impostor-count");
       let countFromStorage = savedCount ? Number(savedCount) : 1;
 
-      // Validación: asegurar que impostorCount no exceda el máximo permitido por la cantidad de jugadores
+      // Validación: asegurar que impostorCount sea un número válido y no exceda el máximo permitido
       const maxImpOnLoad = Math.max(1, loadedPlayerCount - 2);
+      if (!Number.isFinite(countFromStorage) || countFromStorage < 1) {
+        countFromStorage = 1;
+      }
+      countFromStorage = Math.floor(countFromStorage);
       if (countFromStorage > maxImpOnLoad) {
         countFromStorage = maxImpOnLoad;
       }
@@ -664,8 +671,13 @@ function Game() {
       localStorage.removeItem(STORAGE_KEYS.PRO_EXPIRES);
     };
 
+    // Primer chequeo diferido tras el paint; luego cada 30 s mientras la app viva.
+    const cancelIdle = whenIdle(checkExpiry);
     const interval = setInterval(checkExpiry, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      cancelIdle();
+      clearInterval(interval);
+    };
   }, [isProUnlocked, isCeoAdmin, ceoSimulateFree, proExpiresAt]);
 
   // Activación de respuesta táctil instantánea (:active en iOS) y pre-calentamiento de AudioContext
@@ -697,7 +709,8 @@ function Game() {
 
   // Suscripción al ciclo de vida PWA (Instalación nativa en Android e iOS) y cola offline
   useEffect(() => {
-    initOfflineTelemetrySync();
+    // La cola offline no es urgente: espera a que la página esté ociosa tras el primer paint.
+    const cancelIdle = whenIdle(() => initOfflineTelemetrySync());
     const cleanup = initPwaInstallPrompt();
     const updatePwaState = () => {
       setIsStandalone(isStandaloneMode());
@@ -707,10 +720,25 @@ function Game() {
     updatePwaState();
     setIsIos(isIosDevice());
     return () => {
+      cancelIdle();
       cleanup();
       unsub();
     };
   }, []);
+
+  // Precarga ociosa de los chunks de modales: la primera apertura no espera descarga.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void importFounderPassesModal();
+        void importInstallPwaModal();
+        void importPaywallModal();
+        void importSettingsModal();
+        void importShareModal();
+        void importOnlineRoomModal();
+      }),
+    [],
+  );
 
   // Control nativo de Wake Lock: mantiene la pantalla encendida durante rondas activas
   useEffect(() => {
@@ -1143,8 +1171,10 @@ function Game() {
   };
 
   const updateImpostorCount = (val: number) => {
-    setImpostorCount(val);
-    localStorage.setItem("impostor-count", String(val));
+    const max = Math.max(1, names.length - 2);
+    const safe = Number.isFinite(val) ? Math.min(max, Math.max(1, Math.floor(val))) : 1;
+    setImpostorCount(safe);
+    localStorage.setItem("impostor-count", String(safe));
   };
 
   const updateMinutes = (val: number) => {
@@ -2069,6 +2099,12 @@ function Game() {
             }
           }}
           playerCount={names.length}
+          showProUpsell={!isProUnlocked && !isCeoAdmin && !activePaymentTracker && !upsellDismissed}
+          onOpenPaywall={() => {
+            setUpsellDismissed(true);
+            openPaywall();
+          }}
+          onDismissUpsell={() => setUpsellDismissed(true)}
         />
       )}
 

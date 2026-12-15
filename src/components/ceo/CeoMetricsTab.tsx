@@ -322,11 +322,11 @@ export function CeoMetricsTab({
             {metrics.recentEvents.slice(0, 12).map((event) => (
               <div
                 key={event.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                className="cv-auto-row flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               >
                 <span className="font-medium text-slate-950">{event.summary}</span>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-700">
+                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700">
                     {event.device}
                   </span>
                   <span className="font-mono text-[10px] text-slate-700">
@@ -379,7 +379,7 @@ export function CeoMetricsTab({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               >
                 <span className="text-slate-950">
-                  <strong className="uppercase text-emerald-300">{entry.action}</strong> por{" "}
+                  <strong className="uppercase text-emerald-700">{entry.action}</strong> por{" "}
                   {entry.by}
                   {entry.before
                     ? ` (antes: ${entry.before.roundsStarted} iniciadas, ${entry.before.pwaInstalls} instalaciones)`

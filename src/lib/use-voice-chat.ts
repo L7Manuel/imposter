@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type Peer from "peerjs";
 import type { MediaConnection } from "peerjs";
 
@@ -38,6 +38,9 @@ const PEER_CONFIG = {
 };
 
 export type VoiceStatus = "idle" | "connecting" | "connected" | "error";
+
+/** Máximo de reintentos de reconexión antes de rendirse y pedir re-unirse. */
+const MAX_RECONNECT_ATTEMPTS = 4;
 
 export interface UseVoiceChatOptions {
   roomCode: string | null;
@@ -96,6 +99,70 @@ export function useVoiceChat({
   const mutedRef = useRef(false);
   const participantsRef = useRef(participants);
   const presenceCbRef = useRef(onPresenceChange);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Reconexión con backoff exponencial (1s, 2s, 4s, 8s) reutilizando el Peer y
+   * el MediaStream existentes: nunca se vuelve a pedir permiso de micrófono.
+   */
+  const scheduleReconnect = useCallback((peer: Peer) => {
+    if (peerRef.current !== peer || peer.destroyed) return;
+    if (reconnectTimerRef.current !== null) return;
+    if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
+      setError(
+        "No se pudo reconectar la voz tras varios intentos. Revisa tu internet y vuelve a unirte.",
+      );
+      setStatus("error");
+      // Se libera el micrófono para no dejar el indicador de grabación encendido.
+      try {
+        peer.destroy();
+      } catch {
+        /* ya destruido */
+      }
+      if (peerRef.current === peer) peerRef.current = null;
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+      if (joinedRef.current) {
+        joinedRef.current = false;
+        try {
+          void presenceCbRef.current(false, false);
+        } catch {
+          /* sin conexión */
+        }
+      }
+      return;
+    }
+    const attempt = reconnectAttemptsRef.current;
+    reconnectAttemptsRef.current = attempt + 1;
+    const delay = Math.min(15000, 1000 * 2 ** attempt);
+    setStatus("connecting");
+    setError(
+      attempt === 0
+        ? "Se perdió la conexión de voz. Reconectando…"
+        : `Reconectando la voz (intento ${attempt + 1} de ${MAX_RECONNECT_ATTEMPTS})…`,
+    );
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      if (peerRef.current !== peer || peer.destroyed) return;
+      try {
+        if (peer.disconnected) {
+          peer.reconnect();
+        } else if (!peer.open) {
+          scheduleReconnect(peer);
+        }
+      } catch {
+        scheduleReconnect(peer);
+      }
+    }, delay);
+  }, []);
 
   useEffect(() => {
     participantsRef.current = participants;
@@ -153,6 +220,8 @@ export function useVoiceChat({
   );
 
   const cleanup = useCallback(() => {
+    clearReconnectTimer();
+    reconnectAttemptsRef.current = 0;
     for (const call of callsRef.current.values()) {
       try {
         call.close();
@@ -175,7 +244,7 @@ export function useVoiceChat({
         /* ya destruido */
       }
     }
-  }, []);
+  }, [clearReconnectTimer]);
 
   const leave = useCallback(async () => {
     joiningRef.current = false;
@@ -206,15 +275,25 @@ export function useVoiceChat({
     setError("");
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-        video: false,
+      // Reutiliza el micrófono si ya está abierto (reintentos tras cortes de red):
+      // nunca se vuelve a pedir permiso mientras el track siga vivo.
+      let stream = localStreamRef.current;
+      const hasLiveMic = stream?.getAudioTracks().some((track) => track.readyState === "live");
+      if (!stream || !hasLiveMic) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+        localStreamRef.current = stream;
+      }
+      // Respeta el estado de silencio actual sobre el track reutilizado.
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = !mutedRef.current;
       });
-      localStreamRef.current = stream;
 
       const { default: PeerCtor } = await import("peerjs");
       const peer = new PeerCtor(peerIdFor(roomCode, playerId), PEER_CONFIG);
@@ -225,6 +304,9 @@ export function useVoiceChat({
           peer.destroy();
           return;
         }
+        reconnectAttemptsRef.current = 0;
+        clearReconnectTimer();
+        setError("");
         joinedRef.current = true;
         joiningRef.current = false;
         setStatus("connected");
@@ -240,11 +322,7 @@ export function useVoiceChat({
 
       peer.on("disconnected", () => {
         if (peerRef.current === peer && !peer.destroyed) {
-          try {
-            peer.reconnect();
-          } catch {
-            /* sin señal: el usuario puede reintentar */
-          }
+          scheduleReconnect(peer);
         }
       });
 
@@ -255,8 +333,11 @@ export function useVoiceChat({
           return;
         }
         if (peerError.type === "network") {
-          setError("Se perdió la conexión de voz. Revisa tu internet e intenta de nuevo.");
-        } else if (peerError.type === "unavailable-id") {
+          // Corte de red: se intenta reconectar sin destruir el micrófono.
+          scheduleReconnect(peer);
+          return;
+        }
+        if (peerError.type === "unavailable-id") {
           setError("Ya hay otra pestaña usando el micrófono de este jugador.");
         } else {
           setError("La conexión de voz se interrumpió. Vuelve a unirte.");
@@ -275,7 +356,7 @@ export function useVoiceChat({
       setStatus("error");
       setError(friendlyMicError(micError));
     }
-  }, [bindCall, cleanup, playerId, roomCode]);
+  }, [bindCall, cleanup, clearReconnectTimer, playerId, roomCode, scheduleReconnect]);
 
   // Reconciliación de la malla: abre llamadas faltantes y cierra las de
   // jugadores que ya salieron del chat de voz.
@@ -342,15 +423,21 @@ export function useVoiceChat({
     }
   }, []);
 
+  const remoteStreamList = useMemo(
+    () =>
+      Object.entries(remoteStreams).map(([remotePlayerId, stream]) => ({
+        playerId: remotePlayerId,
+        stream,
+      })),
+    [remoteStreams],
+  );
+
   return {
     status,
     joined: status === "connected",
     muted,
     error,
-    remoteStreams: Object.entries(remoteStreams).map(([remotePlayerId, stream]) => ({
-      playerId: remotePlayerId,
-      stream,
-    })),
+    remoteStreams: remoteStreamList,
     join,
     leave,
     toggleMute,

@@ -429,19 +429,23 @@ export function CeoConfirmDialog({
             <AlertTriangle size={20} />
           </span>
           <div className="min-w-0">
-            <h3 id={titleId} className="font-display text-base text-slate-950">
+            <h3 id={titleId} className="font-display text-base text-slate-50">
               {title}
             </h3>
             {description ? (
-              <div className="mt-1 text-xs leading-relaxed text-slate-700">{description}</div>
+              <div className="mt-1 text-xs leading-relaxed text-slate-300">{description}</div>
             ) : null}
           </div>
         </div>
 
         {requiresMatch ? (
           <div className="mt-4">
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
-              Escribe <span className="text-slate-950">{requireText}</span> para continuar
+            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+              Escribe{" "}
+              <span className={tone === "danger" ? "text-rose-300" : "text-amber-300"}>
+                {requireText}
+              </span>{" "}
+              para continuar
             </label>
             <input
               ref={inputRef}

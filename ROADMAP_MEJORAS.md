@@ -122,6 +122,17 @@ Este documento resume el estado actual de todas las funciones implementadas en *
 45. **Chat de voz en la Sala Online**: WebRTC P2P (PeerJS para señalización) con micrófono del celular, silencio/activación, lista de conectados y liberación automática del micrófono al salir. El servidor solo sincroniza presencia; el audio no se graba ni pasa por Cloudflare.
 46. **Panel CEO móvil**: pestaña Resumen sin desbordes en Android, navegación táctil de 44 px y contraste reforzado en Seguridad y en los avisos de actualización ("Recargar / Ahora no").
 
+## 🚀 Bloque L: Fluidez, QR local y ruteo de Discord (2026-12-14, en local)
+
+47. **QR local sin red**: generador propio (`src/lib/qr.ts`) renderizado en SVG (`QrCode.tsx`); se retiró la dependencia de `api.qrserver.com` en Compartir y Sala Online. Instantáneo, nítido y funcional offline.
+48. **Precarga en idle**: los chunks de los 6 modales se importan en tiempo ocioso tras el primer paint (`whenIdle` con fallback para Safari).
+49. **Polling eficiente de la sala**: sin re-render cuando la sala no cambió, filas de jugadores memoizadas y streams remotos de voz memoizados.
+50. **Voz resiliente**: reconexión con backoff exponencial reutilizando el micrófono abierto (sin re-pedir permisos), estado de error visible y liberación del micrófono al agotar reintentos.
+51. **Listas largas ligeras**: `content-visibility: auto` en listas del panel CEO, jugadores y mazo.
+52. **Arranque más limpio**: telemetría offline y primer chequeo de expiración PRO diferidos al tiempo ocioso.
+53. **Ruteo de Discord por canal**: categorías `pagos`, `fundador` y `metricas`; los eventos de fundador se envían al canal fundador con fallback.
+54. **Legibilidad del CEO**: diálogo de reinicio de métricas con texto claro sobre fondo oscuro y ajustes de contraste en el radar de métricas.
+
 ## 🎯 Próximo foco
 
 - **Sala Online**: validar el chat de voz en dispositivos reales (permisos de micrófono, eco con altavoz y reconexión de red) y pulir cualquier fricción reportada por el CEO.

@@ -2,6 +2,30 @@
 
 ---
 
+## 🧭 Sesión 2026-12-14 — Fluidez, QR local y ruteo de Discord (EN LOCAL, sin commit/deploy)
+
+**Producción:** intacta; no se desplegó nada en esta sesión.
+
+**Hecho en local (gates en verde: `format`, `tsc`, `lint`, 34/34 tests, `build` con 0 secretos):**
+
+- **QR local sin red** (`src/lib/qr.ts` + `src/components/QrCode.tsx`): `ShareModal` y `OnlineRoomModal` ya no dependen de `api.qrserver.com`; el QR es nítido, instantáneo y funciona offline. Tests en `src/test/qr.test.ts`.
+- **Precarga en idle** de los chunks de modales (`src/lib/idle.ts` → `whenIdle`), para que la primera apertura no espere descarga.
+- **Polling de la sala online**: sin re-render si `updatedAt` no cambió, fila de jugador memoizada y `remoteStreams` memoizado.
+- **Chat de voz resiliente** (`src/lib/use-voice-chat.ts`): reconexión con backoff 1-2-4-8 s reutilizando Peer/MediaStream (no vuelve a pedir permiso de micrófono), mensajes de error claros y liberación del micrófono si se agotan los intentos.
+- **Listas largas** con `content-visibility` (`.cv-auto`/`.cv-auto-row`) en métricas/pagos del CEO, filas de jugadores y mazo.
+- **Arranque diferido**: cola de telemetría offline y primer chequeo de expiración PRO se ejecutan en idle tras el primer paint.
+- **P2-15 (en local)**: `impostorCount` saneado al cargar, al actualizar y en el servidor; warning de hooks en `OnlineRoomModal` eliminado.
+- **Contraste**: `CeoConfirmDialog` (reinicio de métricas) tenía texto oscuro sobre fondo oscuro; corregido a texto claro.
+- **Ruteo Discord por canal**: `sendDiscordWebhookEmbed` acepta `pagos | fundador | metricas`; los eventos de fundador (solicitud, aprobación, activación, pase de embajador) van a `fundador` con `DISCORD_FOUNDER_WEBHOOK_URL` y fallback para no perder alertas.
+
+**Pendiente antes de publicar:**
+
+- [ ] QA del CEO en `npm run dev` (checklist: voz con 2+ teléfonos, QR escaneable, modales instantáneos, upsell post-victoria, reinicio de métricas, `impostor-count` corrupto en localStorage).
+- [ ] Configurar `DISCORD_FOUNDER_WEBHOOK_URL` en Cloudflare; confirmar que Atlas acepta `category:"fundador"` (si no, el fallback de Atlas no rutea fundador, aunque el webhook dedicado sí).
+- [ ] Validación del CEO → commit/push/deploy manual.
+
+---
+
 ## 🧭 Estado al cierre de la sesión 2026-12-09 — Catálogo de 11 categorías y legibilidad del resultado
 
 **Producción:** Worker `imposter` desplegado; versión `b5780343-93fe-42bc-be7d-d9b2ff5181f8` sirviendo los assets nuevos (`routes-CqCB5F0-.js`).
@@ -229,7 +253,7 @@ Verificado el 2026-11-28:
 - [x] P1-7: `hasPro` de las salas viene del cliente (`OnlineRoomModal.tsx:201`). (resuelto con el Bloque 5)
 - [x] P1-8: empates de votación, desconectados que bloquean la ronda, `leave`/`kick`. (resuelto con el Bloque 7)
 - [x] P2-14: un `JSON.parse` corrupto aborta toda la hidratación de `index.tsx`. (resuelto con el Bloque 8)
-- [ ] P2-15: validar `impostorCount` (NaN/negativo) y corregir el warning de hooks.
+- [x] P2-15: validar `impostorCount` (NaN/negativo) y corregir el warning de hooks. (resuelto en local el 2026-12-14; pendiente de deploy)
 - [ ] P2-16: comprobar `proExpiresAt` en caliente. (resuelto con el Bloque 3)
 - [x] P2-17: temporizador basado en `Date.now()` (deriva y segundo plano). (resuelto con el Bloque 8)
 - [x] P2-18: Fisher-Yates en lugar de `sort(() => Math.random() - 0.5)`. (resuelto con el Bloque 8)

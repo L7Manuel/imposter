@@ -535,6 +535,20 @@ html:not([data-theme="light"]) .ticket-pass::after {
   box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.6);
 }
 
+/*
+ * Listas largas: el navegador se salta el render de lo que queda fuera de pantalla.
+ * `contain-intrinsic-size` reserva una altura estimada para evitar saltos de scroll.
+ */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
+.cv-auto-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
 /* Tema Claro (Día / Alta Visibilidad) */
 html[data-theme="light"] {
   background-color: oklch(0.96 0.01 250);
