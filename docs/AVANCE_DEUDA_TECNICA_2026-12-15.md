@@ -72,11 +72,25 @@ Documento de seguimiento por límite de contexto/tokens. Actualizar en cada avan
 - `npm run lint` OK
 - `npm run test` OK (**55/55**)
 
+## Avance 4 (hecho, local, sin commit)
+
+### Tests de ruteo Discord
+
+- `src/test/discord-routing.test.ts` (4 tests): cobros van a `DISCORD_PAYMENTS_WEBHOOK_URL` y nunca a métricas; fundadores van a `DISCORD_FOUNDER_WEBHOOK_URL`; si falla el webhook de fundadores y Atlas, cae a pagos antes que a métricas; telemetría usa el webhook general.
+- Contrarresta el bug operativo reportado (todo caía en #métricas) con regresión automática, sin tocar la lógica de `coupon-server.ts`.
+
+### Gates
+
+- `npm run format` OK
+- `npx tsc --noEmit` OK
+- `npm run lint` OK
+- `npm run test` OK (**59/59**, antes 55/55)
+
 ## Estado del plan
 
 1. [BLOQUEADO POR USUARIO] QA móvil real (2 teléfonos) para voz/chat/QR/compartir. Overflow del Resumen CEO: corregido y confirmado; contraste claro: corregido y **validado por el usuario en celular**.
 2. [AVANZADO] Tests críticos: cubiertos money-flows, room-chat, storage, qr, security-expiry, payment-config, result-card. Falta: server-fns de cobros/fundadores/cupones y transiciones de sala (helpers internos no exportados / acoplados a storage/env).
-3. [PENDIENTE - manual/config] Discord: crear/corregir `DISCORD_PAYMENTS_WEBHOOK_URL` y verificar `DISCORD_FOUNDER_WEBHOOK_URL`; probar con botón Diagnóstico en `/ceo → Cobros`. Verificar primer backup R2 tras un guardado de bóveda.
+3. [PENDIENTE - manual/config] Discord: crear/corregir `DISCORD_PAYMENTS_WEBHOOK_URL` y verificar `DISCORD_FOUNDER_WEBHOOK_URL`; probar con botón Diagnóstico en `/ceo → Cobros` (ruteo ya cubierto por tests). Verificar primer backup R2 tras un guardado de bóveda.
 4. [PENDIENTE] Partir `coupon-server.ts` por dominio.
 5. [PENDIENTE] Extraer `index.tsx` por fase.
 6. [PENDIENTE] Smoke E2E Playwright.
