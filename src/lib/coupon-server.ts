@@ -36,6 +36,7 @@ import {
   getPaymentAmountUsd,
 } from "@/lib/payment-config";
 import { ensureCeoAuditHydrated, getCeoAuditLog, recordCeoAudit } from "@/lib/ceo-audit.server";
+import { backupSnapshot, getAppStorage } from "@/lib/storage";
 
 export interface FounderRecord {
   number: number;
@@ -49,12 +50,6 @@ export interface FounderRecord {
     redeemedAt: number | null;
     redeemedBy?: string;
   }>;
-}
-
-interface CloudflareKVNamespace {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-  delete?(key: string): Promise<void>;
 }
 
 /** Cupón VIP dinámico generado por el CEO desde el panel (Bloque 8). */
@@ -91,14 +86,9 @@ declare global {
     { keyVersion: number; rotatedAt: number | null; maskedPreview: string } | undefined;
   var __imposterVaultHydrated: boolean | undefined;
   var __imposterVaultLastSyncAt: number | undefined;
-  var __env__: { IMPOSTER_KV?: CloudflareKVNamespace } | undefined;
 }
 
 const VAULT_STORAGE_KEY = "imposter:vault:v2";
-
-function getCloudflareKv(): CloudflareKVNamespace | null {
-  return globalThis.__env__?.IMPOSTER_KV ?? null;
-}
 
 async function ensureVaultHydrated(): Promise<void> {
   if (typeof process !== "undefined" && process.env?.["VITEST"]) return;
@@ -114,9 +104,9 @@ async function ensureVaultHydrated(): Promise<void> {
 
   try {
     let rawJson: string | null = null;
-    const kv = getCloudflareKv();
-    if (kv) {
-      rawJson = await kv.get(VAULT_STORAGE_KEY);
+    const storage = getAppStorage();
+    if (storage) {
+      rawJson = await storage.get(VAULT_STORAGE_KEY);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");
@@ -193,9 +183,11 @@ async function persistVaultSnapshot(): Promise<void> {
       ceoKeyMeta: getCeoKeyMeta(),
     };
     const serialized = JSON.stringify(snapshot);
-    const kv = getCloudflareKv();
-    if (kv) {
-      await kv.put(VAULT_STORAGE_KEY, serialized);
+    const storage = getAppStorage();
+    if (storage) {
+      await storage.put(VAULT_STORAGE_KEY, serialized);
+      // Copia de seguridad fuera del KV (R2 si está enlazado; nunca bloquea).
+      await backupSnapshot("vault", serialized);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");
@@ -375,10 +367,10 @@ async function isCeoLoginRateLimited(ip: string): Promise<boolean> {
   map.set(ip, local);
   if (local.length >= CEO_LOGIN_MAX_ATTEMPTS) return true;
 
-  const kv = getCloudflareKv();
-  if (kv) {
+  const storage = getAppStorage();
+  if (storage) {
     try {
-      const raw = await kv.get(CEO_LOGIN_KV_PREFIX + ip);
+      const raw = await storage.get(CEO_LOGIN_KV_PREFIX + ip);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -399,10 +391,10 @@ async function registerCeoLoginFailure(ip: string): Promise<void> {
   const attempts = [...recentAttempts(map.get(ip) ?? [], now), now];
   map.set(ip, attempts);
 
-  const kv = getCloudflareKv();
-  if (kv) {
+  const storage = getAppStorage();
+  if (storage) {
     try {
-      await kv.put(CEO_LOGIN_KV_PREFIX + ip, JSON.stringify(attempts), {
+      await storage.put(CEO_LOGIN_KV_PREFIX + ip, JSON.stringify(attempts), {
         expirationTtl: Math.ceil(CEO_LOGIN_WINDOW_MS / 1000),
       });
     } catch {
@@ -413,10 +405,10 @@ async function registerCeoLoginFailure(ip: string): Promise<void> {
 
 async function clearCeoLoginFailures(ip: string): Promise<void> {
   getCeoLoginRateLimitMap().delete(ip);
-  const kv = getCloudflareKv();
-  if (kv?.delete) {
+  const storage = getAppStorage();
+  if (storage) {
     try {
-      await kv.delete(CEO_LOGIN_KV_PREFIX + ip);
+      await storage.delete(CEO_LOGIN_KV_PREFIX + ip);
     } catch {
       /* ignorar fallo de KV */
     }

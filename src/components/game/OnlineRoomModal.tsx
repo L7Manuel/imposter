@@ -28,12 +28,15 @@ import {
   resolveOnlineVoteServerFn,
   leaveOnlineRoomServerFn,
   updateOnlineVoiceServerFn,
+  sendOnlineChatMessageServerFn,
 } from "@/lib/room-server";
 import { STORAGE_KEYS } from "@/lib/security";
 import { PARTY_PENALTIES } from "@/data/categories";
 import { useVoiceChat } from "@/lib/use-voice-chat";
 import { VoiceChatBar } from "@/components/game/VoiceChatBar";
+import { RoomChat } from "@/components/game/RoomChat";
 import { QrCode as QrCodeImage } from "@/components/QrCode";
+import { shareResultCard } from "@/lib/result-card";
 
 /**
  * Fila de jugador del lobby, memoizada: el polling de la sala (1,5 s) no
@@ -151,8 +154,11 @@ export function OnlineRoomModal({
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [copiedCode, setCopiedCode] = useState<boolean>(false);
+  const [copiedResult, setCopiedResult] = useState<boolean>(false);
   const [isHoldingCard, setIsHoldingCard] = useState<boolean>(false);
   const [showQr, setShowQr] = useState<boolean>(false);
+  const prevLobbyCountRef = useRef<number | null>(null);
   const [activePenalty, setActivePenalty] = useState<string | null>(null);
   const roomUpdatedAtRef = useRef<number>(0);
 
@@ -434,6 +440,81 @@ export function OnlineRoomModal({
     [handleLeaveRoom],
   );
 
+  const handleCopyCode = async () => {
+    if (!room) return;
+    playPop(soundEnabled);
+    try {
+      await navigator.clipboard.writeText(room.code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2500);
+    } catch {
+      /* sin permiso de portapapeles */
+    }
+  };
+
+  // Aviso sonoro cuando un jugador nuevo entra al lobby (nunca en el primer render).
+  useEffect(() => {
+    if (room?.phase !== "lobby") {
+      prevLobbyCountRef.current = null;
+      return;
+    }
+    const count = room.players.length;
+    if (prevLobbyCountRef.current !== null && count > prevLobbyCountRef.current) {
+      playPop(soundEnabled);
+    }
+    prevLobbyCountRef.current = count;
+  }, [room?.phase, room?.players.length, soundEnabled, playPop]);
+
+  const handleSendChat = useCallback(
+    async (text: string): Promise<boolean> => {
+      if (!room) return false;
+      try {
+        const res = await sendOnlineChatMessageServerFn({
+          data: { code: room.code, playerId, text },
+        });
+        if (res.success && res.room) {
+          roomUpdatedAtRef.current = res.room.updatedAt;
+          setRoom(res.room);
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    },
+    [room, playerId],
+  );
+
+  const handleShareResult = useCallback(async () => {
+    if (!room) return;
+    playPop(soundEnabled);
+    const impNames =
+      room.impostorIndices.map((i) => room.players[i]?.name ?? "Impostor").join(" y ") ||
+      "el Impostor";
+    const jesterName =
+      room.jesterIndex !== null ? (room.players[room.jesterIndex]?.name ?? "El Bufón") : "El Bufón";
+    const outcomeText =
+      room.roundWinner === "innocents"
+        ? `¡Atrapamos a ${impNames} mintiendo en El Impostor!`
+        : room.roundWinner === "jester"
+          ? `¡${jesterName} nos engañó a todos como Bufón!`
+          : `¡${impNames} engañó a toda la sala siendo el Impostor!`;
+    const status = await shareResultCard({
+      roundWinner: room.roundWinner,
+      outcomeText,
+      word: room.word,
+      ...(room.impostorWord ? { impostorWord: room.impostorWord } : {}),
+      undercoverMode: room.undercoverMode,
+      playedCategory: room.playedCategory,
+      playerCount: room.players.length,
+      scores: room.scores,
+    });
+    if (status !== "cancelled") {
+      setCopiedResult(true);
+      setTimeout(() => setCopiedResult(false), 2400);
+    }
+  }, [room, soundEnabled, playPop]);
+
   const handleShareInvite = async () => {
     if (!room) return;
     playPop(soundEnabled);
@@ -503,6 +584,9 @@ export function OnlineRoomModal({
               mutedIds={room.voiceMuted ?? []}
               voice={voice}
             />
+            <div className="mt-2">
+              <RoomChat messages={room.chat ?? []} playerId={playerId} onSend={handleSendChat} />
+            </div>
           </div>
         )}
 
@@ -598,7 +682,7 @@ export function OnlineRoomModal({
                 <div className="font-display text-5xl tracking-[0.2em] text-accent drop-shadow-[0_0_15px_rgba(56,189,248,0.5)]">
                   {room.code}
                 </div>
-                <div className="flex items-center justify-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={handleShareInvite}
@@ -606,6 +690,14 @@ export function OnlineRoomModal({
                   >
                     {copiedLink ? <Check size={14} /> : <Share2 size={14} />}
                     <span>{copiedLink ? "¡Enlace Copiado!" : "Invitar por WhatsApp"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyCode()}
+                    className="flex items-center gap-1.5 rounded-xl bg-primary/20 hover:bg-primary/30 border border-primary/40 px-3 py-2 text-xs font-bold text-primary transition cursor-pointer"
+                  >
+                    {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copiedCode ? "¡Código Copiado!" : `Copiar ${room.code}`}</span>
                   </button>
                   <button
                     type="button"
@@ -973,6 +1065,15 @@ export function OnlineRoomModal({
                   </button>
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={() => void handleShareResult()}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-accent/40 bg-accent/15 py-2.5 text-xs font-bold text-accent transition hover:bg-accent/25 active:scale-95 cursor-pointer"
+              >
+                {copiedResult ? <Check size={14} /> : <Share2 size={14} />}
+                {copiedResult ? "¡Resultado listo para compartir!" : "Compartir Resultado"}
+              </button>
             </div>
           )}
         </div>

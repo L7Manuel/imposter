@@ -3,6 +3,7 @@ import { DEFAULT_CATEGORIES, getUndercoverWord } from "@/data/categories";
 import { isValidStoredToken } from "@/lib/security.server";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
 import { shuffle } from "@/lib/shuffle";
+import { getAppStorage } from "@/lib/storage";
 
 export interface RoomPlayer {
   id: string;
@@ -12,12 +13,22 @@ export interface RoomPlayer {
   votedForIndex: number | null;
 }
 
+export interface RoomChatMessage {
+  id: string;
+  playerId: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
 export interface OnlineRoomState {
   code: string;
   hostId: string;
   hasPro: boolean;
   phase: "lobby" | "reveal" | "discuss" | "vote" | "result";
   players: RoomPlayer[];
+  /** Mensajes de texto de la sala (máx. 40, se recortan solos). */
+  chat: RoomChatMessage[];
   /** Jugadores con el chat de voz abierto (ids), compartido por todos. */
   voiceParticipants: string[];
   /** Jugadores que silenciaron su micrófono dentro del chat de voz. */
@@ -43,11 +54,6 @@ export interface OnlineRoomState {
   updatedAt: number;
 }
 
-interface CloudflareKVNamespace {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-}
-
 declare global {
   var __imposterOnlineRooms: Map<string, OnlineRoomState> | undefined;
   var __imposterRoomLastKvFetch: Map<string, number> | undefined;
@@ -55,13 +61,6 @@ declare global {
 
 const ROOM_KV_PREFIX = "imposter:room:";
 const ROOM_TTL_SECONDS = 4 * 3600; // 4 horas
-
-function getCloudflareKv(): CloudflareKVNamespace | null {
-  return (
-    (globalThis as unknown as { __env__?: { IMPOSTER_KV?: CloudflareKVNamespace } }).__env__
-      ?.IMPOSTER_KV ?? null
-  );
-}
 
 function getRoomsStore(): Map<string, OnlineRoomState> {
   if (!globalThis.__imposterOnlineRooms) {
@@ -98,12 +97,14 @@ async function loadRoomByCode(rawCode: string): Promise<OnlineRoomState | null> 
   }
 
   try {
-    const kv = getCloudflareKv();
-    if (kv) {
-      const raw = await kv.get(`${ROOM_KV_PREFIX}${code}`);
+    const storage = getAppStorage();
+    if (storage) {
+      const raw = await storage.get(`${ROOM_KV_PREFIX}${code}`);
       fetchMap.set(code, now);
       if (raw) {
         const parsed = JSON.parse(raw) as OnlineRoomState;
+        // Salas creadas antes del chat: se normaliza al leer.
+        if (!Array.isArray(parsed.chat)) parsed.chat = [];
         if (!cached || parsed.updatedAt >= cached.updatedAt) {
           store.set(code, parsed);
           return parsed;
@@ -125,9 +126,9 @@ async function saveRoomState(room: OnlineRoomState): Promise<void> {
   fetchMap.set(room.code, Date.now());
 
   try {
-    const kv = getCloudflareKv();
-    if (kv) {
-      await kv.put(`${ROOM_KV_PREFIX}${room.code}`, JSON.stringify(room), {
+    const storage = getAppStorage();
+    if (storage) {
+      await storage.put(`${ROOM_KV_PREFIX}${room.code}`, JSON.stringify(room), {
         expirationTtl: ROOM_TTL_SECONDS,
       });
     }
@@ -216,6 +217,54 @@ function resolveServerPro(
   return isServerCeoTokenValid(token);
 }
 
+/** Longitud máxima de un mensaje de chat de sala. */
+export const CHAT_MAX_LENGTH = 200;
+const CHAT_MAX_MESSAGES = 40;
+const CHAT_MIN_INTERVAL_MS = 1500;
+
+/**
+ * Añade un mensaje al chat de la sala con validación pura (testeable):
+ * jugador dentro de la sala, texto limpio y acotado, anti-spam y tope de 40.
+ */
+export function appendRoomChatMessage(
+  room: Pick<OnlineRoomState, "chat" | "players">,
+  playerId: string,
+  rawText: string,
+  now = Date.now(),
+): { ok: true; message: RoomChatMessage } | { ok: false; error: string } {
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player) return { ok: false, error: "No estás en esta sala." };
+
+  // Quita caracteres de control (sin regex de control, legible para el linter)
+  const printable = Array.from(rawText, (ch) => {
+    const code = ch.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f ? " " : ch;
+  })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+  const text = Array.from(printable).slice(0, CHAT_MAX_LENGTH).join("");
+  if (!text) return { ok: false, error: "Mensaje vacío." };
+
+  const lastMine = [...room.chat].reverse().find((m) => m.playerId === playerId);
+  if (lastMine && now - lastMine.at < CHAT_MIN_INTERVAL_MS) {
+    return { ok: false, error: "Espera un momento antes de enviar otro mensaje." };
+  }
+
+  const message: RoomChatMessage = {
+    id: `msg_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    playerId,
+    name: player.name,
+    text,
+    at: now,
+  };
+  room.chat.push(message);
+  if (room.chat.length > CHAT_MAX_MESSAGES) {
+    room.chat = room.chat.slice(-CHAT_MAX_MESSAGES);
+  }
+  return { ok: true, message };
+}
+
 export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
   .validator(
     (input: {
@@ -255,6 +304,7 @@ export const createOnlineRoomServerFn = createServerFn({ method: "POST" })
       ],
       voiceParticipants: [],
       voiceMuted: [],
+      chat: [],
       impostorCount:
         typeof data.impostorCount === "number" && Number.isFinite(data.impostorCount)
           ? Math.max(1, Math.floor(data.impostorCount))
@@ -339,6 +389,22 @@ export const getOnlineRoomStateServerFn = createServerFn({ method: "POST" })
     }
     // P1-6: vista filtrada por rol; sin playerId se entrega la vista de espectador.
     return { success: true, unchanged: false, room: buildRoomView(room, data.playerId) };
+  });
+
+export const sendOnlineChatMessageServerFn = createServerFn({ method: "POST" })
+  .validator((input: { code: string; playerId: string; text: string }) => input)
+  .handler(async ({ data }) => {
+    const room = await loadRoomByCode((data.code || "").trim().toUpperCase());
+    if (!room) {
+      return { success: false, error: "La sala ha finalizado o no existe." };
+    }
+    const result = appendRoomChatMessage(room, data.playerId, data.text || "");
+    if (!result.ok) {
+      return { success: false, error: result.error };
+    }
+    room.updatedAt = Date.now();
+    await saveRoomState(room);
+    return { success: true, room: buildRoomView(room, data.playerId) };
   });
 
 export const updateOnlineRoomConfigServerFn = createServerFn({ method: "POST" })

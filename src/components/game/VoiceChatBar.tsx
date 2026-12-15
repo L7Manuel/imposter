@@ -124,16 +124,25 @@ export function VoiceChatBar({
           <div className="mt-2 flex flex-wrap gap-1.5">
             {participantIds.map((id) => {
               const isMuted = mutedIds.includes(id) || (id === playerId && voice.muted);
+              const isSpeaking = !isMuted && voice.speakingIds.includes(id);
               return (
                 <span
                   key={id}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                    isMuted
-                      ? "border-white/15 bg-white/5 text-slate-300"
-                      : "border-emerald-400/30 bg-emerald-500/15 text-emerald-100"
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                    isSpeaking
+                      ? "border-emerald-300 bg-emerald-400/30 text-emerald-50 ring-2 ring-emerald-300/60"
+                      : isMuted
+                        ? "border-white/15 bg-white/5 text-slate-300"
+                        : "border-emerald-400/30 bg-emerald-500/15 text-emerald-100"
                   }`}
                 >
-                  {isMuted ? <MicOff size={10} /> : <Mic size={10} />}
+                  {isMuted ? (
+                    <MicOff size={10} />
+                  ) : isSpeaking ? (
+                    <Volume2 size={10} />
+                  ) : (
+                    <Mic size={10} />
+                  )}
                   {nameOf(id)}
                 </span>
               );

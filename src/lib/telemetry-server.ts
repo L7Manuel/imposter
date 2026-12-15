@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { isServerCeoTokenValid } from "@/lib/coupon-server";
 import { recordCeoAudit } from "@/lib/ceo-audit.server";
+import { getAppStorage } from "@/lib/storage";
 
 export interface TelemetryEventPayload {
   eventId?: string;
@@ -92,13 +93,9 @@ async function ensureTelemetryHydrated(): Promise<void> {
   globalThis.__imposterTelemetryLastSyncAt = now;
   try {
     let rawJson: string | null = null;
-    const kv = (
-      globalThis as unknown as {
-        __env__?: { IMPOSTER_KV?: { get(k: string): Promise<string | null> } };
-      }
-    ).__env__?.IMPOSTER_KV;
-    if (kv) {
-      rawJson = await kv.get(TELEMETRY_STORAGE_KEY);
+    const storage = getAppStorage();
+    if (storage) {
+      rawJson = await storage.get(TELEMETRY_STORAGE_KEY);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");
@@ -143,13 +140,9 @@ async function ensureTelemetryHydrated(): Promise<void> {
 async function persistTelemetrySnapshot(): Promise<void> {
   try {
     const serialized = JSON.stringify(getGlobalMetricsStore());
-    const kv = (
-      globalThis as unknown as {
-        __env__?: { IMPOSTER_KV?: { put(k: string, v: string): Promise<void> } };
-      }
-    ).__env__?.IMPOSTER_KV;
-    if (kv) {
-      await kv.put(TELEMETRY_STORAGE_KEY, serialized);
+    const storage = getAppStorage();
+    if (storage) {
+      await storage.put(TELEMETRY_STORAGE_KEY, serialized);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");

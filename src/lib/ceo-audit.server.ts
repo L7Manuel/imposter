@@ -6,6 +6,8 @@
  * KV que la bóveda, con un tope de 200 entradas para no crecer sin control.
  */
 
+import { getAppStorage } from "@/lib/storage";
+
 const AUDIT_STORAGE_KEY = "imposter:ceo:audit:v1";
 const MAX_AUDIT_ENTRIES = 200;
 const HYDRATE_THROTTLE_MS = 2000;
@@ -41,18 +43,6 @@ declare global {
   var __imposterCeoAuditLastSyncAt: number | undefined;
 }
 
-interface AuditKvNamespace {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
-}
-
-function getAuditKv(): AuditKvNamespace | null {
-  return (
-    (globalThis as unknown as { __env__?: { IMPOSTER_KV?: AuditKvNamespace } }).__env__
-      ?.IMPOSTER_KV ?? null
-  );
-}
-
 function getAuditLogStore(): CeoAuditEntry[] {
   if (!globalThis.__imposterCeoAuditLog) {
     globalThis.__imposterCeoAuditLog = [];
@@ -74,9 +64,9 @@ export async function ensureCeoAuditHydrated(): Promise<void> {
 
   try {
     let rawJson: string | null = null;
-    const kv = getAuditKv();
-    if (kv) {
-      rawJson = await kv.get(AUDIT_STORAGE_KEY);
+    const storage = getAppStorage();
+    if (storage) {
+      rawJson = await storage.get(AUDIT_STORAGE_KEY);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");
@@ -110,9 +100,9 @@ async function persistCeoAudit(): Promise<void> {
   if (typeof process !== "undefined" && process.env?.["VITEST"]) return;
   try {
     const serialized = JSON.stringify(getAuditLogStore().slice(0, MAX_AUDIT_ENTRIES));
-    const kv = getAuditKv();
-    if (kv) {
-      await kv.put(AUDIT_STORAGE_KEY, serialized);
+    const storage = getAppStorage();
+    if (storage) {
+      await storage.put(AUDIT_STORAGE_KEY, serialized);
     } else if (typeof process !== "undefined" && process.versions?.node) {
       try {
         const fs = await import("node:fs/promises");

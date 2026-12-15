@@ -54,6 +54,8 @@ export interface VoiceChatController {
   joined: boolean;
   muted: boolean;
   error: string;
+  /** Ids de jugadores hablando ahora mismo (nivel de micrófono sobre el umbral). */
+  speakingIds: string[];
   remoteStreams: Array<{ playerId: string; stream: MediaStream }>;
   join: () => Promise<void>;
   leave: () => Promise<void>;
@@ -90,6 +92,7 @@ export function useVoiceChat({
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [speakingIds, setSpeakingIds] = useState<string[]>([]);
 
   const peerRef = useRef<Peer | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -168,27 +171,117 @@ export function useVoiceChat({
     participantsRef.current = participants;
   }, [participants]);
 
+  // ---------------------------------------------------------------------------
+  // Indicador de "quién habla": analiza el nivel del micrófono local y de cada
+  // stream remoto (Web Audio), sin subir audio a ningún sitio.
+  // ---------------------------------------------------------------------------
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analysersRef = useRef<
+    Map<
+      string,
+      { source: MediaStreamAudioSourceNode; analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> }
+    >
+  >(new Map());
+  const speakingTimerRef = useRef<number | null>(null);
+  const lastLoudAtRef = useRef<Map<string, number>>(new Map());
+
+  const attachAnalyser = useCallback((id: string, stream: MediaStream) => {
+    if (analysersRef.current.has(id)) return;
+    if (typeof window === "undefined") return;
+    const AudioCtor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtor) return;
+    if (!audioCtxRef.current) audioCtxRef.current = new AudioCtor();
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") void ctx.resume();
+    try {
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analysersRef.current.set(id, {
+        source,
+        analyser,
+        data: new Uint8Array(analyser.frequencyBinCount),
+      });
+    } catch {
+      /* el stream no tiene pista de audio */
+    }
+  }, []);
+
+  const detachAnalyser = useCallback((id: string) => {
+    const entry = analysersRef.current.get(id);
+    if (entry) {
+      try {
+        entry.source.disconnect();
+      } catch {
+        /* ya desconectado */
+      }
+      analysersRef.current.delete(id);
+    }
+    lastLoudAtRef.current.delete(id);
+  }, []);
+
+  const startSpeakingLoop = useCallback(() => {
+    if (speakingTimerRef.current !== null || typeof window === "undefined") return;
+    speakingTimerRef.current = window.setInterval(() => {
+      const now = Date.now();
+      for (const [id, entry] of analysersRef.current) {
+        if (id === playerId && mutedRef.current) continue;
+        entry.analyser.getByteTimeDomainData(entry.data);
+        let sum = 0;
+        for (let i = 0; i < entry.data.length; i += 1) {
+          const v = (entry.data[i] ?? 128) - 128;
+          sum += v * v;
+        }
+        if (Math.sqrt(sum / entry.data.length) > 7) lastLoudAtRef.current.set(id, now);
+      }
+      const speaking = [...analysersRef.current.keys()]
+        .filter((id) => now - (lastLoudAtRef.current.get(id) ?? 0) < 700)
+        .sort();
+      setSpeakingIds((prev) =>
+        prev.length === speaking.length && prev.every((id, i) => id === speaking[i])
+          ? prev
+          : speaking,
+      );
+    }, 350);
+  }, [playerId]);
+
+  const stopSpeakingLoop = useCallback(() => {
+    if (speakingTimerRef.current !== null) {
+      window.clearInterval(speakingTimerRef.current);
+      speakingTimerRef.current = null;
+    }
+    lastLoudAtRef.current.clear();
+    setSpeakingIds([]);
+  }, []);
+
   useEffect(() => {
     presenceCbRef.current = onPresenceChange;
   }, [onPresenceChange]);
 
-  const dropRemote = useCallback((remoteId: string) => {
-    const call = callsRef.current.get(remoteId);
-    callsRef.current.delete(remoteId);
-    if (call) {
-      try {
-        call.close();
-      } catch {
-        /* ya cerrada */
+  const dropRemote = useCallback(
+    (remoteId: string) => {
+      const call = callsRef.current.get(remoteId);
+      callsRef.current.delete(remoteId);
+      detachAnalyser(remoteId);
+      if (call) {
+        try {
+          call.close();
+        } catch {
+          /* ya cerrada */
+        }
       }
-    }
-    setRemoteStreams((previous) => {
-      if (!(remoteId in previous)) return previous;
-      const next = { ...previous };
-      delete next[remoteId];
-      return next;
-    });
-  }, []);
+      setRemoteStreams((previous) => {
+        if (!(remoteId in previous)) return previous;
+        const next = { ...previous };
+        delete next[remoteId];
+        return next;
+      });
+    },
+    [detachAnalyser],
+  );
 
   const bindCall = useCallback(
     (call: MediaConnection, remotePlayerId: string) => {
@@ -211,17 +304,24 @@ export function useVoiceChat({
       }
       callsRef.current.set(remotePlayerId, call);
       call.on("stream", (stream) => {
+        attachAnalyser(remotePlayerId, stream);
         setRemoteStreams((previous) => ({ ...previous, [remotePlayerId]: stream }));
       });
       call.on("close", () => dropRemote(remotePlayerId));
       call.on("error", () => dropRemote(remotePlayerId));
     },
-    [dropRemote],
+    [attachAnalyser, dropRemote],
   );
 
   const cleanup = useCallback(() => {
     clearReconnectTimer();
     reconnectAttemptsRef.current = 0;
+    stopSpeakingLoop();
+    for (const id of [...analysersRef.current.keys()]) detachAnalyser(id);
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => undefined);
+      audioCtxRef.current = null;
+    }
     for (const call of callsRef.current.values()) {
       try {
         call.close();
@@ -244,7 +344,7 @@ export function useVoiceChat({
         /* ya destruido */
       }
     }
-  }, [clearReconnectTimer]);
+  }, [clearReconnectTimer, detachAnalyser, stopSpeakingLoop]);
 
   const leave = useCallback(async () => {
     joiningRef.current = false;
@@ -294,6 +394,8 @@ export function useVoiceChat({
       stream.getAudioTracks().forEach((track) => {
         track.enabled = !mutedRef.current;
       });
+      attachAnalyser(playerId, stream);
+      startSpeakingLoop();
 
       const { default: PeerCtor } = await import("peerjs");
       const peer = new PeerCtor(peerIdFor(roomCode, playerId), PEER_CONFIG);
@@ -356,7 +458,16 @@ export function useVoiceChat({
       setStatus("error");
       setError(friendlyMicError(micError));
     }
-  }, [bindCall, cleanup, clearReconnectTimer, playerId, roomCode, scheduleReconnect]);
+  }, [
+    attachAnalyser,
+    bindCall,
+    cleanup,
+    clearReconnectTimer,
+    playerId,
+    roomCode,
+    scheduleReconnect,
+    startSpeakingLoop,
+  ]);
 
   // Reconciliación de la malla: abre llamadas faltantes y cierra las de
   // jugadores que ya salieron del chat de voz.
@@ -438,6 +549,7 @@ export function useVoiceChat({
     muted,
     error,
     remoteStreams: remoteStreamList,
+    speakingIds,
     join,
     leave,
     toggleMute,
